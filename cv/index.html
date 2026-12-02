@@ -159,7 +159,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   <table>
     <tr><th></th><th>Everyone</th><th class="mp">MAPELEAD students</th></tr>
     <tr><td>CV Tailor Pro</td><td><span class="proPrice">Paid</span></td><td class="mp">✅ Free if you signed up by 30 Nov</td></tr>
-    <tr><td>Fresh tech jobs every Mon/Wed/Fri</td><td>On the public channel</td><td class="mp">✅ Straight into your class WhatsApp group</td></tr>
+    <tr><td>A new #JobOfTheDay every day, Monday to Saturday</td><td>On the public channel</td><td class="mp">✅ Straight into your class WhatsApp group</td></tr>
     <tr><td>Coach AY's mentorship community</td><td>—</td><td class="mp">✅ Included</td></tr>
     <tr><td>Hands-on training and certification prep</td><td>—</td><td class="mp">✅ Included</td></tr>
   </table>
@@ -179,7 +179,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
       <ul>
         <li>CV Builder: make a clean CV from scratch</li>
         <li>CV Tailor: 1 tailored CV a week</li>
-        <li>Every job from the Mon/Wed/Fri drops</li>
+        <li>Every #JobOfTheDay, ready to tailor for</li>
       </ul>
       <a class="btn ghost" href="#s1">Start free</a>
     </div>
@@ -292,14 +292,14 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   <div class="card" style="margin-top:14px">
     <b>Before you hit send</b>
     <ul class="tips" id="tips"></ul>
-    <p class="note" style="margin:8px 0 0">📣 New jobs every Mon, Wed &amp; Fri: <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b" target="_blank" rel="noopener">follow MAPELEAD Careers on WhatsApp</a>.</p>
+    <p class="note" style="margin:8px 0 0">📣 A new #JobOfTheDay every day, Monday to Saturday: <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b" target="_blank" rel="noopener">follow MAPELEAD Careers on WhatsApp</a>.</p>
   </div>
 </section>
 
 </main>
 <footer>
   Built for MAPELEAD students by Coach AY (Ayomide Oluwaga) · Jobs from <a href="https://github.com/OluwagaAy/Tech-Jobs-Desk">Tech Jobs Desk</a> · CV samples in <a href="https://github.com/OluwagaAy/Tech-CV-Kit">Tech CV Kit</a> · Home lab guide: <a href="https://github.com/OluwagaAy/Cyber-Home-Lab-Starter">Cyber Home Lab Starter</a><br>
-  Want more jobs every Monday, Wednesday and Friday? <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b">Follow MAPELEAD Careers on WhatsApp</a>.<br>
+  Want a new job every day? <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b">Follow MAPELEAD Careers on WhatsApp</a>.<br>
   Want Coach AY to review your CV? <a href="#plans">Book a CV review</a> · <a href="build.html">Free CV Builder</a>
 </footer>
 
@@ -516,7 +516,7 @@ async function loadJobs(){
   try{
     const list=await (await fetch(`https://api.github.com/repos/${REPO}/contents/jobs`)).json();
     if(!Array.isArray(list)) throw new Error("list");
-    const files=list.map(f=>f.name).filter(n=>/^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort().reverse().slice(0,3);
+    const files=list.map(f=>f.name).filter(n=>/^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort().reverse().slice(0,14);
     for(const fn of files){
       const md=await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/jobs/${fn}`)).text();
       JOBS.push(...parseDrop(md,fn));
@@ -532,10 +532,10 @@ function renderJobs(files){
   const byDate={}; JOBS.forEach((j,i)=>{(byDate[j.date]=byDate[j.date]||[]).push(i);});
   let h='<option value="">— Choose a job —</option>';
   for(const d of Object.keys(byDate).sort().reverse()){
-    h+=`<optgroup label="Jobs drop · ${niceDate(d)}">`+byDate[d].map(i=>`<option value="${i}">${esc(JOBS[i].title)} — ${esc(JOBS[i].company)}</option>`).join("")+"</optgroup>";
+    h+=`<optgroup label="${byDate[d].length===1?"Job of the Day":"Jobs drop"} · ${niceDate(d)}">`+byDate[d].map(i=>`<option value="${i}">${esc(JOBS[i].title)} — ${esc(JOBS[i].company)}</option>`).join("")+"</optgroup>";
   }
   $("jobSel").innerHTML=h;
-  $("dropInfo").innerHTML=`${files.length>1?`Showing the last ${files.length} jobs drops`:"Showing the latest jobs drop"} (<b>${niceDate(files[0].replace(".md",""))}</b>). New jobs appear here every Monday, Wednesday and Friday.`;
+  $("dropInfo").innerHTML=`Showing ${JOBS.length} recent jobs. Latest: <b>${niceDate(files[0].replace(".md",""))}</b>. A new #JobOfTheDay is added every day, Monday to Saturday.`;
   const q=new URLSearchParams(location.search).get("job"); if(q){ const i=JOBS.findIndex(j=>(j.title+" "+j.company).toLowerCase().includes(q.toLowerCase())); if(i>=0){$("jobSel").value=i; showJob();} }
 }
 function currentJob(){
