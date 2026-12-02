@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CV Tailor · MAPELEAD × Coach AY</title>
 <meta name="description" content="Free CV tool by Coach AY, for MAPELEAD students and everyone job hunting in tech: put in your CV, pick a job from Coach AY's latest jobs drop, and get a CV tailored to that job in seconds.">
+<script src="config.js"></script>
 <style>
 :root{
   --bg:#f6f7fb; --card:#fff; --ink:#14213d; --muted:#5b6478; --line:#e3e6ef;
@@ -36,6 +37,17 @@ header.top p{margin:0;opacity:.92;max-width:680px}
 .joined .live{width:9px;height:9px;border-radius:50%;background:#19c37d;box-shadow:0 0 0 0 #19c37d88;animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 8px #19c37d00}100%{box-shadow:0 0 0 0 #19c37d00}}
 .deal{margin-top:12px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.plan{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.plan.hot{border:2px solid var(--brand);box-shadow:0 6px 20px rgba(11,92,255,.12)}
+.plan h3{margin:0;font-size:17px}
+.plan .pr{font:800 26px/1.1 system-ui}.plan .pr small{font:600 13px system-ui;color:var(--muted)}
+.plan .was{color:var(--muted);text-decoration:line-through;font-size:14px;margin-left:6px}
+.plan .off{display:inline-block;background:#111;color:#fff;font:800 11px/1 system-ui;letter-spacing:.06em;border-radius:5px;padding:4px 7px}
+.plan ul{margin:0;padding-left:18px;font-size:14.5px;flex:1}.plan li{margin:3px 0}
+.plan .btn{text-align:center;text-decoration:none;display:block}
+.builderCta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff8e1;border:1px solid #f5d77a;border-radius:12px;padding:12px 14px;margin-top:12px}
+.builderCta a{background:#111;color:#fff;font-weight:700;text-decoration:none;border-radius:9px;padding:10px 14px;white-space:nowrap}
 .deal table{width:100%;border-collapse:collapse;font-size:15px}
 .deal th,.deal td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .deal th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -146,12 +158,54 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   <h2 id="dealH">🎓 MAPELEAD students get the better deal</h2>
   <table>
     <tr><th></th><th>Everyone</th><th class="mp">MAPELEAD students</th></tr>
-    <tr><td>CV Tailor after 30 November</td><td>Paid</td><td class="mp">✅ Free (sign up by 30 Nov)</td></tr>
+    <tr><td>CV Tailor Pro</td><td><span class="proPrice">Paid</span></td><td class="mp">✅ Free if you signed up by 30 Nov</td></tr>
     <tr><td>Fresh tech jobs every Mon/Wed/Fri</td><td>On the public channel</td><td class="mp">✅ Straight into your class WhatsApp group</td></tr>
     <tr><td>Coach AY's mentorship community</td><td>—</td><td class="mp">✅ Included</td></tr>
     <tr><td>Hands-on training and certification prep</td><td>—</td><td class="mp">✅ Included</td></tr>
   </table>
   <div class="cta2" id="dealCta"><span><b>Want the MAPELEAD deal?</b> Join the next MAPELEAD cohort and get all of this.</span><a href="https://mapelead.org" target="_blank" rel="noopener">See the next cohort →</a></div>
+</section>
+
+
+<div class="builderCta"><span><b>🆕 No CV yet, or yours needs a fresh start?</b> Build one from scratch in 10 minutes with the free CV Builder.</span><a href="build.html">Open CV Builder →</a></div>
+
+<section class="card" id="plans">
+  <h2>💳 Plans</h2>
+  <p class="sub" id="plansSub"></p>
+  <div class="plans">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="pr">₦0</div>
+      <ul>
+        <li>CV Builder: make a clean CV from scratch</li>
+        <li>CV Tailor: 1 tailored CV a week</li>
+        <li>Every job from the Mon/Wed/Fri drops</li>
+      </ul>
+      <a class="btn ghost" href="#s1">Start free</a>
+    </div>
+    <div class="plan hot">
+      <h3><span class="proName"></span> <span class="off offTag"></span></h3>
+      <div class="pr"><span class="proNow"></span> <small>/ month</small><span class="was proWas"></span></div>
+      <ul>
+        <li>Unlimited tailored CVs for any job</li>
+        <li>All 3 CV designs</li>
+        <li>Application email written for each job</li>
+        <li>Save your CV to your account</li>
+      </ul>
+      <a class="btn" id="buyPro" target="_blank" rel="noopener">Get Pro</a>
+    </div>
+    <div class="plan">
+      <h3><span class="revName"></span> <span class="off offTag"></span></h3>
+      <div class="pr"><span class="revNow"></span> <small>one-off</small><span class="was revWas"></span></div>
+      <ul>
+        <li>Coach AY personally reviews your CV</li>
+        <li>LinkedIn headline and About section fixed</li>
+        <li>Written feedback within 3 working days</li>
+      </ul>
+      <a class="btn ghost" id="buyReview" target="_blank" rel="noopener">Book a review</a>
+    </div>
+  </div>
+  <p class="note" id="payNote"></p>
 </section>
 
 <section class="card howto">
@@ -246,7 +300,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
 <footer>
   Built for MAPELEAD students by Coach AY (Ayomide Oluwaga) · Jobs from <a href="https://github.com/OluwagaAy/Tech-Jobs-Desk">Tech Jobs Desk</a> · CV samples in <a href="https://github.com/OluwagaAy/Tech-CV-Kit">Tech CV Kit</a> · Home lab guide: <a href="https://github.com/OluwagaAy/Cyber-Home-Lab-Starter">Cyber Home Lab Starter</a><br>
   Want more jobs every Monday, Wednesday and Friday? <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b">Follow MAPELEAD Careers on WhatsApp</a>.<br>
-  Want Coach AY to review your CV? Send it to him privately on WhatsApp.
+  Want Coach AY to review your CV? <a href="#plans">Book a CV review</a> · <a href="build.html">Free CV Builder</a>
 </footer>
 
 <script>
@@ -668,7 +722,23 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
 <script>
 /* ---------- public vs MAPELEAD mode + free-launch countdown ---------- */
 (function(){
-  const FREE_UNTIL = new Date("2026-11-30T23:59:00+01:00");   // end of the free launch (Lagos time)
+  const P = window.CVT_PRICING || {}; const FREE_UNTIL = new Date(P.offerUntil || "2026-12-31T23:59:00+01:00");   // end of the offer (Lagos time)
+  const naira = n => "₦" + Math.round(n).toLocaleString("en-NG");
+  const now = (full) => FREE_UNTIL > Date.now() ? full*(100-(P.offerPct||0))/100 : full;
+  (function prices(){
+    const live = FREE_UNTIL > Date.now(), q = s => document.querySelectorAll(s);
+    q(".proName").forEach(e=>e.textContent=P.pro.name); q(".revName").forEach(e=>e.textContent=P.review.name);
+    q(".offTag").forEach(e=>{ e.textContent = live ? P.offerPct+"% OFF" : ""; e.hidden=!live; });
+    q(".proNow").forEach(e=>e.textContent=naira(now(P.pro.full))); q(".revNow").forEach(e=>e.textContent=naira(now(P.review.full)));
+    q(".proWas").forEach(e=>e.textContent= live ? naira(P.pro.full) : ""); q(".revWas").forEach(e=>e.textContent= live ? naira(P.review.full) : "");
+    q(".proPrice").forEach(e=>e.textContent= naira(now(P.pro.full))+"/month" + (live ? " ("+P.offerPct+"% off)" : ""));
+    const mail = (what, amt) => "mailto:"+P.contactEmail+"?subject="+encodeURIComponent(what+" ("+naira(amt)+")")+"&body="+encodeURIComponent("Hi Coach AY,\n\nI'd like "+what+" for "+naira(amt)+". Please send me the payment details.\n\nMy name:\nMy CV Tailor email:\nMy WhatsApp number:\n");
+    const bp=document.getElementById("buyPro"), br=document.getElementById("buyReview");
+    if(bp) bp.href = P.payPro || mail(P.pro.name, now(P.pro.full));
+    if(br) br.href = P.payReview || mail(P.review.name, now(P.review.full));
+    const pn=document.getElementById("payNote"); if(pn) pn.innerHTML = (P.payPro ? "Payments are processed securely by Paystack." : "Payment is by bank transfer for now: the button opens an email to Coach AY, who replies with the details and switches on your plan.");
+    const ps=document.getElementById("plansSub"); if(ps) ps.innerHTML = live ? `<b>${P.offerPct}% off every paid plan until ${FREE_UNTIL.toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Africa/Lagos"})}.</b> Lock in the lower price now.` : "Pick the plan that fits your job hunt.";
+  })();
   const q = new URLSearchParams(location.search).get("for");
   let saved = null; try{ saved = localStorage.getItem("cvt_mode"); }catch(e){}
   let mode = q==="mapelead"||q==="public" ? q : (saved||"public");
@@ -698,22 +768,21 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
     if(ms <= 0){
       document.getElementById("cdClock").innerHTML = "";
       document.getElementById("cdMsg").innerHTML = mode==="mapelead"
-        ? "<b>The Black Friday deal has ended.</b> MAPELEAD students who signed up in time keep free access."
-        : "<b>The Black Friday deal has ended.</b> Paid plans are coming soon.";
+        ? "MAPELEAD students who signed up by 30 November keep CV Tailor Pro free."
+        : `<a href="#plans">See the plans</a> · the CV Builder is always free.`;
       return;
     }
     const d=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, mi=Math.floor(ms/6e4)%60, s=Math.floor(ms/1e3)%60;
     document.getElementById("cdClock").innerHTML = [[d,"days"],[h,"hrs"],[mi,"mins"],[s,"secs"]].map(([v,l])=>`<span>${pad(v)}<small>${l}</small></span>`).join("");
     document.getElementById("cdMsg").innerHTML = mode==="mapelead"
-      ? `<span class="bf">BLACK FRIDAY</span> <b>MAPELEAD students: sign up before ${dayStr} and CV Tailor stays free for you</b> when it becomes a paid service.`
-      : `<span class="bf">BLACK FRIDAY</span> <b>CV Tailor is free for everyone until ${dayStr}.</b> After that it becomes a paid service. Create your free account now.`;
+      ? `<span class="bf">${P.offerName}</span> <b>Signed up by 30 November? CV Tailor Pro stays free for you.</b> Joined later? You still get <b>${P.offerPct}% off</b> until ${dayStr}.`
+      : `<span class="bf">${P.offerName}</span> <b>${P.offerPct}% off CV Tailor Pro and CV reviews until ${dayStr}.</b> Pro is ${naira(now(P.pro.full))}/month instead of ${naira(P.pro.full)}. <a href="#plans">See the plans</a>`;
   }
   document.querySelectorAll(".modebar button").forEach(b=>b.onclick=()=>apply(b.dataset.mode));
   apply(mode); setInterval(tick, 1000);
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
 <script src="auth.js"></script>
 </body>
 </html>

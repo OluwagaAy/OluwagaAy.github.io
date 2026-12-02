@@ -134,7 +134,7 @@ function welcomeDeal(){
   <p class="note">Your free CV Tailor account is ready. One thing before you start: here's what MAPELEAD students get.</p>
   <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px">
     <tr><th style="text-align:left;padding:6px"></th><th style="text-align:left;padding:6px;color:#5b6478">You now</th><th style="text-align:left;padding:6px;background:#14215b;color:#fff;border-radius:8px 8px 0 0">MAPELEAD student</th></tr>
-    <tr><td style="padding:6px;border-top:1px solid #e3e6ef">CV Tailor after 30 Nov</td><td style="padding:6px;border-top:1px solid #e3e6ef">Paid</td><td style="padding:6px;border-top:1px solid #e3e6ef;background:#eef0f9;font-weight:600">✅ Free</td></tr>
+    <tr><td style="padding:6px;border-top:1px solid #e3e6ef">CV Tailor Pro</td><td style="padding:6px;border-top:1px solid #e3e6ef">${(()=>{const P=window.CVT_PRICING||{},live=new Date(P.offerUntil)>Date.now(),n=P.pro?P.pro.full*(live?(100-P.offerPct)/100:1):0;return "₦"+Math.round(n).toLocaleString("en-NG")+"/month"+(live?" ("+P.offerPct+"% off)":"");})()}</td><td style="padding:6px;border-top:1px solid #e3e6ef;background:#eef0f9;font-weight:600">✅ Free</td></tr>
     <tr><td style="padding:6px;border-top:1px solid #e3e6ef">Jobs Mon/Wed/Fri</td><td style="padding:6px;border-top:1px solid #e3e6ef">Public channel</td><td style="padding:6px;border-top:1px solid #e3e6ef;background:#eef0f9;font-weight:600">✅ In your class group</td></tr>
     <tr><td style="padding:6px;border-top:1px solid #e3e6ef">Mentorship community</td><td style="padding:6px;border-top:1px solid #e3e6ef">—</td><td style="padding:6px;border-top:1px solid #e3e6ef;background:#eef0f9;font-weight:600">✅ Included</td></tr>
     <tr><td style="padding:6px;border-top:1px solid #e3e6ef">Hands-on training</td><td style="padding:6px;border-top:1px solid #e3e6ef">—</td><td style="padding:6px;border-top:1px solid #e3e6ef;background:#eef0f9;font-weight:600">✅ Included</td></tr>
@@ -189,7 +189,7 @@ $("tailorBtn").addEventListener("click",e=>{
 },true);
 function runPending(){ if(PENDING && USER && PROFILE){ const f=PENDING; PENDING=null; setTimeout(f,50); } }
 $("s2").insertAdjacentHTML("beforeend",`<div class="gate" id="gateNote"></div>`);
-function gateTxt(){ const g=$("gateNote"); if(g) g.textContent = window.CVT_MODE==="mapelead" ? "🔐 You'll need a free account for this step. It's free for MAPELEAD students. Sign up early to keep free access." : "🔐 You'll need a free account for this step. It's free during the launch: watch the countdown at the top."; }
+function gateTxt(){ const g=$("gateNote"); if(g) g.textContent = window.CVT_MODE==="mapelead" ? "🔐 You'll need a free account for this step. It's free for MAPELEAD students. Sign up early to keep free access." : "🔐 You'll need a free account for this step. The free plan gives you 1 tailored CV a week; Pro is unlimited (see Plans above)."; }
 gateTxt(); document.addEventListener("cvt-mode",gateTxt);
 
 /* ---------- live "people have joined" counter (totals only) ---------- */

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free CV Builder · by Coach AY</title>
+<meta name="description" content="Build a clean, recruiter-friendly tech CV from scratch in 10 minutes. Free, by Coach AY. Made for beginners in IT, cybersecurity, cloud and GRC.">
+<script src="config.js"></script>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--muted:#5b6478;--line:#e3e6ef;--brand:#0b5cff;--ok:#0f9d58;--chip:#eef3ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--brand)}
+header.top{background:linear-gradient(135deg,#111,#0b5cff);color:#fff}
+header.top .wrap{padding:26px 16px 22px}
+header.top h1{margin:0 0 6px;font-size:28px;line-height:1.2}
+header.top p{margin:0;opacity:.92;max-width:680px}
+.badge{display:inline-block;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 16px;box-shadow:0 1px 2px rgba(20,33,61,.04)}
+.card h2{margin:0 0 4px;font-size:19px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:14.5px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:15px;border:1px solid #cfd5e3;border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+.btn{appearance:none;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.btn.dark{background:#111}
+.btn.sm{padding:6px 10px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.roles{display:flex;flex-wrap:wrap;gap:8px}
+.roles button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.roles button.on{border-color:var(--brand);background:var(--chip);color:var(--brand)}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sugg button{border:1px dashed #9db8ff;background:var(--chip);color:#0a3a8c;border-radius:999px;padding:4px 10px;font:inherit;font-size:13.5px;cursor:pointer}
+.sugg button.used{opacity:.4;text-decoration:line-through}
+.note{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+.tip{background:#fff8e1;border:1px solid #f5d77a;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.exp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fafbff}
+.exp .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.x{background:none;border:0;color:#d93025;cursor:pointer;font:inherit;font-size:14px}
+.sticky{position:sticky;top:10px}
+.tpls{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.tpl{border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
+.tpl.on{border-color:var(--brand);background:#eef3ff;color:var(--brand)}
+.tpl i{display:inline-block;width:16px;height:22px;border-radius:3px;border:1px solid #c9d3ea;background:#fff}
+.tpl i.m{background:linear-gradient(90deg,#0f2a5a 38%,#fff 38%)}
+.tpl i.b{background:linear-gradient(180deg,#0b5cff 30%,#fff 30%)}
+.meter{height:8px;background:#eef0f6;border-radius:99px;overflow:hidden;margin:6px 0 2px}
+.meter b{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.checks{list-style:none;padding:0;margin:6px 0 0;font-size:14px}
+.checks li{margin:3px 0}
+.upsell{background:#14213d;color:#fff;border-radius:12px;padding:14px 16px;margin-top:12px}
+.upsell a{color:#ffe08a;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:13.5px;padding:24px 16px 40px}
+/* CV preview (same designs as CV Tailor) */
+#cvwrap{position:relative;margin:8px auto;overflow:hidden;max-width:100%;border-radius:6px;box-shadow:0 4px 24px rgba(20,33,61,.16);background:#fff}
+#cv{width:794px;min-height:1121px;transform-origin:0 0;background:#fff;color:#1b1f2a;--fs:10.5pt;--acc:#0a3a8c;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:var(--fs);line-height:1.42}
+#cv h1{margin:0;font-size:calc(var(--fs)*2.3);line-height:1.1;letter-spacing:.5px}
+#cv .hl{font-weight:700;color:var(--acc);font-size:calc(var(--fs)*1.08);margin:5px 0 3px}
+#cv .ct{color:#444;font-size:calc(var(--fs)*.93)}
+#cv h3{font-size:var(--fs);letter-spacing:1.4px;text-transform:uppercase;color:var(--acc);margin:calc(var(--fs)*1.3) 0 calc(var(--fs)*.5);padding-bottom:3px;border-bottom:1.5px solid var(--acc)}
+#cv ul{margin:2px 0 6px 18px;padding:0}
+#cv li{margin:3px 0}
+#cv p{margin:2px 0}
+#cv .job{font-weight:700;margin-top:calc(var(--fs)*.7)}
+#cv .job span{font-weight:400;color:#555;float:right}
+#cv .chips span{display:inline-block;background:#eef3ff;color:#0a3a8c;border-radius:4px;padding:1px 8px;margin:0 5px 5px 0;font-size:calc(var(--fs)*.93)}
+#cv .ph{color:#9aa3b5;font-style:italic}
+#cv.t-classic{padding:56px 64px}
+#cv.t-modern{display:grid;grid-template-columns:262px 1fr}
+#cv.t-modern .side{background:#0f2a5a;color:#eef3ff;padding:52px 26px}
+#cv.t-modern .side h3{color:#ffd23f;border-color:rgba(255,255,255,.3)}
+#cv.t-modern .side h3:first-child{margin-top:0}
+#cv.t-modern .side ul{list-style:none;margin-left:0}
+#cv.t-modern .side li{word-break:break-word}
+#cv.t-modern .side .chips span{background:rgba(255,255,255,.12);color:#fff}
+#cv.t-modern .main{padding:52px 42px}
+#cv.t-bold .band{background:#0b5cff;color:#fff;padding:48px 64px 32px}
+#cv.t-bold .band .hl{color:#ffe08a}
+#cv.t-bold .band .ct{color:#e8efff}
+#cv.t-bold .body{padding:18px 64px 52px}
+#cv.t-bold h3{border:0;background:#eef3ff;color:#0b46c9;padding:5px 10px;border-radius:4px}
+@page{size:A4;margin:0}
+@media print{
+  body.printing>*:not(#cv){display:none!important}
+  body.printing{background:#fff}
+  body.printing #cv{transform:none!important;margin:0!important}
+  #cv,#cv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cv .ph{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="badge">Free · by Coach AY</div>
+  <h1>CV Builder</h1>
+  <p>No CV yet, or starting over? Fill in the boxes and watch your CV build itself. Made for people breaking into IT, cybersecurity, cloud and GRC, even with no tech job yet.</p>
+</div></header>
+
+<main class="wrap">
+<div class="grid">
+<div>
+
+<section class="card">
+  <h2>1. What job are you aiming for?</h2>
+  <p class="sub">This gives you a ready-made headline, summary and skill ideas. You can change all of them.</p>
+  <div class="roles" id="roles"></div>
+</section>
+
+<section class="card">
+  <h2>2. Your details</h2>
+  <div class="row">
+    <div><label for="name">Full name</label><input id="name" placeholder="e.g. Chidinma Okafor" autocomplete="name"></div>
+    <div><label for="headline">Headline (the job you want)</label><input id="headline" placeholder="e.g. Junior SOC Analyst"></div>
+  </div>
+  <div class="row">
+    <div><label for="loc">City</label><input id="loc" placeholder="e.g. Lagos, Nigeria"></div>
+    <div><label for="phone">Phone</label><input id="phone" placeholder="e.g. 0803 000 0000" autocomplete="tel"></div>
+  </div>
+  <div class="row">
+    <div><label for="email">Email</label><input id="email" placeholder="you@gmail.com" autocomplete="email"></div>
+    <div><label for="li">LinkedIn or GitHub link</label><input id="li" placeholder="linkedin.com/in/yourname"></div>
+  </div>
+  <p class="note">Skip your photo, date of birth, religion and home address. Recruiters don't need them.</p>
+</section>
+
+<section class="card">
+  <h2>3. Profile summary</h2>
+  <p class="sub">2 to 3 lines: who you are, what you can do, and the job you want.</p>
+  <textarea id="summary"></textarea>
+  <div class="btns"><button class="btn ghost sm" id="useSummary" type="button">Use a starter summary</button></div>
+</section>
+
+<section class="card">
+  <h2>4. Skills and tools</h2>
+  <p class="sub">Only add things you've actually used, even in a lab or a class. Separate with commas.</p>
+  <textarea id="skills" style="min-height:64px"></textarea>
+  <div class="note">Tap to add:</div><div class="sugg" id="skillSugg"></div>
+</section>
+
+<section class="card">
+  <h2>5. Certifications</h2>
+  <p class="sub">One per line. Still studying? Write "(in progress)" after it. That still counts.</p>
+  <textarea id="certs" style="min-height:64px" placeholder="CompTIA Security+ (in progress)"></textarea>
+  <div class="sugg" id="certSugg"></div>
+</section>
+
+<section class="card">
+  <h2>6. Experience</h2>
+  <p class="sub">Any job counts: IT, customer service, teaching, NYSC, SIWES, freelancing, volunteering. Write what you achieved, with numbers where you can.</p>
+  <div id="exps"></div>
+  <div class="btns"><button class="btn ghost sm" id="addExp" type="button">+ Add a job</button></div>
+  <div class="tip">💡 <b>Turn duties into results.</b> Instead of "Provided IT support", write "Fixed 25+ laptop and network issues a week for a 40-person office".</div>
+</section>
+
+<section class="card">
+  <h2>7. Projects and home lab</h2>
+  <p class="sub">This is your experience when you have no tech job yet. One per line. Say what you built or practised and the tools you used.</p>
+  <textarea id="proj" placeholder="Built a home lab with Kali Linux and Windows 10 in VirtualBox to practise attacks and log analysis"></textarea>
+  <div class="note">Tap to add a starter line, then edit it to match what you really did:</div><div class="sugg" id="projSugg"></div>
+  <p class="note">No lab yet? Follow the free <a href="https://github.com/OluwagaAy/Cyber-Home-Lab-Starter" target="_blank" rel="noopener">Cyber Home Lab Starter</a> this weekend.</p>
+</section>
+
+<section class="card">
+  <h2>8. Education</h2>
+  <p class="sub">One per line, newest first: qualification, school, year.</p>
+  <textarea id="edu" style="min-height:64px" placeholder="B.Sc. Computer Science, University of Lagos, 2023"></textarea>
+</section>
+
+</div>
+
+<div class="sticky">
+<section class="card">
+  <h2>Your CV</h2>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="note" id="meterTxt"></div>
+  <ul class="checks" id="checks"></ul>
+  <div class="tpls" id="tpls"><button class="tpl on" data-t="classic" type="button"><i></i>Classic</button><button class="tpl" data-t="modern" type="button"><i class="m"></i>Modern</button><button class="tpl" data-t="bold" type="button"><i class="b"></i>Bold</button></div>
+  <div class="btns">
+    <button class="btn" id="pdfBtn" type="button">⬇ Download PDF</button>
+    <a class="btn dark" id="tailorBtn" href="./">🎯 Tailor it to a job</a>
+    <button class="btn ghost" id="copyBtn" type="button">Copy as text</button>
+  </div>
+  <p class="note">Tap <b>Download PDF</b>, then pick <b>"Save as PDF"</b>. Switch off "Headers and footers" if you see a web address on the page. Name the file <b id="fname">Firstname_Lastname_CV.pdf</b>.</p>
+  <div id="cvwrap"><div id="cv" class="t-classic"></div></div>
+  <p class="note">🔒 Everything stays in this browser. Nothing is uploaded.</p>
+  <div class="upsell" id="upsell"></div>
+</section>
+</div>
+</div>
+</main>
+<footer>
+  CV Builder by Coach AY (Ayomide Oluwaga) · <a href="./">CV Tailor</a> · <a href="https://github.com/OluwagaAy/Tech-CV-Kit">Tech CV Kit</a> · <a href="https://github.com/OluwagaAy/Tech-Jobs-Desk">Tech Jobs Desk</a><br>
+  Fresh tech jobs every Monday, Wednesday and Friday: <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b">follow MAPELEAD Careers on WhatsApp</a>.
+</footer>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const ROLES={
+ "IT Support":{hl:"IT Support Technician",
+   sum:"Hands-on IT support starter with practical experience setting up Windows and Microsoft 365, troubleshooting hardware and networks, and helping users fix problems quickly and politely. Looking for an IT Support or Helpdesk role where I can keep systems running and grow into networking or security.",
+   skills:["Windows 10/11","Microsoft 365","Active Directory","Troubleshooting","Ticketing (Jira / Freshdesk)","TCP/IP","DNS & DHCP","Printer & peripheral setup","Customer service","Remote support (AnyDesk)"],
+   certs:["CompTIA A+ (in progress)","Google IT Support Professional Certificate","ITIL 4 Foundation"],
+   proj:["Built and configured a small office network (router, switch, Wi-Fi) for practice, documenting IP addressing and DHCP","Set up a Windows Server lab with Active Directory: created users, groups and Group Policies","Reimaged and repaired laptops for family and friends, installing drivers, Office and antivirus"]},
+ "SOC Analyst":{hl:"Junior SOC Analyst",
+   sum:"Cybersecurity starter trained in security monitoring, log analysis and incident response, with hands-on practice in SIEM tools and a home lab. Looking for a Junior SOC Analyst role where I can triage alerts, investigate threats and help protect the business.",
+   skills:["SIEM (Splunk / Wazuh)","Log analysis","Alert triage","Incident response","MITRE ATT&CK","Wireshark","Phishing analysis","Linux","Windows Event Logs","Networking fundamentals"],
+   certs:["CompTIA Security+ (in progress)","ISC2 Certified in Cybersecurity (CC)","CompTIA CySA+"],
+   proj:["Built a home SOC lab with Wazuh and a Windows 10 endpoint; wrote detections for failed logins and new admin accounts","Completed the TryHackMe SOC Level 1 path: investigated phishing emails, malware alerts and suspicious network traffic","Analysed packet captures in Wireshark to spot port scans and data exfiltration attempts"]},
+ "GRC / Compliance":{hl:"GRC Analyst",
+   sum:"Detail-driven GRC starter with training in ISO 27001, NIST and NDPA, risk assessments and security policy writing. Looking for a GRC or IT Audit role where I can help the business stay compliant and reduce risk.",
+   skills:["ISO 27001","NIST CSF","NDPA / NDPR","Risk assessment","Policy writing","Security awareness","Vendor risk","Internal audit","Excel","Report writing"],
+   certs:["ISC2 Certified in Cybersecurity (CC)","ISO 27001 Foundation","CompTIA Security+ (in progress)"],
+   proj:["Wrote an information security policy and acceptable-use policy for a sample SME, mapped to ISO 27001 controls","Built a risk register in Excel for a fictional fintech, scoring 20 risks by likelihood and impact","Carried out an NDPA gap assessment for a small business and presented the fixes"]},
+ "Cloud / DevOps":{hl:"Junior Cloud Engineer",
+   sum:"Cloud starter with hands-on practice deploying and securing workloads on AWS and Azure, scripting with Linux and Bash, and automating with Git and CI/CD. Looking for a Junior Cloud or DevOps role where I can build reliable, secure infrastructure.",
+   skills:["AWS (EC2, S3, IAM)","Microsoft Azure","Linux","Bash","Git & GitHub","Docker","CI/CD (GitHub Actions)","Terraform","Networking (VPC, subnets)","Cloud security basics"],
+   certs:["AWS Certified Cloud Practitioner","Microsoft Azure Fundamentals (AZ-900)","Microsoft Azure Administrator (AZ-104) (in progress)"],
+   proj:["Hosted a static website on AWS S3 with CloudFront and a custom domain","Containerised a small web app with Docker and deployed it with a GitHub Actions pipeline","Wrote Terraform to create a VPC, subnets and an EC2 instance, then locked it down with security groups"]},
+ "Network":{hl:"Network Support Engineer",
+   sum:"Networking starter trained in routing, switching and network troubleshooting, with lab practice in Cisco Packet Tracer and real equipment. Looking for a NOC or Network Support role where I can keep networks fast, stable and secure.",
+   skills:["Routing & switching","VLANs","TCP/IP","Subnetting","Cisco IOS","Packet Tracer","Firewalls","VPN","Network monitoring","Troubleshooting"],
+   certs:["Cisco CCNA (in progress)","CompTIA Network+","Fortinet NSE 1 & 2"],
+   proj:["Designed a 3-branch company network in Packet Tracer with VLANs, OSPF and inter-VLAN routing","Set up a pfSense firewall in a home lab with VPN access and traffic rules","Mapped and documented a small office network, fixing IP conflicts and slow Wi-Fi"]},
+ "Other":{hl:"",sum:"",skills:["Microsoft Office","Communication","Problem solving","Teamwork","Customer service"],certs:[],proj:[]}
+};
+
+let ROLE=null, TPL=store.get("cvb_tpl")||"classic";
+const F=["name","headline","loc","phone","email","li","summary","skills","certs","proj","edu"];
+
+/* ---------- experience entries ---------- */
+function expRow(e={}){
+  const d=document.createElement("div"); d.className="exp";
+  d.innerHTML=`<div class="hd"><span>Job</span><button class="x" type="button">Remove</button></div>
+  <div class="row"><div><label>Job title</label><input data-k="title" placeholder="e.g. IT Support Intern"></div><div><label>Company</label><input data-k="company" placeholder="e.g. ABC Ltd, Lagos"></div></div>
+  <label>Dates</label><input data-k="dates" placeholder="e.g. Jan 2024 – Present">
+  <label>What you did and achieved (one per line)</label><textarea data-k="bullets" placeholder="Resolved 20+ user tickets a week, mostly password, email and printer issues"></textarea>`;
+  d.querySelectorAll("[data-k]").forEach(i=>{ i.value=e[i.dataset.k]||""; i.addEventListener("input",update); });
+  d.querySelector(".x").onclick=()=>{ d.remove(); update(); };
+  $("exps").appendChild(d);
+}
+function readExps(){ return [...document.querySelectorAll(".exp")].map(d=>{ const o={}; d.querySelectorAll("[data-k]").forEach(i=>o[i.dataset.k]=i.value.trim()); return o; }).filter(o=>o.title||o.company||o.bullets); }
+$("addExp").onclick=()=>{ expRow(); };
+
+/* ---------- role picker and suggestions ---------- */
+$("roles").innerHTML=Object.keys(ROLES).map(r=>`<button type="button" data-r="${esc(r)}">${esc(r)}</button>`).join("");
+$("roles").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; pickRole(b.dataset.r,true); };
+function pickRole(r,user){
+  ROLE=r; const R=ROLES[r];
+  document.querySelectorAll("#roles button").forEach(b=>b.classList.toggle("on",b.dataset.r===r));
+  if(user && R.hl && !$("headline").value.trim()) $("headline").value=R.hl;
+  if(user && R.sum && !$("summary").value.trim()) $("summary").value=R.sum;
+  sugg("skillSugg",R.skills,"skills",", "); sugg("certSugg",R.certs,"certs","\n"); sugg("projSugg",R.proj,"proj","\n");
+  update();
+}
+function has(field,item){ return $(field).value.toLowerCase().includes(item.toLowerCase()); }
+function sugg(box,items,field,sep){
+  $(box).innerHTML=items.map(x=>`<button type="button">${esc(x)}</button>`).join("");
+  [...$(box).children].forEach((b,i)=>{ const it=items[i]; b.classList.toggle("used",has(field,it));
+    b.onclick=()=>{ if(has(field,it)) return; const v=$(field).value.trim(); $(field).value=v?(v+sep+it):it; b.classList.add("used"); update(); }; });
+}
+$("useSummary").onclick=()=>{ const R=ROLES[ROLE||"SOC Analyst"]; if(!ROLE) pickRole("SOC Analyst",false); $("summary").value=R.sum||$("summary").value; update(); };
+
+/* ---------- data ---------- */
+const lines=v=>v.split("\n").map(s=>s.replace(/^[-•*]\s*/,"").trim()).filter(Boolean);
+function data(){
+  const o={}; F.forEach(k=>o[k]=$(k).value.trim()); o.exps=readExps(); o.role=ROLE; o.tpl=TPL; return o;
+}
+function contactLine(d){ return [d.loc,d.phone,d.email,d.li].filter(Boolean).join(" · "); }
+
+/* ---------- render ---------- */
+function render(){
+  const d=data(), ph=t=>`<span class="ph">${t}</span>`;
+  const sec=(t,body)=>body?`<h3>${t}</h3>${body}`:"";
+  const ul=a=>a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
+  const skills=d.skills.split(",").map(s=>s.trim()).filter(Boolean), certs=lines(d.certs), proj=lines(d.proj), edu=lines(d.edu);
+  const name=`<h1>${d.name?esc(d.name.toUpperCase()):ph("YOUR NAME")}</h1>`;
+  const hl=`<p class="hl">${d.headline?esc(d.headline):ph("The job you want")}</p>`;
+  const ct=contactLine(d), ctH=`<p class="ct">${ct?esc(ct):ph("City · Phone · Email · LinkedIn")}</p>`;
+  const prof=sec("Profile",d.summary?`<p>${esc(d.summary)}</p>`:`<p>${ph("Your 2–3 line summary")}</p>`);
+  const expH=d.exps.map(e=>`<p class="job">${esc([e.title,e.company].filter(Boolean).join(", "))}${e.dates?` <span>${esc(e.dates)}</span>`:""}</p>${ul(lines(e.bullets||""))}`).join("");
+  const noJob=!d.exps.length;
+  const expS=sec("Experience",expH), projS=sec("Projects &amp; Home Lab",ul(proj));
+  const work=noJob?projS+expS:expS+projS;   // no job yet: projects go first
+  const eduS=sec("Education",ul(edu));
+  let h;
+  if(TPL==="modern"){
+    const cl=ct?ct.split(" · "):[];
+    h=`<aside class="side">${sec("Contact",ul(cl))}${skills.length?sec("Skills",`<div class="chips">${skills.map(s=>`<span>${esc(s)}</span>`).join("")}</div>`):""}${sec("Certifications",ul(certs))}${eduS}</aside><div class="main">${name}${hl}${prof}${work}</div>`;
+  } else if(TPL==="bold"){
+    h=`<div class="band">${name}${hl}${ctH}</div><div class="body">${prof}${skills.length?sec("Skills &amp; Tools",`<div class="chips">${skills.map(s=>`<span>${esc(s)}</span>`).join("")}</div>`):""}${certs.length?sec("Certifications",`<p>${certs.map(esc).join(" · ")}</p>`):""}${work}${eduS}</div>`;
+  } else {
+    h=name+hl+ctH+prof+(skills.length?sec("Skills &amp; Tools",`<p>${skills.map(esc).join(" · ")}</p>`):"")+(certs.length?sec("Certifications",`<p>${certs.map(esc).join(" · ")}</p>`):"")+work+eduS;
+  }
+  const cv=$("cv"); cv.className="t-"+TPL; cv.innerHTML=h; fit();
+  document.querySelectorAll(".tpl").forEach(b=>b.classList.toggle("on",b.dataset.t===TPL));
+  const parts=(d.name||"Firstname Lastname").trim().split(/\s+/); $("fname").textContent=parts.join("_")+(d.headline?"_"+d.headline.replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,""):"")+"_CV.pdf";
+  checks(d,skills,certs,proj,edu);
+}
+function fit(){
+  const cv=$("cv"), PAGE=1121, set=v=>cv.style.setProperty("--fs",v+"pt");
+  cv.style.minHeight="0"; let fs=10.5; set(fs);
+  if(cv.scrollHeight<=PAGE){ while(fs<12){ set(fs+.25); if(cv.scrollHeight>PAGE*.97){ set(fs); break; } fs+=.25; } }
+  else { while(cv.scrollHeight>PAGE && fs>9.5){ fs-=.25; set(fs); } }
+  cv.style.minHeight=""; scale();
+}
+function scale(){
+  const w=$("cvwrap"), cv=$("cv"); if(!w.contains(cv)) return;
+  const avail=Math.min(w.parentNode.clientWidth,794), k=avail/794;
+  cv.style.transform=`scale(${k})`; w.style.width=avail+"px"; w.style.height=Math.ceil(cv.offsetHeight*k)+"px";
+}
+window.addEventListener("resize",scale);
+
+function checks(d,skills,certs,proj,edu){
+  const allB=d.exps.flatMap(e=>lines(e.bullets||""));
+  const c=[
+    [!!d.name,"Your name"],
+    [!!(d.email&&d.phone),"Phone and email"],
+    [/linkedin|github/i.test(d.li),"LinkedIn or GitHub link"],
+    [!!d.headline,"A headline with the job you want"],
+    [d.summary.length>=80,"A 2–3 line summary"],
+    [skills.length>=6,"At least 6 skills and tools"],
+    [proj.length>=2||d.exps.length>=1,"Experience or at least 2 projects"],
+    [allB.concat(proj).some(b=>/\d/.test(b)),"At least one result with a number in it"],
+    [edu.length>=1,"Education"],
+    [certs.length>=1,"A certification (in progress counts)"]
+  ];
+  const done=c.filter(x=>x[0]).length, pct=Math.round(done/c.length*100);
+  $("meterBar").style.width=pct+"%";
+  $("meterTxt").textContent=pct>=90?`${pct}% · Strong CV. Now tailor it to each job you apply for.`:`${pct}% complete`;
+  $("checks").innerHTML=c.map(([ok,t])=>`<li>${ok?"✅":"⬜"} ${t}</li>`).join("");
+}
+
+function update(){ store.set("cvb_data",data()); render(); }
+F.forEach(k=>$(k).addEventListener("input",()=>{ update(); if(ROLE){ const R=ROLES[ROLE]; sugg("skillSugg",R.skills,"skills",", "); sugg("certSugg",R.certs,"certs","\n"); sugg("projSugg",R.proj,"proj","\n"); } }));
+$("tpls").onclick=e=>{ const b=e.target.closest(".tpl"); if(!b) return; TPL=b.dataset.t; store.set("cvb_tpl",TPL); update(); };
+
+/* ---------- actions ---------- */
+$("pdfBtn").onclick=()=>{
+  const cv=$("cv"), wrap=$("cvwrap");
+  document.body.appendChild(cv); document.body.classList.add("printing"); cv.style.transform="none";
+  const done=()=>{ wrap.appendChild(cv); document.body.classList.remove("printing"); scale(); window.removeEventListener("afterprint",done); };
+  window.addEventListener("afterprint",done); setTimeout(()=>window.print(),60);
+};
+$("copyBtn").onclick=async e=>{ const t=$("cv").innerText; try{ await navigator.clipboard.writeText(t); e.target.textContent="✔ Copied"; setTimeout(()=>e.target.textContent="Copy as text",1500);}catch(err){ prompt("Copy this:",t); } };
+// Hand the CV over to CV Tailor in the format it already reads
+$("tailorBtn").onclick=e=>{
+  const d=data();
+  const exp=d.exps.map(x=>[[x.title,x.company].filter(Boolean).join(", ")+(x.dates?" · "+x.dates:""), ...lines(x.bullets||"").map(b=>"- "+b)].join("\n")).join("\n");
+  store.set("cvt_fields",{name:d.name,contact:contactLine(d),summary:d.summary,
+    skills:d.skills.split(",").map(s=>s.trim()).filter(Boolean),certs:lines(d.certs),exp,proj:lines(d.proj),edu:lines(d.edu)});
+  let mode="public"; try{ mode=localStorage.getItem("cvt_mode")||"public"; }catch(err){}
+  e.target.href="./?for="+mode+"#s2";
+};
+
+/* ---------- offer box ---------- */
+(function(){
+  const P=window.CVT_PRICING||{}; if(!P.review) return;
+  const live=new Date(P.offerUntil)>Date.now(), off=n=>live?n*(100-P.offerPct)/100:n, nn=n=>"₦"+Math.round(n).toLocaleString("en-NG");
+  const day=new Date(P.offerUntil).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Africa/Lagos"});
+  $("upsell").innerHTML=`<b>Want a second pair of eyes?</b> Coach AY will personally review your CV and LinkedIn for <b>${nn(off(P.review.full))}</b>${live?` <s style="opacity:.7">${nn(P.review.full)}</s> (${P.offerPct}% off until ${day})`:""}. <a href="./#plans">Book a review →</a>`;
+})();
+
+/* ---------- init ---------- */
+(function(){
+  const s=store.get("cvb_data");
+  if(s){ F.forEach(k=>{ if(s[k]) $(k).value=s[k]; }); (s.exps||[]).forEach(expRow); if(s.role&&ROLES[s.role]) pickRole(s.role,false); }
+  if(!document.querySelector(".exp")) expRow();
+  render();
+})();
+</script>
+<script data-goatcounter="https://coachay.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -7,3 +7,17 @@ window.CVT_CONFIG = {
   supabaseKey: "sb_publishable_gQV1yRqkXvhnqIzQOS8srQ_vHF7bGYS",
   googleSignIn: false   // set to true once Google sign-in is switched on in Supabase
 };
+
+// Prices and the current offer. Change the numbers here and every page updates.
+window.CVT_PRICING = {
+  offerName: "BLACK FRIDAY EXTENDED",
+  offerPct: 50,                                  // % off while the offer runs
+  offerUntil: "2026-12-31T23:59:00+01:00",       // end of the offer (Lagos time)
+  pro:    { name: "CV Tailor Pro",            full: 3000,  per: "month" },
+  review: { name: "CV review by Coach AY",    full: 12000, per: "" },
+  // Paste the Paystack payment links here once they exist. Until then the buttons
+  // open an email to Coach AY so people can still pay by transfer.
+  payPro: "",
+  payReview: "",
+  contactEmail: "oluwagaayomide1@gmail.com"
+};
