@@ -126,6 +126,7 @@ function openProfile(first){
     const {data,error}=await sb.from("profiles").upsert(row).select().single();
     if(error) return msg("Couldn't save: "+error.message);
     PROFILE=data; closeModal(); renderBar(); refreshCount();
+    if(first) try{ window.goatcounter && window.goatcounter.count({path:"signup/"+(window.CVT_PARTNER||"direct"),title:"CV Tailor sign-up",event:true}); }catch(e){}
     if(first && !data.is_mapelead_student) welcomeDeal(); else runPending();
   };
 }
