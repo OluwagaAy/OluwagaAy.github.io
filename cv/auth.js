@@ -150,7 +150,7 @@ function openAccount(){
   const p=PROFILE||{};
   const m=modal(`<button class="x" aria-label="Close">×</button><h3>My account</h3>
   <p><b>${esc(p.full_name||"")}</b><br><span class="note">${esc(USER.email)} · ${esc(p.phone||"")}</span><br><span class="note">${esc(p.cohort||"")}${p.track?" · "+esc(p.track):""}</span></p>
-  <p>${PRO?`<b>CV Tailor Pro</b> is active until <b>${new Date(PRO.pro_until).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"})}</b>. ${/early/i.test(PRO.plan||"")?"Free for you as an early CV Tailor member. Thank you for joining early!":"It renews automatically each month through Paystack."}`:`You're on the <b>free plan</b>. <a href="./#plans" id="mPlans">Upgrade to Pro</a> (use this same email, ${esc(USER.email)}, at checkout).`}</p>
+  <p>${PRO?`<b>CV Tailor Pro</b> is active until <b>${new Date(PRO.pro_until).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"})}</b>. ${/early/i.test(PRO.plan||"")?"That's your 3 free months as an early CV Tailor member. Thank you for joining early!":"It renews automatically each month through Paystack."}`:`You're on the <b>free plan</b>. <a href="./#plans" id="mPlans">Upgrade to Pro</a> (use this same email, ${esc(USER.email)}, at checkout).`}</p>
   <div class="btns"><button class="btn ghost" id="mEdit">Edit my details</button><button class="btn ghost" id="mOut">Sign out</button></div>
   <hr style="border:0;border-top:1px solid #e3e6ef;margin:16px 0">
   <p class="note">Delete my account removes your details, your saved CV and your history from MAPELEAD for good.</p>

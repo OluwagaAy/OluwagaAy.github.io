@@ -178,7 +178,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   <h2 id="dealH">🎓 MAPELEAD students get the better deal</h2>
   <table>
     <tr><th></th><th>Everyone</th><th class="mp">MAPELEAD students</th></tr>
-    <tr><td>CV Tailor Pro</td><td><span class="proPrice">Paid</span></td><td class="mp">✅ Free if you signed up by 30 Nov</td></tr>
+    <tr><td>CV Tailor Pro</td><td><span class="proPrice">Paid</span></td><td class="mp">✅ 3 months free if you signed up by 30 Nov</td></tr>
     <tr><td>A new #JobOfTheDay every day, Monday to Saturday</td><td>On the public channel</td><td class="mp">✅ Straight into your class WhatsApp group</td></tr>
     <tr><td>Coach AY's mentorship community</td><td>—</td><td class="mp">✅ Included</td></tr>
     <tr><td>Hands-on training and certification prep</td><td>—</td><td class="mp">✅ Included</td></tr>
@@ -816,7 +816,7 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
     const d=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, mi=Math.floor(ms/6e4)%60, s=Math.floor(ms/1e3)%60;
     document.getElementById("cdClock").innerHTML = [[d,"days"],[h,"hrs"],[mi,"mins"],[s,"secs"]].map(([v,l])=>`<span>${pad(v)}<small>${l}</small></span>`).join("");
     document.getElementById("cdMsg").innerHTML = mode==="mapelead"
-      ? `<span class="bf">${P.offerName}</span> <b>Signed up by 30 November? CV Tailor Pro stays free for you.</b> Joined later? You still get <b>${P.offerPct}% off</b> until ${dayStr}.`
+      ? `<span class="bf">${P.offerName}</span> <b>Signed up by 30 November? You get 3 months of CV Tailor Pro free.</b> Joined later? You still get <b>${P.offerPct}% off</b> until ${dayStr}.`
       : `<span class="bf">${P.offerName}</span> <b>${P.offerPct}% off CV Tailor Pro and CV reviews until ${dayStr}.</b> Pro is ${naira(now(P.pro.full))}/month instead of ${naira(P.pro.full)}. <a href="#plans">See the plans</a>`;
   }
   document.querySelectorAll(".modebar button").forEach(b=>b.onclick=()=>apply(b.dataset.mode));
