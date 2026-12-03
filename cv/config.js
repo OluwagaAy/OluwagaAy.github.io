@@ -34,5 +34,6 @@ window.CVT_PARTNERS = {
   isacalagos: "ISACA Lagos",
   tech4dev: "Tech4Dev",
   i4g: "Ingressive for Good",
-  csean: "CSEAN"
+  csean: "CSEAN",
+  isc2ng: "(ISC)2 Nigeria Chapter"
 };
