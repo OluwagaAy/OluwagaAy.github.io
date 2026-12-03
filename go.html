@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Opening the job · Coach AY</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#06130f;color:#fff;font:17px/1.6 Inter,system-ui,sans-serif;text-align:center;padding:24px}
+.box{max-width:420px}
+.spin{width:38px;height:38px;border:4px solid #ffffff22;border-top-color:#19c37d;border-radius:50%;margin:0 auto 18px;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+a{color:#19c37d;font-weight:600}
+.tip{margin-top:22px;background:#ffffff12;border-radius:12px;padding:14px;font-size:15px;color:#c9d8d1}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="spin" id="spin"></div>
+  <p id="msg">Opening the job's apply page…</p>
+  <p class="tip">💡 Before you apply, make your CV fit this job in 2 minutes with the free <a href="cv/">CV Tailor</a>.</p>
+</div>
+<script>
+/* #JobOfTheDay apply link. Counts the click (GoatCounter event "apply/<date>") and forwards to the
+   apply link saved in the Tech-Jobs-Desk job file for that day. It only ever forwards to a link from
+   that file, never to an address passed in the URL, so it can't be abused as an open redirect. */
+(async()=>{
+  const msg=document.getElementById("msg");
+  const d=new URLSearchParams(location.search).get("j")||"";
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ msg.innerHTML='That job link looks incomplete. See today\'s job on the <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b">#JobOfTheDay channel</a>.'; document.getElementById("spin").remove(); return; }
+  let url="";
+  try{
+    const md=await (await fetch("https://raw.githubusercontent.com/OluwagaAy/Tech-Jobs-Desk/main/jobs/"+d+".md",{cache:"no-store"})).text();
+    const line=md.split("\n").find(l=>/\*\*Apply:\*\*/.test(l))||"";
+    const m=line.match(/\]\((https?:\/\/[^)\s]+)\)/)||line.match(/(https?:\/\/[^\s)>\]]+)/);
+    if(m) url=m[1];
+  }catch(e){}
+  const go=()=>{ if(url) location.replace(url); else { msg.innerHTML='Couldn\'t find this job\'s apply link. See it on the <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b">#JobOfTheDay channel</a>.'; document.getElementById("spin").remove(); } };
+  try{
+    const s=document.createElement("script"); s.async=true; s.src="//gc.zgo.at/count.js";
+    s.setAttribute("data-goatcounter","https://coachay.goatcounter.com/count");
+    s.setAttribute("data-goatcounter-settings",'{"no_onload":true}');
+    s.onload=()=>{ try{ window.goatcounter.count({path:"apply/"+d,title:"#JobOfTheDay apply click",event:true}); }catch(e){} setTimeout(go,700); };
+    s.onerror=go; document.head.appendChild(s);
+    setTimeout(go,2500);   // never leave someone waiting if counting is blocked
+  }catch(e){ go(); }
+})();
+</script>
+</body>
+</html>

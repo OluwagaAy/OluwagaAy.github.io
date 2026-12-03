@@ -44,7 +44,8 @@ header.top p{margin:0;opacity:.92;max-width:680px}
 .cats button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
 .cats button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .deal{margin-top:12px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
+.slots{margin:4px 0 10px;font-size:13px;color:#7a4d00;background:#fff4d6;border-radius:8px;padding:5px 9px}
 .plan{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fff}
 .plan.hot{border:2px solid var(--brand);box-shadow:0 6px 20px rgba(11,122,79,.14)}
 .plan h3{margin:0;font-size:17px}
@@ -222,7 +223,19 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
         <li>LinkedIn headline and About section fixed</li>
         <li>Written feedback within 3 working days</li>
       </ul>
+      <p class="slots">🔒 Only <b class="revSlots">10</b> reviews a week</p>
       <a class="btn ghost" id="buyReview" target="_blank" rel="noopener">Book a review</a>
+    </div>
+    <div class="plan">
+      <h3><span class="bunName"></span></h3>
+      <div class="pr"><span class="bunNow"></span> <small>one-off</small><span class="was bunWas"></span></div>
+      <ul>
+        <li>Everything in the CV review</li>
+        <li>Full LinkedIn profile review</li>
+        <li>30-minute mock interview with Coach AY, on video</li>
+        <li>Interview feedback you can use straight away</li>
+      </ul>
+      <a class="btn ghost" id="buyBundle" target="_blank" rel="noopener">Get the bundle</a>
     </div>
   </div>
   <p class="note" id="payNote"></p>
@@ -768,8 +781,12 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
     const bp=document.getElementById("buyPro"), br=document.getElementById("buyReview");
     if(bp) bp.href = P.payPro || mail(P.pro.name, now(P.pro.full));
     if(br) br.href = P.payReview || mail(P.review.name, now(P.review.full));
+    const B=P.bundle; if(B){ const bnow = live ? (B.offer||B.full) : B.full;
+      q(".bunName").forEach(e=>e.textContent=B.name); q(".bunNow").forEach(e=>e.textContent=naira(bnow)); q(".bunWas").forEach(e=>e.textContent= bnow<B.full ? naira(B.full) : "");
+      const bb=document.getElementById("buyBundle"); if(bb) bb.href = P.payBundle || ("https://wa.me/2349068242898?text="+encodeURIComponent("Hi Coach AY, I want the "+B.name+" ("+naira(bnow)+")")); }
+    q(".revSlots").forEach(e=>e.textContent=P.reviewSlots||10);
     const pn=document.getElementById("payNote"); if(pn) pn.innerHTML = (P.payPro ? "Payments are processed securely by Paystack (card, bank transfer or USSD). Pro switches on automatically within a minute for the CV Tailor email you enter at checkout." : "Payment is by bank transfer for now: the button opens an email to Coach AY, who replies with the details and switches on your plan.");
-    const ps=document.getElementById("plansSub"); if(ps) ps.innerHTML = live ? `<b>${P.offerPct}% off every paid plan until ${FREE_UNTIL.toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Africa/Lagos"})}.</b> Lock in the lower price now.` : "Pick the plan that fits your job hunt.";
+    const ps=document.getElementById("plansSub"); if(ps) ps.innerHTML = live ? `<b>December launch offer: ${P.offerPct}% off Pro and CV reviews until ${FREE_UNTIL.toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Africa/Lagos"})}.</b> Lock in the lower price now.` : "Pick the plan that fits your job hunt.";
   })();
   (function paidNote(){
     const paid = new URLSearchParams(location.search).get("paid"); if(!paid) return;
