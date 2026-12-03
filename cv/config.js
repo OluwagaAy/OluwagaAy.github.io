@@ -5,7 +5,7 @@
 window.CVT_CONFIG = {
   supabaseUrl: "https://fxxnqdrmankpogtuiuqe.supabase.co",
   supabaseKey: "sb_publishable_gQV1yRqkXvhnqIzQOS8srQ_vHF7bGYS",
-  googleSignIn: false   // set to true once Google sign-in is switched on in Supabase
+  googleSignIn: true    // Google sign-in is switched on in Supabase (Dec 2026)
 };
 
 // Prices and the current offer. Change the numbers here and every page updates.
