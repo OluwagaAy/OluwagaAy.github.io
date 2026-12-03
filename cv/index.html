@@ -37,6 +37,9 @@ header.top p{margin:0;opacity:.92;max-width:680px}
 .joined .live{width:9px;height:9px;border-radius:50%;background:#19c37d;box-shadow:0 0 0 0 #19c37d88;animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 8px #19c37d00}100%{box-shadow:0 0 0 0 #19c37d00}}
 #fname,.tips b{word-break:break-all}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.cats button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.cats button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .deal{margin-top:12px}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
 .plan{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fff}
@@ -253,6 +256,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
 <section class="card" id="s2">
   <h2><span class="step">2</span> Pick the job</h2>
   <p class="sub" id="dropInfo">Loading Coach AY's latest jobs…</p>
+  <div class="cats" id="catBar"></div>
   <label for="jobSel">Job from the latest drops</label>
   <select id="jobSel"><option value="">Loading…</option></select>
   <div class="or">or</div>
@@ -318,6 +322,8 @@ const KW = [
  ["AWS","tool","\\baws\\b","amazon web services","ec2","\\bs3\\b","\\bvpc\\b","cloudwatch","cloudtrail","route 53","\\biam\\b"],["Microsoft Azure","tool","azure"],["Google Cloud","tool","\\bgcp\\b","google cloud"],["DigitalOcean","tool","digitalocean","digital ocean"],["Oracle Cloud (OCI)","tool","\\boci\\b"],["Terraform","tool","terraform"],["CloudFormation","tool","cloudformation"],["Infrastructure as Code","skill","infrastructure as code","\\biac\\b"],["Docker","tool","docker","container"],["Kubernetes","tool","kubernetes","\\bk8s\\b"],["CI/CD","skill","ci/cd","\\bci\\b","pipeline","jenkins","github actions","gitlab"],["Git","tool","\\bgit\\b","github"],["Monitoring & alerting","skill","monitoring","observability","prometheus","grafana"],["Backup & disaster recovery","skill","backup","disaster recovery","business continuity"],["DevSecOps","skill","devsecops"],
  // Systems / networking / support
  ["Linux","tool","linux","bash","command line"],["Windows","tool","windows"],["Windows Server","tool","windows server"],["Active Directory","tool","active directory","\\bad\\b"],["Microsoft 365","tool","microsoft 365","office 365","\\bm365\\b","\\bo365\\b"],["Google Workspace","tool","google workspace","g suite"],["Networking (TCP/IP, DNS, DHCP)","skill","tcp/ip","\\bdns\\b","\\bdhcp\\b","networking","\\blan\\b","wi-?fi","routers?"],["Routing & switching","skill","routing","switching","vlan"],["Firewalls","skill","firewall"],["VPN","skill","\\bvpn\\b"],["Virtualization","skill","virtuali[sz]","vmware","virtualbox","hyper-v"],["Hardware troubleshooting","skill","hardware","printer"],["Software & OS troubleshooting","skill","troubleshoot"],["Ticketing / ServiceNow","tool","ticket","servicenow","jira","helpdesk","help desk","service desk"],["Remote support","skill","remote support"],["Patch management","skill","patch"],["Access control / IAM","skill","access control","identity and access","access management"],["Encryption","skill","encrypt"],["Excel / Google Sheets","tool","excel","google sheets"],["Power BI","tool","power bi"],["SQL","tool","\\bsql\\b"],["CCTV / access systems","skill","cctv"],["VoIP","skill","voip"],
+ // Data analytics
+ ["Tableau","tool","tableau"],["Looker Studio","tool","looker"],["Pandas / NumPy","tool","pandas","numpy","jupyter"],["R","tool","\\br\\b(?! ?&)","rstudio"],["DAX / Power Query","tool","\\bdax\\b","power query"],["Google Analytics","tool","google analytics","\\bga4\\b"],["Data cleaning","skill","data clean","data wrangl","data quality"],["Data visualisation","skill","visuali[sz]ation","dashboards?","charts?"],["Statistics","skill","statistic","regression","a/b test","hypothesis"],["ETL / data pipelines","skill","\\betl\\b","data pipeline","data warehous","bigquery","snowflake"],["Reporting & insights","skill","insights","kpis?","business intelligence","\\bbi\\b"],["Google Data Analytics Certificate","cert","google data analytics"],["Microsoft PL-300 (Power BI)","cert","pl-300","power bi data analyst"],
  // Scripting
  ["Python","tool","python"],["PowerShell","tool","powershell"],["Bash scripting","tool","bash"],["JavaScript","tool","javascript"],
  // Soft / other
@@ -508,7 +514,7 @@ function parseDrop(md,file){
     if(!cur) continue;
     const m=l.match(/^-\s*\*\*(.+?):?\*\*:?\s*(.*)$/);
     if(m){ const k=m[1].toLowerCase(); const v=m[2];
-      if(k.startsWith("they want")) cur.want=v; else if(k.startsWith("plus")) cur.plus=v; else if(k.startsWith("apply")) cur.apply=v; }
+      if(k.startsWith("category")) cur.cat=v.replace(/[^\w &]/g,"").trim(); else if(k.startsWith("they want")) cur.want=v; else if(k.startsWith("plus")) cur.plus=v; else if(k.startsWith("apply")) cur.apply=v; }
     const lk=l.match(/\((https?:\/\/[^)]+)\)/); if(lk && !cur.link) cur.link=lk[1];
   }
   return jobs.filter(j=>!/what this drop/i.test(j.level));
@@ -529,15 +535,23 @@ async function loadJobs(){
   }
 }
 function niceDate(d){ try{return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});}catch(e){return d;} }
+const CATS=[["Cybersecurity","🛡️",/cyber|soc\b|security|siem|threat|penetration|pentest|appsec|incident|vulnerab/i],["Cloud & DevOps","☁️",/cloud|devops|sre\b|aws|azure|gcp|kubernetes|platform engineer|infrastructure/i],["Data Analytics","📊",/data|analytics|\bbi\b|business intelligence|power bi|sql|insight/i],["GRC & Audit","📋",/grc|governance|risk|compliance|audit|iso ?27001|privacy|ndpa/i],["IT Support & Networking","🖥️",/support|help ?desk|service desk|noc\b|network|system admin|sysadmin|it officer|desktop|technician/i]];
+function jobCat(j){ if(j.cat){ const c=CATS.find(c=>c[0].toLowerCase()===j.cat.toLowerCase()); if(c) return c[0]; } const t=j.title; for(const c of CATS) if(c[2].test(t)) return c[0]; const all=t+" "+j.want; for(const c of CATS) if(c[2].test(all)) return c[0]; return "Other tech"; }
+let CAT=(new URLSearchParams(location.search).get("cat")||"");
 function renderJobs(files){
   const byDate={}; JOBS.forEach((j,i)=>{(byDate[j.date]=byDate[j.date]||[]).push(i);});
+  JOBS.forEach(j=>j.category=jobCat(j));
+  const counts={}; JOBS.forEach(j=>counts[j.category]=(counts[j.category]||0)+1);
+  $("catBar").innerHTML=`<button type="button" data-c="" class="${CAT?"":"on"}">All (${JOBS.length})</button>`+[...CATS.map(c=>c[0]),"Other tech"].filter(c=>counts[c]).map(c=>{const ic=(CATS.find(x=>x[0]===c)||[0,"💼"])[1];return `<button type="button" data-c="${c}" class="${CAT===c?"on":""}">${ic} ${c} (${counts[c]})</button>`;}).join("");
   let h='<option value="">— Choose a job —</option>';
   for(const d of Object.keys(byDate).sort().reverse()){
-    h+=`<optgroup label="${byDate[d].length===1?"Job of the Day":"Jobs drop"} · ${niceDate(d)}">`+byDate[d].map(i=>`<option value="${i}">${esc(JOBS[i].title)} — ${esc(JOBS[i].company)}</option>`).join("")+"</optgroup>";
+    const idx=byDate[d].filter(i=>!CAT||JOBS[i].category===CAT); if(!idx.length) continue;
+    h+=`<optgroup label="${byDate[d].length===1?"Job of the Day":"Jobs drop"} · ${niceDate(d)}">`+idx.map(i=>`<option value="${i}">${esc(JOBS[i].title)} — ${esc(JOBS[i].company)} · ${esc(JOBS[i].category)}</option>`).join("")+"</optgroup>";
   }
-  $("jobSel").innerHTML=h;
+  const keep=$("jobSel").value; $("jobSel").innerHTML=h; if(keep&&[...$("jobSel").options].some(o=>o.value===keep)) $("jobSel").value=keep;
+  window.__files=files;
   $("dropInfo").innerHTML=`Showing ${JOBS.length} recent jobs. Latest: <b>${niceDate(files[0].replace(".md",""))}</b>. A new #JobOfTheDay is added every day, Monday to Saturday.`;
-  const q=new URLSearchParams(location.search).get("job"); if(q){ const i=JOBS.findIndex(j=>(j.title+" "+j.company).toLowerCase().includes(q.toLowerCase())); if(i>=0){$("jobSel").value=i; showJob();} }
+  const q=CAT?null:new URLSearchParams(location.search).get("job"); if(q){ const i=JOBS.findIndex(j=>(j.title+" "+j.company).toLowerCase().includes(q.toLowerCase())); if(i>=0){$("jobSel").value=i; showJob();} }
 }
 function currentJob(){
   const p=$("jobPaste").value.trim();
@@ -546,9 +560,10 @@ function currentJob(){
 }
 function showJob(){
   const j=currentJob(); if(!j||$("jobPaste").value.trim()){show("jobBox",false);return;}
-  $("jobBox").innerHTML=`<b>${esc(j.title)} · ${esc(j.company)}${j.location?" · "+esc(j.location):""}</b><span class="note">${esc(j.level)}</span><p style="margin:6px 0 0"><b style="display:inline">They want:</b> ${esc(j.want)}</p>${j.plus?`<p style="margin:4px 0 0"><b style="display:inline">Plus:</b> ${esc(j.plus)}</p>`:""}`;
+  $("jobBox").innerHTML=`<b>${esc(j.title)} · ${esc(j.company)}${j.location?" · "+esc(j.location):""}</b><span class="note">${esc(j.category||"")}${j.level?" · "+esc(j.level):""}</span><p style="margin:6px 0 0"><b style="display:inline">They want:</b> ${esc(j.want)}</p>${j.plus?`<p style="margin:4px 0 0"><b style="display:inline">Plus:</b> ${esc(j.plus)}</p>`:""}`;
   show("jobBox");
 }
+$("catBar").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; CAT=b.dataset.c; renderJobs(window.__files||[]); };
 $("jobSel").onchange=()=>{ $("jobPaste").value=""; showJob(); };
 $("jobPaste").oninput=showJob;
 
