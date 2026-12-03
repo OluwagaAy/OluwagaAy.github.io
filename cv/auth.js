@@ -247,6 +247,8 @@ async function onUser(u){
   renderBar();
 }
 sb.auth.onAuthStateChange((ev,session)=>{ if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT"||ev==="USER_UPDATED") onUser(session&&session.user); if(ev==="PASSWORD_RECOVERY") setNewPassword(); });
+// Links like coachay.ng/cv/?signin=1 open the sign-in box straight away (used in emails).
+sb.auth.getSession().then(({data})=>{ try{ const q=new URLSearchParams(location.search); if(q.has("signin") && !(data&&data.session)) openAuth("Sign in to CV Tailor. Use Continue with Google if your account email is a Gmail address."); }catch(e){} });
 function setNewPassword(){
   const m=modal(`<h3>Set a new password</h3><label for="np">New password (at least 8 characters)</label><input type="password" id="np" autocomplete="new-password"><div class="btns"><button class="btn" id="npGo" style="width:100%">Save password</button></div><div class="msg" id="npMsg"></div>`);
   $("npGo").onclick=async()=>{ const p=$("np").value; if(p.length<8){ $("npMsg").textContent="At least 8 characters."; $("npMsg").className="msg err"; return; } const {error}=await sb.auth.updateUser({password:p}); $("npMsg").textContent=error?error.message:"Password updated."; $("npMsg").className="msg "+(error?"err":"ok"); if(!error) setTimeout(closeModal,1200); };
