@@ -53,13 +53,13 @@ if(!ON){ return; } // accounts not configured yet: the tool works exactly as bef
 
 const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.CVT_SB = sb;
-let USER=null, PROFILE=null, PENDING=null;
+let USER=null, PROFILE=null, PENDING=null, PRO=null;
 
 /* ---------- account bar ---------- */
 function renderBar(){
   if(!USER){ bar.innerHTML=`<button class="btn" id="signInBtn">Sign in / Create account</button>`; $("signInBtn").onclick=()=>openAuth(); return; }
   const nm = (PROFILE&&PROFILE.full_name) || USER.email;
-  bar.innerHTML=`<span class="who">Hi, ${esc(nm.split(" ")[0])}</span><button class="btn" id="acctBtn">My account</button>`;
+  bar.innerHTML=`<span class="who">Hi, ${esc(nm.split(" ")[0])}${PRO?` <span style="background:#19c37d;color:#06130f;border-radius:5px;padding:2px 6px;font:800 11px/1 system-ui;letter-spacing:.05em">PRO</span>`:""}</span><button class="btn" id="acctBtn">My account</button>`;
   $("acctBtn").onclick=openAccount;
 }
 
@@ -150,11 +150,13 @@ function openAccount(){
   const p=PROFILE||{};
   const m=modal(`<button class="x" aria-label="Close">×</button><h3>My account</h3>
   <p><b>${esc(p.full_name||"")}</b><br><span class="note">${esc(USER.email)} · ${esc(p.phone||"")}</span><br><span class="note">${esc(p.cohort||"")}${p.track?" · "+esc(p.track):""}</span></p>
+  <p>${PRO?`<b>CV Tailor Pro</b> is active until <b>${new Date(PRO.pro_until).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"})}</b>. It renews automatically each month through Paystack.`:`You're on the <b>free plan</b>. <a href="./#plans" id="mPlans">Upgrade to Pro</a> (use this same email, ${esc(USER.email)}, at checkout).`}</p>
   <div class="btns"><button class="btn ghost" id="mEdit">Edit my details</button><button class="btn ghost" id="mOut">Sign out</button></div>
   <hr style="border:0;border-top:1px solid #e3e6ef;margin:16px 0">
   <p class="note">Delete my account removes your details, your saved CV and your history from MAPELEAD for good.</p>
   <div class="btns"><button class="btn danger" id="mDel">Delete my account</button></div><div class="msg" id="mMsg"></div>`);
   $("mEdit").onclick=()=>openProfile(false);
+  if($("mPlans")) $("mPlans").onclick=()=>closeModal();
   $("mOut").onclick=async()=>{ await sb.auth.signOut(); closeModal(); };
   $("mDel").onclick=()=>{
     $("mMsg").innerHTML=`<b>Are you sure?</b> This can't be undone. <div class="btns"><button class="btn danger" id="mDel2">Yes, delete everything</button><button class="btn ghost" id="mKeep">Keep my account</button></div>`; $("mMsg").className="msg";
@@ -215,9 +217,11 @@ $("buildBtn").addEventListener("click",()=>{ setTimeout(()=>{ try{ if(!USER||typ
 
 /* ---------- session ---------- */
 async function onUser(u){
-  USER=u||null; PROFILE=null;
+  USER=u||null; PROFILE=null; PRO=null; window.CVT_PRO=false;
   if(USER){
     const {data}=await sb.from("profiles").select("*").eq("id",USER.id).maybeSingle(); PROFILE=data||null;
+    try{ const {data:pr}=await sb.from("pro_access").select("pro_until").maybeSingle(); PRO=(pr&&new Date(pr.pro_until)>Date.now())?pr:null; }catch(e){ PRO=null; }
+    window.CVT_PRO=!!PRO;
     $("gateNote").style.display="none";
     if(!PROFILE) openProfile(true); else runPending();
     pullCV();

@@ -768,12 +768,12 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
     const bp=document.getElementById("buyPro"), br=document.getElementById("buyReview");
     if(bp) bp.href = P.payPro || mail(P.pro.name, now(P.pro.full));
     if(br) br.href = P.payReview || mail(P.review.name, now(P.review.full));
-    const pn=document.getElementById("payNote"); if(pn) pn.innerHTML = (P.payPro ? "Payments are processed securely by Paystack (card, bank transfer or USSD). Coach AY switches on Pro for the email you sign up with, usually within a few hours." : "Payment is by bank transfer for now: the button opens an email to Coach AY, who replies with the details and switches on your plan.");
+    const pn=document.getElementById("payNote"); if(pn) pn.innerHTML = (P.payPro ? "Payments are processed securely by Paystack (card, bank transfer or USSD). Pro switches on automatically within a minute for the CV Tailor email you enter at checkout." : "Payment is by bank transfer for now: the button opens an email to Coach AY, who replies with the details and switches on your plan.");
     const ps=document.getElementById("plansSub"); if(ps) ps.innerHTML = live ? `<b>${P.offerPct}% off every paid plan until ${FREE_UNTIL.toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Africa/Lagos"})}.</b> Lock in the lower price now.` : "Pick the plan that fits your job hunt.";
   })();
   (function paidNote(){
     const paid = new URLSearchParams(location.search).get("paid"); if(!paid) return;
-    const msg = paid==="pro" ? "Thank you for upgrading to CV Tailor Pro! Coach AY will switch on Pro for your account shortly. Questions? Email "+P.contactEmail+"."
+    const msg = paid==="pro" ? "Thank you for upgrading to CV Tailor Pro! Your Pro access switches on automatically within a minute. Sign in (or refresh) to see the PRO badge. Questions? Email "+P.contactEmail+"."
               : paid==="review" ? "Thank you for booking a CV review! Please email your CV and the job you are targeting to "+P.contactEmail+" so Coach AY can start."
               : ""; if(!msg) return;
     const d=document.createElement("div"); d.setAttribute("role","status");
