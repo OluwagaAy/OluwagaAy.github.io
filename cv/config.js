@@ -15,11 +15,11 @@ window.CVT_PRICING = {
   offerUntil: "2026-12-31T23:59:00+01:00",       // end of the offer (Lagos time)
   pro:    { name: "CV Tailor Pro",            full: 3000,  per: "month" },
   review: { name: "CV review by Coach AY",    full: 12000, per: "" },
-  // Paste the Paystack payment links here once they exist. Until then the buttons
-  // open an email to Coach AY so people can still pay by transfer.
-  payPro: "",
-  payReview: "",
-  contactEmail: "oluwagaayomide1@gmail.com"
+  // Paystack payment pages (live). Empty a link to fall back to an email to Coach AY.
+  // NOTE: the Paystack Pro plan is fixed at ₦1,500/month. When the offer ends, update the plan price in Paystack too.
+  payPro: "https://paystack.shop/pay/coachay-cv-pro",
+  payReview: "https://paystack.shop/pay/coachay-cv-review",
+  contactEmail: "hello@coachay.ng"
 };
 
 // Partner communities: members who arrive with ?partner=<slug> get a free month of CV Tailor Pro.
