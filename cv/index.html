@@ -157,6 +157,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   <button type="button" data-mode="public" id="mPublic">🌍 Everyone</button>
   <button type="button" data-mode="mapelead" id="mMape">🎓 MAPELEAD students</button>
 </div>
+<div class="countdown" id="partnerBox" hidden style="background:#e9fbe9;border-color:#9bd49b"></div>
 <div class="countdown" id="countdown" hidden><div class="msgc" id="cdMsg"></div><div class="clock" id="cdClock"></div><div class="joined" id="joined" hidden></div></div>
 <section class="card deal" id="deal">
   <h2 id="dealH">🎓 MAPELEAD students get the better deal</h2>
@@ -796,6 +797,17 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
   }
   document.querySelectorAll(".modebar button").forEach(b=>b.onclick=()=>apply(b.dataset.mode));
   apply(mode); setInterval(tick, 1000);
+})();
+</script>
+<script>
+/* ---------- partner communities: free month of Pro ---------- */
+(function(){
+  const P=window.CVT_PARTNERS||{}; let slug=new URLSearchParams(location.search).get("partner");
+  try{ if(slug&&P[slug]){ localStorage.setItem("cvt_partner",slug); localStorage.setItem("cvt_partner_since",localStorage.getItem("cvt_partner_since")||new Date().toISOString()); } else slug=localStorage.getItem("cvt_partner"); }catch(e){}
+  if(!slug||!P[slug]) return;
+  const box=document.getElementById("partnerBox"); box.hidden=false;
+  box.innerHTML=`<div class="msgc">🎁 <b>${P[slug]} members: your first month of CV Tailor Pro is free.</b> Create your free account below and use everything, including unlimited tailored CVs. A gift from Coach AY to the ${P[slug]} community.</div>`;
+  window.CVT_PARTNER=slug;
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

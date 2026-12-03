@@ -21,3 +21,18 @@ window.CVT_PRICING = {
   payReview: "",
   contactEmail: "oluwagaayomide1@gmail.com"
 };
+
+// Partner communities: members who arrive with ?partner=<slug> get a free month of CV Tailor Pro.
+window.CVT_PARTNERS = {
+  shecodeafrica: "She Code Africa",
+  cybersafe: "CyberSafe Foundation",
+  dsn: "Data Science Nigeria",
+  wicysng: "WiCyS Nigeria",
+  nacos: "NACOS",
+  devcareer: "DevCareer",
+  awsug: "AWS Cloud Security User Group West Africa",
+  isacalagos: "ISACA Lagos",
+  tech4dev: "Tech4Dev",
+  i4g: "Ingressive for Good",
+  csean: "CSEAN"
+};
