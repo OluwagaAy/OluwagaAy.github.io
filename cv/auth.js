@@ -150,7 +150,7 @@ function openAccount(){
   const p=PROFILE||{};
   const m=modal(`<button class="x" aria-label="Close">×</button><h3>My account</h3>
   <p><b>${esc(p.full_name||"")}</b><br><span class="note">${esc(USER.email)} · ${esc(p.phone||"")}</span><br><span class="note">${esc(p.cohort||"")}${p.track?" · "+esc(p.track):""}</span></p>
-  <p>${PRO?`<b>CV Tailor Pro</b> is active until <b>${new Date(PRO.pro_until).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"})}</b>. It renews automatically each month through Paystack.`:`You're on the <b>free plan</b>. <a href="./#plans" id="mPlans">Upgrade to Pro</a> (use this same email, ${esc(USER.email)}, at checkout).`}</p>
+  <p>${PRO?`<b>CV Tailor Pro</b> is active until <b>${new Date(PRO.pro_until).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"})}</b>. ${/early/i.test(PRO.plan||"")?"Free for you as an early CV Tailor member. Thank you for joining early!":"It renews automatically each month through Paystack."}`:`You're on the <b>free plan</b>. <a href="./#plans" id="mPlans">Upgrade to Pro</a> (use this same email, ${esc(USER.email)}, at checkout).`}</p>
   <div class="btns"><button class="btn ghost" id="mEdit">Edit my details</button><button class="btn ghost" id="mOut">Sign out</button></div>
   <hr style="border:0;border-top:1px solid #e3e6ef;margin:16px 0">
   <p class="note">Delete my account removes your details, your saved CV and your history from MAPELEAD for good.</p>
@@ -188,7 +188,7 @@ $("tailorBtn").addEventListener("click",e=>{
   if(USER && PROFILE) return;
   e.stopImmediatePropagation(); e.preventDefault();
   PENDING=()=>$("tailorBtn").click();
-  if(USER && !PROFILE) openProfile(true); else openAuth(window.CVT_MODE==="mapelead"?"Create your free account to tailor your CV. Free for MAPELEAD students. Sign up early to keep free access.":"Create your free account to tailor your CV. It takes 30 seconds and it's free during the launch.");
+  if(USER && !PROFILE) openProfile(true); else openAuth(window.CVT_MODE==="mapelead"?"Create your free account to tailor your CV. Free for MAPELEAD students. Sign up early to keep free access.":"Create your free account to tailor your CV. It takes 30 seconds, and the free plan includes 1 tailored CV a week.");
 },true);
 function runPending(){ if(PENDING && USER && PROFILE){ const f=PENDING; PENDING=null; setTimeout(f,50); } }
 $("s2").insertAdjacentHTML("beforeend",`<div class="gate" id="gateNote"></div>`);
@@ -212,6 +212,24 @@ async function refreshCount(){
 }
 refreshCount(); setInterval(refreshCount, 60000);
 
+/* ---------- free plan: 1 tailored CV a week (Pro and MAPELEAD students: unlimited) ---------- */
+let BUILD_OK=false;
+$("buildBtn").addEventListener("click",async e=>{
+  if(BUILD_OK){ BUILD_OK=false; return; }
+  if(!USER || PRO || (PROFILE && PROFILE.is_mapelead_student)) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  let jobs=[]; try{ const {data,error}=await sb.rpc("my_tailored_jobs_this_week"); if(!error && data) jobs=data.map(r=>r.job_title); }catch(err){}
+  const cur=(typeof MATCH!=="undefined" && MATCH && MATCH.job) ? MATCH.job.title : null;
+  if(!jobs.length || (cur && jobs.includes(cur))){ BUILD_OK=true; $("buildBtn").click(); return; }
+  const P=window.CVT_PRICING||{}, live=new Date(P.offerUntil)>Date.now(), amt=P.pro?P.pro.full*(live?(100-P.offerPct)/100:1):0;
+  const m=modal(`<button class="x" aria-label="Close">×</button><h3>You've used this week's free CV</h3>
+  <p>The free plan includes <b>1 tailored CV a week</b>. This week you tailored for <b>${esc(jobs[0])}</b>. You can still edit and download that one as often as you like.</p>
+  <p>Go <b>Pro</b> for unlimited tailored CVs, for every job you apply to: <b>₦${Math.round(amt).toLocaleString("en-NG")}/month</b>${live?` (${P.offerPct}% off)`:""}. It switches on within a minute.</p>
+  <p class="note">At checkout, enter the email you use here: <b>${esc(USER.email)}</b></p>
+  <div class="btns" style="flex-direction:column;gap:8px"><a class="btn" id="lPro" href="${esc(P.payPro||"#plans")}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Upgrade to Pro →</a><button class="btn ghost" id="lWait" style="width:100%">Maybe later</button></div>`);
+  $("lWait").onclick=()=>closeModal();
+},true);
+
 /* ---------- usage log ---------- */
 $("buildBtn").addEventListener("click",()=>{ setTimeout(()=>{ try{ if(!USER||typeof MATCH==="undefined"||!MATCH) return; const pct=parseInt($("scoreNum").textContent)||null; sb.from("tailor_events").insert({job_title:MATCH.job.title,company:MATCH.job.company||null,match_pct:pct,template:(typeof TPL!=="undefined"?TPL:null)}).then(()=>{}); }catch(e){} },100); });
 
@@ -220,7 +238,7 @@ async function onUser(u){
   USER=u||null; PROFILE=null; PRO=null; window.CVT_PRO=false;
   if(USER){
     const {data}=await sb.from("profiles").select("*").eq("id",USER.id).maybeSingle(); PROFILE=data||null;
-    try{ const {data:pr}=await sb.from("pro_access").select("pro_until").maybeSingle(); PRO=(pr&&new Date(pr.pro_until)>Date.now())?pr:null; }catch(e){ PRO=null; }
+    try{ const {data:pr}=await sb.from("pro_access").select("pro_until,plan").maybeSingle(); PRO=(pr&&new Date(pr.pro_until)>Date.now())?pr:null; }catch(e){ PRO=null; }
     window.CVT_PRO=!!PRO;
     $("gateNote").style.display="none";
     if(!PROFILE) openProfile(true); else runPending();
