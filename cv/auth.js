@@ -41,11 +41,11 @@ function modal(html){ closeModal(); const m=document.createElement("div"); m.cla
 function closeModal(){ const m=$("cvtModal"); if(m) m.remove(); }
 
 const PRIVACY = `<div class="pv"><h3>Privacy notice</h3><p class="note">CV Tailor is run by MAPELEAD (Coach AY). Plain words, no tricks.</p>
-<h4>What we collect</h4><p>Your name, email, WhatsApp number, MAPELEAD class (if any) and career track, and which jobs you tailor your CV for. Your CV itself is stored <b>only if you switch on "Save my CV to my account"</b>. Otherwise it stays in your browser.</p>
+<h4>What we collect</h4><p>Your name, email, WhatsApp number, MAPELEAD class (if any) and career track, and which jobs you tailor your CV for. Your CV itself is stored <b>only if you switch on "Save my CV to my account"</b>. Otherwise it stays in your browser. If you sign in with Google, Google shares only your name, email and profile picture. Payments are handled by Paystack; we never see your card or bank details.</p>
 <h4>Why</h4><p>To run your account (and confirm free access for MAPELEAD students), to keep your CV on all your devices if you choose, and to email you jobs and tips that match your track. If you also tick "Send me news about MAPELEAD programmes", we may email you about upcoming MAPELEAD classes and offers. That part is optional and you can turn it off any time.</p>
 <h4>Who can see it</h4><p>Only you and the MAPELEAD team. Other students can never see your data. We never sell it. We use Brevo to send our emails, so your name and email are shared with Brevo for that purpose only. Every email has an unsubscribe link.</p>
 <h4>Your rights</h4><p>You can edit your details or delete your account and all your data at any time from <b>My account</b>. Questions: message Coach AY on WhatsApp.</p>
-<p class="note">This follows the Nigeria Data Protection Act 2023.</p></div>`;
+<p class="note">This follows the Nigeria Data Protection Act 2023. Full notice: <a href="/privacy.html" target="_blank" rel="noopener">coachay.ng/privacy.html</a></p></div>`;
 document.querySelector("footer").insertAdjacentHTML("beforeend",`<br><a href="#" id="pvLink">Privacy notice</a>`);
 $("pvLink").onclick=e=>{ e.preventDefault(); modal(`<button class="x" aria-label="Close">×</button>`+PRIVACY); };
 
