@@ -249,3 +249,6 @@ svg.av .av-mouth{transform-box:fill-box;transform-origin:center}
 .pg-banner{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:linear-gradient(135deg,#7048e8,#d6336c);color:#fff;border-radius:99px;padding:8px 18px;font:500 clamp(13px,1.15vw,17px) Inter;white-space:nowrap;box-shadow:0 6px 20px #0006;animation:pgBan 2.4s ease-in-out infinite;pointer-events:none;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 @keyframes pgBan{50%{transform:translateX(-50%) scale(1.03)}}
 .playground{height:clamp(260px,38vh,420px)}
+
+body.rx-off .qz-rbar,body.rx-off .rx-say{display:none!important}
+.rxb{border:0;background:#ffffff16;border-radius:10px;font-size:16px;width:34px;height:30px;cursor:pointer;margin-left:4px}

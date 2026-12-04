@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=8">
+<link rel="stylesheet" href="qz.css?v=9">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#6f877d}.lfoot a{color:inherit}
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -92,7 +92,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="qz.js?v=8"></script>
+<script src="qz.js?v=9"></script>
 <script>
 (function(){
 "use strict";
@@ -196,12 +196,24 @@ function start(){
 }
 
 const sendReact = m => { if(chan) chan.send({ type:"broadcast", event:"react", payload:m }); };
+/* Emojis: the teacher can switch them off for everyone; each student can hide them on their own phone;
+   and nobody sees them while they are still answering. */
+let rxTeacherOff = false, rxMeOff = (() => { try{ return localStorage.getItem("qz_rx_me") === "0"; }catch(e){ return false; } })();
+function applyRx(on){ if(on === undefined || on === null) return; rxTeacherOff = !on; document.body.classList.toggle("rx-off", rxTeacherOff); }
+function rxFloat(m, answering){ if(rxTeacherOff || rxMeOff || answering) return; QZ.react.float(m); }
+const rxBtn = () => `<button class="rxb" id="rxb" type="button" title="${rxMeOff?"Show":"Hide"} emojis on my phone" aria-label="Toggle emojis">${rxMeOff?"🙈":"😀"}</button>`;
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#rxb"); if(!b) return;
+  rxMeOff = !rxMeOff; try{ localStorage.setItem("qz_rx_me", rxMeOff ? "0" : "1"); }catch(x){}
+  document.querySelectorAll("#rxb").forEach(x => { x.textContent = rxMeOff ? "🙈" : "😀"; x.title = (rxMeOff?"Show":"Hide") + " emojis on my phone"; });
+  if(rxMeOff) document.querySelectorAll(".qz-float").forEach(x => x.remove());
+  toast(rxMeOff ? "🙈 Emojis hidden on your phone" : "😀 Emojis are back"); });
 /* ================= SELF-PACED LIVE GAME ================= */
 let R = null, rBusy = false, rTimer = null, rClock = null;
 function startRace(){
   stopLive();
   chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"sync" }, () => { if(!R || R.status !== "play") raceNext(); })
-    .on("broadcast", { event:"react" }, m => QZ.react.float(m.payload))
+    .on("broadcast", { event:"react" }, m => rxFloat(m.payload, R && R.status === "play"))
+    .on("broadcast", { event:"rx" }, m => applyRx((m.payload||{}).on))
     .on("broadcast", { event:"time" }, m => { const p = m.payload || {}; if(R){ if("total_min" in p) R.total_min = p.total_min; if("extra" in p) R.extra = p.extra; } toast(p.msg || "Your teacher added more time ⏱"); }).subscribe();
   LG.attach(chan); PW.load();
   poll = setInterval(() => { if(!R || R.status !== "play") raceNext(); }, 3500);
@@ -215,10 +227,10 @@ async function raceNext(){
     if(/Network/.test(e.message)) return offlineScreen(raceNext);
     if(/not in this quiz/i.test(e.message)){ store.del(ME.code); stopLive(); return showJoin("You were removed from the game. Join again with the code."); }
     return toast(e.message); }
-  rBusy = false; renderRace();
+  rBusy = false; applyRx(R.reactions); renderRace();
 }
 function raceHud(){ return `<div class="hud"><span>${esc(R.title)}</span>${R.status==="play"?`<span>· ${R.index+1}/${R.total}</span>`:""}
-  ${R.total_min&&R.status==="play"?`<span class="clock" id="rcl"></span>`:""}${QZ.sfx.button()}<span class="sc">${QZ.avatar(R.me.name,22)} ${esc(R.me.name)} · ${R.me.score||0} pts${R.show_lb&&R.me.rank?` · #${R.me.rank}`:""}</span></div>`; }
+  ${R.total_min&&R.status==="play"?`<span class="clock" id="rcl"></span>`:""}${QZ.sfx.button()}${rxBtn()}<span class="sc">${QZ.avatar(R.me.name,22)} ${esc(R.me.name)} · ${R.me.score||0} pts${R.show_lb&&R.me.rank?` · #${R.me.rank}`:""}</span></div>`; }
 let rKey = "";
 function renderRace(){
   const k = R.status + "|" + (R.index ?? "") + "|" + (R.status!=="play" ? (R.players+"|"+(R.finished||"")+"|"+R.me.rank) : "");
@@ -228,7 +240,7 @@ function renderRace(){
     app.innerHTML = raceHud() + `<div class="centre"><div class="pop">${QZ.avatar(R.me.name,110)}</div><div class="big pop">You're in, ${esc(R.me.name)}!</div>
       <p style="color:#a9c2b7;margin-top:10px">Look for your name on the screen. The game starts when Coach AY presses Start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d">${R.players} player(s) in · ${R.total} questions</p>
-      ${LG.panel()}<p style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
+      ${LG.panel()}<p class="rx-say" style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
     QZ.react.bind(app, R.me.name, sendReact); LG.mount(); return;
   }
   if(R.status === "play"){
@@ -396,7 +408,8 @@ window.__qzLG = LG;
 function startLive(){
   stopLive();
   chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } })
-    .on("broadcast", { event:"react" }, m => QZ.react.float(m.payload))
+    .on("broadcast", { event:"react" }, m => rxFloat(m.payload, ST && ST.status === "question"))
+    .on("broadcast", { event:"rx" }, m => applyRx((m.payload||{}).on))
     .on("broadcast", { event:"sync" }, () => refresh())
     .subscribe();
   LG.attach(chan); PW.load();
@@ -413,7 +426,7 @@ async function refresh(){
     const st = await rpc("qz_state", { p_player: ME.player, p_token: ME.token });
     offset = Date.parse(st.now) - Date.now();
     const key = [st.status, st.index, st.answered].join("|");
-    ST = st;
+    ST = st; applyRx(st.reactions);
     if(key !== last){ last = key; renderLive(); }
     else if(st.agg && $("actv")) drawAct();
     else if(st.status === "lobby"){ const n = $("pc"); if(n) n.textContent = st.players; }
@@ -422,7 +435,7 @@ async function refresh(){
   }finally{ busy = false; }
 }
 
-function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total && s.index>=0?`<span>· Q${s.index+1}/${s.total}</span>`:""}${QZ.sfx.button()}<span class="sc">${QZ.avatar(s.me.name,22)} ${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
+function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total && s.index>=0?`<span>· Q${s.index+1}/${s.total}</span>`:""}${QZ.sfx.button()}${rxBtn()}<span class="sc">${QZ.avatar(s.me.name,22)} ${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
 
 let VOTED = new Set(), MYQ = 0;
 function drawAct(){
@@ -469,7 +482,7 @@ function renderLive(){
     app.innerHTML = hud() + `<div class="centre"><div class="pop"><button id="meav" class="alive" title="Tap me!" style="background:none;border:0;cursor:pointer;padding:0">${QZ.avatar(s.me.name,110)}</button></div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
       <p style="color:#a9c2b7;margin-top:10px">See your name on the screen? Wait for Coach AY to start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p>
-      ${LG.panel()}<p style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
+      ${LG.panel()}<p class="rx-say" style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
     QZ.react.bind(app, s.me.name, sendReact); LG.mount();
     const tr = QZ.play.SOLO; $("meav").onclick = () => { const t = tr[Math.floor(Math.random()*tr.length)]; QZ.play.trick($("meav"), t[0], 1600); };
     return;

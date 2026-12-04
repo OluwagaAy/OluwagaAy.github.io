@@ -15,13 +15,14 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=8">
+<link rel="stylesheet" href="qz.css?v=9">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
 .tabsx a{color:#cfe3da;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:9px;font-size:15px}
 .tabsx a.on,.tabsx a:hover{background:#ffffff14;color:#fff}
 .lib{display:grid;gap:10px}
+[data-sh="rx"].off{background:#fff3f3!important;color:#b42318!important;border-color:#f3c5c5!important}
 .sharerow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}.sharerow .btn{font-size:13px}.sharerow .wa{background:#25d366;color:#06130f}
 .jfab{position:fixed;right:16px;bottom:16px;z-index:80;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:Inter}
 .jf-pill{border:0;border-radius:99px;background:#fff;color:#10201a;font:500 15px Inter;padding:10px 16px;box-shadow:0 8px 24px #0006;cursor:pointer}
@@ -109,7 +110,7 @@ body.live .wrap{max-width:1400px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qz.js?v=8"></script>
+<script src="qz.js?v=9"></script>
 <script>
 (function(){
 "use strict";
@@ -1058,8 +1059,20 @@ function copyLink(S){
 }
 const waLink = S => "https://wa.me/?text=" + encodeURIComponent(`Join "${S.title}" on QuizPadi 🎮\n👉 ${joinLink(S)}\nGame code: ${S.code}`);
 function toggleFull(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(e){ toast("Press F11 for full screen."); } }
-const shareRow = S => `<div class="sharerow"><button class="btn sm" data-sh="copy">🔗 Copy link</button><a class="btn sm wa" href="${waLink(S)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm line" data-sh="fs">⛶ Full screen</button><button class="btn sm line" data-sh="back">↩ Let someone back in</button></div>`;
-function bindShare(root, S, sid){ root.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => ({ copy: () => copyLink(S), fs: toggleFull, back: () => letBackIn(sid) })[b.dataset.sh]()); }
+let HOSTCTX = null;
+const rxOn = S => !(S && S.settings && S.settings.reactions === false);
+const rxLabel = on => on ? "😀 Emojis: on" : "🙈 Emojis: off";
+async function toggleRx(){
+  const c = HOSTCTX; if(!c) return; const S = c.getS(), on = !rxOn(S);
+  const { data, error } = await sb.from("qz_sessions").update({ settings: { ...(S.settings||{}), reactions: on } }).eq("id", S.id).select().single();
+  if(error) return toast(error.message);
+  c.setS(data); try{ c.chan.send({ type:"broadcast", event:"rx", payload:{ on } }); }catch(e){}
+  document.querySelectorAll('[data-sh="rx"]').forEach(b => { b.textContent = rxLabel(on); b.classList.toggle("off", !on); });
+  if(!on) document.querySelectorAll(".qz-float").forEach(x => x.remove());
+  toast(on ? "😀 Emojis are on. Students can send them again." : "🙈 Emojis are off for everyone.");
+}
+const shareRow = S => `<div class="sharerow"><button class="btn sm" data-sh="copy">🔗 Copy link</button><a class="btn sm wa" href="${waLink(S)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm line" data-sh="fs">⛶ Full screen</button><button class="btn sm line" data-sh="back">↩ Let someone back in</button><button class="btn sm line ${rxOn(S)?"":"off"}" data-sh="rx" title="Turn the flying emojis on or off for everyone">${rxLabel(rxOn(S))}</button></div>`;
+function bindShare(root, S, sid){ root.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => ({ copy: () => copyLink(S), fs: toggleFull, back: () => letBackIn(sid), rx: toggleRx })[b.dataset.sh]()); }
 async function letBackIn(sid){
   const { data } = await sb.from("qz_players").select("id,name,score").eq("session_id", sid).order("name");
   modal(`<h3>↩ Let someone back in</h3><p class="note" style="margin-top:6px">For a student who got logged out, closed the page or changed phones. Tap their name, then they join again with the <b>same name</b> and code. Their points are kept.</p>
@@ -1099,7 +1112,8 @@ async function live(sid){
   const { data:QS } = await sb.from("qz_questions").select("*").eq("quiz_id", S0.quiz_id).order("position").order("id");
   let S = S0, players = [], answers = [], agg = null, offset = 0, revealing = false, alive = true, PG = null, GM = null, M, partied = false;
   const allAct = QS.length && QS.every(x => QZ.act.is(x.type));
-  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended") QZ.react.float(m.payload, true); }); chan.subscribe();
+  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended" && rxOn(S)) QZ.react.float(m.payload, true); }); chan.subscribe();
+  HOSTCTX = { getS: () => S, setS: v => { S = v; }, chan };
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{ t: Date.now() } });
   const pull = async () => {
     const [p, a] = await Promise.all([
@@ -1209,7 +1223,8 @@ async function race(sid){
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { count:NQ } = await sb.from("qz_questions").select("id", { count:"exact", head:true }).eq("quiz_id", S0.quiz_id);
   let S = S0, players = [], alive = true, lastKey = "", prevRank = {}, PG = null, GM = null, M, partied = false;
-  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended") QZ.react.float(m.payload, true); }); chan.subscribe();
+  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended" && rxOn(S)) QZ.react.float(m.payload, true); }); chan.subscribe();
+  HOSTCTX = { getS: () => S, setS: v => { S = v; }, chan };
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{} });
   const pull = async () => { const { data } = await sb.from("qz_players").select("id,name,score,correct_count,cur_index,finished_at,joined_at").eq("session_id", sid).order("score", { ascending:false }).order("joined_at"); players = data || []; };
   const act = async a => { try{ S = await rpc("qz_host", { p_session: sid, p_action: a }); await pull(); draw(true); ping(); setTimeout(ping, 1000); setTimeout(ping, 3000); }catch(e){ toast(e.message); } };
