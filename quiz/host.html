@@ -145,6 +145,40 @@ function dealCard(pr, cta){
       <li>Free trial: ${pr.trial_sessions} sessions, up to ${pr.trial_players} students each</li></ul>
     ${cta||""}</div>`;
 }
+/* ---------- schools & businesses ---------- */
+function teamDialog(){
+  const tp = { per_teacher_year: 40000, per_teacher_month: 4000, min_teachers: 5 };
+  modal(`<h3>🏫 QuizPadi for schools & businesses</h3>
+    <p style="margin-top:6px">One invoice for all your teachers or trainers. Pay by bank transfer or card, and we set up every account for you.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <div class="card" style="padding:12px;background:#e6f7ef;border-color:#bfe9d6"><b style="font:800 20px Sora">${naira(tp.per_teacher_year)}</b><div class="note">per teacher / year</div></div>
+      <div class="card" style="padding:12px"><b style="font:800 20px Sora">${naira(tp.per_teacher_month)}</b><div class="note">per teacher / month</div></div></div>
+    <p class="note" style="margin-top:6px">Minimum ${tp.min_teachers} teachers. Everything in the trainer plan, for every teacher: live games, exams, AI question writer, reports and Excel export.</p>
+    <label>School or company name</label><input id="to" placeholder="e.g. Bright Future College">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Your name</label><input id="tn"></div><div><label>Phone / WhatsApp</label><input id="tph" placeholder="+234…"></div></div>
+    <label>Work email (we send the invoice here)</label><input id="te" type="email" value="${esc(USER ? USER.email : "")}">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Number of teachers</label><input id="tc" type="number" min="${tp.min_teachers}" value="${tp.min_teachers}"></div>
+      <div><label>Billing</label><select id="tpd"><option value="year">Yearly</option><option value="month">Monthly</option></select></div></div>
+    <div id="tt" style="margin-top:10px;font-weight:700"></div>
+    <label>Anything else? <span class="note">(optional)</span></label><textarea id="tx" rows="2" placeholder="e.g. we need it for 3 campuses, or we'd like a demo first"></textarea>
+    <div class="err" id="terr"></div>
+    <button class="btn big" id="tgo" style="width:100%;margin-top:12px">Request an invoice</button>`);
+  const total = () => { const n = Math.max(tp.min_teachers, +$("tc").value || 0), y = $("tpd").value === "year";
+    $("tt").textContent = `Total: ${naira(n * (y ? tp.per_teacher_year : tp.per_teacher_month))} ${y ? "a year" : "a month"} for ${n} teachers`; };
+  $("tc").oninput = total; $("tpd").onchange = total; total();
+  $("tgo").onclick = async () => {
+    const d = { org_name: $("to").value.trim(), contact_name: $("tn").value.trim(), phone: $("tph").value.trim(), email: $("te").value.trim(),
+      teachers: Math.max(tp.min_teachers, +$("tc").value || 0), period: $("tpd").value, notes: $("tx").value.trim() };
+    if(d.org_name.length < 2) return $("terr").textContent = "Add your school or company name.";
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return $("terr").textContent = "Add a valid email so we can send the invoice.";
+    $("tgo").disabled = true;
+    try{ await rpc("qz_team_request", { p: d });
+      const body = `Hi QuizPadi team,\n\nWe'd like QuizPadi for ${d.org_name}.\nTeachers: ${d.teachers}\nBilling: ${d.period === "year" ? "yearly" : "monthly"}\nContact: ${d.contact_name} · ${d.phone} · ${d.email}\n${d.notes ? "\nNotes: " + d.notes : ""}`;
+      modal(`<h3>Thank you! 🎉</h3><p style="margin-top:8px">We've got your request for <b>${esc(d.org_name)}</b> (${d.teachers} teachers). We'll email your invoice to <b>${esc(d.email)}</b>, usually within 24 hours, and set up every teacher as soon as it's paid.</p>
+        <a class="btn line" style="width:100%;margin-top:14px" href="mailto:hello@quizpadi.com?subject=${encodeURIComponent("QuizPadi for " + d.org_name)}&body=${encodeURIComponent(body)}">Also send us an email (optional)</a>`); }
+    catch(e){ $("terr").textContent = QZ.friendly(e); $("tgo").disabled = false; }
+  };
+}
 function funAuth(){
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, timers = [];
   const words = ["love","look forward to","can't stop playing","actually remember","ask for again"]; let wi = 0;
@@ -242,6 +276,7 @@ function signIn(){
       <button class="sso" id="gIn">${g}Continue with Google</button>
       <button class="sso" id="msIn">${ms}Continue with Microsoft</button>
       <div class="au-deal" id="dealbox"><span style="font-size:24px">🎄</span><span class="t"><b>2 free quiz sessions</b> to try it out. No card needed.</span></div>
+      <button class="btn line" id="team1" style="width:100%;margin-top:12px">🏫 Buying for a school or business? See team pricing</button>
       <div class="au-or">Students</div>
       <p class="note" style="font-size:14px">Students don't need an account. They join at <a href="index.html"><b>${JOIN_URL}</b></a> with the game code you share.</p>
       <details style="margin-top:18px"><summary class="note" style="cursor:pointer">Invited staff: sign-in link by email</summary>
@@ -251,6 +286,7 @@ function signIn(){
   funAuth();
   rpc("qz_price").then(pr => { $("dealbox").innerHTML = `<span style="font-size:24px">🎄</span><span class="t"><b>${pr.deal ? esc(pr.deal_name) + ":" : "Plans from"}</b> ${pr.deal?`<s>${naira(pr.regular)}</s> `:""}<b>${naira(pr.amount)}/month</b> or ${naira(pr.yearly)}/year after your <b>${pr.trial_sessions} free sessions</b>. No card needed to start.</span>`; }).catch(()=>{});
   const back = location.origin + location.pathname;
+  $("team1").onclick = () => teamDialog();
   $("hp2").onclick = e => { e.preventDefault(); helpDialog("Sign-in problem"); };
   const party = el => { const r = el.getBoundingClientRect(); for(let i=0;i<28;i++){ const c = document.createElement("i"); c.className = "confetti";
       c.style.left = (r.left + r.width/2) + "px"; c.style.top = (r.top + r.height/2) + "px"; c.style.background = ["#19c37d","#ffd43b","#ff6b6b","#4dabf7","#fff"][i%5];
@@ -325,7 +361,8 @@ async function billing(){
       <div class="card"><h3 style="margin-bottom:10px">Payment history</h3>
         ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):p.currency==="TEST"?"🧪 "+naira(p.amount)+" test":"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
           : `<p class="note">No payments yet.</p>`}
-        <p class="note" style="margin-top:12px">Paying from outside Nigeria, need an invoice, or had a payment problem? <a href="#" id="bhelp">Get help</a> or email <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a>.</p></div></div>`;
+        <p class="note" style="margin-top:12px"><a href="#" id="team2"><b>🏫 Buying for a school or business?</b> See team pricing</a> (${naira(40000)} per teacher a year).<br>Paying from outside Nigeria, need an invoice, or had a payment problem? <a href="#" id="bhelp">Get help</a> or email <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a>.</p></div></div>`;
+  $("team2").onclick = e => { e.preventDefault(); teamDialog(); };
   $("bhelp").onclick = e => { e.preventDefault(); helpDialog("Payment or plan question"); };
   $("pay").onclick = () => pay("month"); $("payY").onclick = () => pay("year");
 }
@@ -345,14 +382,26 @@ async function admin(){
     <div class="card" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff8e6;border-color:#f3dfa8">
       <div class="grow"><b>🧪 Test checkout</b> <span class="note">Runs the real payment flow in Paystack test mode. No real money; use Paystack's test card. Test payments don't count as revenue.</span></div>
       <button class="btn sm line" id="tpm">Test monthly</button><button class="btn sm line" id="tpy">Test yearly</button></div>
-    <div class="row" style="margin:22px 0 10px"><h3 class="grow">Trainers</h3><input id="aq" placeholder="Search email or name" style="width:220px"><form id="aadd" class="row" style="gap:6px"><input id="aem" type="email" placeholder="Add trainer email" style="width:220px"><button class="btn sm">Give 30 days</button></form></div>
+    <div id="treq"></div>
+    <div class="row" style="margin:22px 0 10px"><h3 class="grow">Trainers</h3><button class="btn sm" id="tadd">🏫 Add a team</button><input id="aq" placeholder="Search email or name" style="width:220px"><form id="aadd" class="row" style="gap:6px"><input id="aem" type="email" placeholder="Add trainer email" style="width:220px"><button class="btn sm">Give 30 days</button></form></div>
     <div class="card" style="padding:0;overflow:auto"><table class="t" id="atab"><tr><th>Trainer</th><th>Status</th><th>Sign-in</th><th>Last login</th><th>Quizzes</th><th>Sessions</th><th>Students</th><th>Paid</th><th></th></tr>
-      ${D.trainers.map(t=>`<tr data-e="${esc(t.email)}" data-s="${esc((t.email+" "+(t.name||"")).toLowerCase())}"><td><b>${esc(t.name||t.email.split("@")[0])}</b><div class="note">${esc(t.email)}</div>${t.dup_of||t.same_device?`<div class="pill warn" style="font-size:11px;margin-top:4px" title="${esc(t.dup_of?"Same device as "+t.dup_of:"Shares a device with another trainer")}">⚠ possible duplicate${t.dup_of?": "+esc(t.dup_of):""}</div>`:""}</td>
+      ${D.trainers.map(t=>`<tr data-e="${esc(t.email)}" data-s="${esc((t.email+" "+(t.name||"")+" "+(t.org||"")).toLowerCase())}"><td><b>${esc(t.name||t.email.split("@")[0])}</b>${t.org?` <span class="pill grey" style="font-size:11px">🏫 ${esc(t.org)}</span>`:""}<div class="note">${esc(t.email)}</div>${t.dup_of||t.same_device?`<div class="pill warn" style="font-size:11px;margin-top:4px" title="${esc(t.dup_of?"Same device as "+t.dup_of:"Shares a device with another trainer")}">⚠ possible duplicate${t.dup_of?": "+esc(t.dup_of):""}</div>`:""}</td>
         <td>${pill(t)}</td><td>${esc({google:"Google",azure:"Microsoft",email:"Email link"}[t.provider]||t.provider||"–")}</td><td>${fmtDate(t.last_login)}<div class="note">${t.logins} login(s)</div></td><td>${t.quizzes}</td><td>${t.sessions}${t.last_session?`<div class="note">last ${fmtDate(t.last_session)}</div>`:""}</td><td>${t.students}</td><td>${naira(t.paid_ngn)}</td>
         <td style="white-space:nowrap"><select data-a style="width:auto;padding:5px 8px"><option value="">Action…</option><option value="extend">+30 days</option><option value="extend7">+7 days</option><option value="free">Make free</option><option value="unfree">Remove free</option><option value="reset_trial">Reset trial</option><option value="end_access">End paid access</option><option value="${t.status==="blocked"?"unblock":"block"}">${t.status==="blocked"?"Unblock":"Block"}</option></select></td></tr>`).join("") || `<tr><td colspan="9" class="note">No trainers yet.</td></tr>`}</table></div>
     <h3 style="margin:22px 0 10px">Payments</h3>
     <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Trainer</th><th>Amount</th><th>Channel</th><th>Covers until</th><th>Reference</th></tr>
       ${D.payments.map(p=>`<tr><td>${new Date(p.paid_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</td><td>${esc(p.email)}</td><td>${p.currency==="NGN"?naira(p.amount):p.currency==="TEST"?"🧪 "+naira(p.amount)+" test":"$"+p.amount}</td><td>${esc(p.channel||"")}</td><td>${fmtDate(p.period_end)}</td><td class="note">${esc(p.reference)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">No payments yet.</td></tr>`}</table></div>`;
+  $("tadd").onclick = () => teamSetup();
+  rpc("qz_admin_team_requests").then(R => { if(!R.length || !$("treq")) return; const open = R.filter(r => r.status === "new" || r.status === "invoiced");
+    $("treq").innerHTML = `<div class="row" style="margin:22px 0 10px"><h3 class="grow">School & business requests ${open.length?`<span class="pill warn">${open.length} open</span>`:""}</h3></div>
+      <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Organisation</th><th>Contact</th><th>Teachers</th><th>Invoice</th><th>Status</th><th></th></tr>
+      ${R.slice(0,30).map(r => `<tr><td>${fmtDate(r.created_at)}</td><td><b>${esc(r.org_name)}</b>${r.notes?`<div class="note">${esc(r.notes)}</div>`:""}</td>
+        <td>${esc(r.contact_name||"")}<div class="note"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.phone?` · <a href="https://wa.me/${esc(String(r.phone).replace(/\D/g,""))}" target="_blank">${esc(r.phone)}</a>`:""}</div></td>
+        <td>${r.teachers}</td><td><b>${naira(r.teachers * (r.period==="year"?40000:4000))}</b><div class="note">${r.period==="year"?"per year":"per month"}</div></td>
+        <td><select data-st="${r.id}" style="width:auto;padding:4px 8px">${["new","invoiced","done","closed"].map(x=>`<option ${x===r.status?"selected":""}>${x}</option>`).join("")}</select></td>
+        <td><button class="btn sm" data-setup="${r.id}">Set up team</button></td></tr>`).join("")}</table></div>`;
+    $("treq").querySelectorAll("[data-st]").forEach(x => x.onchange = async () => { try{ await rpc("qz_admin_team_request_status", { p_id: +x.dataset.st, p_status: x.value }); toast("Updated"); }catch(e){ toast(e.message); } });
+    $("treq").querySelectorAll("[data-setup]").forEach(b => b.onclick = () => teamSetup(R.find(r => r.id === +b.dataset.setup))); }).catch(()=>{});
   $("tpm").onclick = () => pay("month", true); $("tpy").onclick = () => pay("year", true);
   $("aq").oninput = e => { const q = e.target.value.toLowerCase(); $("atab").querySelectorAll("tr[data-e]").forEach(r => r.style.display = r.dataset.s.includes(q) ? "" : "none"); };
   $("aadd").onsubmit = async e => { e.preventDefault(); const em = $("aem").value.trim(); if(!em) return;
@@ -384,6 +433,26 @@ function route(){
   if(v === "admin") return admin();
   if(v === "packs") return packsAdmin();
   return library();
+}
+
+function teamSetup(req){
+  const yearly = !req || req.period === "year";
+  modal(`<h3>🏫 Add a team</h3><p class="note" style="margin-top:6px">After the school or business has paid your invoice. Every email below gets full trainer access. Teachers who already have time left get the new days added on top.</p>
+    <label>School or company</label><input id="so" value="${esc(req ? req.org_name : "")}">
+    <label>Teacher emails (one per line, or separated by commas)</label><textarea id="sem" rows="6" placeholder="teacher1@school.com&#10;teacher2@school.com">${esc(req ? req.email : "")}</textarea>
+    <div class="note" id="scount"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div><label>Access</label><select id="sd"><option value="365" ${yearly?"selected":""}>1 year</option><option value="30" ${yearly?"":"selected"}>1 month</option><option value="90">3 months</option></select></div>
+      <div><label>Amount paid (₦)</label><input id="sa" type="number" value="${req ? req.teachers * (yearly?40000:4000) : ""}"></div><div><label>Payment ref</label><input id="sr" placeholder="bank ref"></div></div>
+    <p class="note" style="margin-top:6px">The amount is recorded once as team revenue. Leave it at 0 for a free pilot.</p>
+    <button class="btn big" id="sgo" style="width:100%;margin-top:12px">Give access</button>`);
+  const emails = () => $("sem").value.split(/[\s,;]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  const cnt = () => $("scount").textContent = `${emails().length} valid email(s)`; $("sem").oninput = cnt; cnt();
+  $("sgo").onclick = async () => { const em = emails(); if(!em.length) return toast("Add at least one email.");
+    $("sgo").disabled = true;
+    try{ const r = await rpc("qz_admin_team", { p_org: $("so").value.trim(), p_emails: em, p_days: +$("sd").value, p_amount: +$("sa").value || 0, p_ref: $("sr").value.trim() || null });
+      if(req) try{ await rpc("qz_admin_team_request_status", { p_id: req.id, p_status: "done" }); }catch(e){}
+      closeModal(); toast(`Done: ${r.teachers} teacher(s) active until ${fmtDate(r.until)}`); admin(); }
+    catch(e){ toast(e.message); $("sgo").disabled = false; } };
 }
 
 /* ================= practice packs (admin) ================= */

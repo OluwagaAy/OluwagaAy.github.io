@@ -144,7 +144,7 @@ begin
   return jsonb_build_object(
     'price', public.qz_price(),
     'trainers', (select coalesce(jsonb_agg(x order by x.last_login desc), '[]'::jsonb) from (
-       select t.email, t.name, t.provider, t.status, t.paid_until, t.trial_used, t.dup_of, t.created_at, t.last_login, t.logins,
+       select t.email, t.name, t.org, t.provider, t.status, t.paid_until, t.trial_used, t.dup_of, t.created_at, t.last_login, t.logins,
          exists(select 1 from public.qz_teachers s where s.email = t.email) as staff,
          (select count(*) from public.qz_quizzes z where z.owner_email = t.email) as quizzes,
          (select count(*) from public.qz_sessions s where s.owner_email = t.email) as sessions,
