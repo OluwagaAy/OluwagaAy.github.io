@@ -55,6 +55,11 @@ create or replace function public.qz_price() returns jsonb language sql stable a
     'deal_ends', '2026-12-31T23:59:59+01:00',
     'usd', case when now() < '2027-01-01 00:00:00+01' then 5 else 10 end,
     'usd_regular', 10,
+    'yearly', case when now() < '2027-01-01 00:00:00+01' then 50000 else 150000 end,
+    'yearly_regular', 150000,
+    'usd_yearly', case when now() < '2027-01-01 00:00:00+01' then 50 else 100 end,
+    'usd_yearly_regular', 100,
+    'yearly_days', 365,
     'days', 30, 'trial_sessions', 2, 'trial_players', 30) $$;
 
 -- Who is allowed to build quizzes: MAPELEAD staff list, free accounts, trials, and paid subscribers.
@@ -114,7 +119,8 @@ begin
 end $$;
 
 -- Payments are applied only by the Paystack edge function (service role), never from the browser.
-create or replace function public.qz_apply_payment(p_email text, p_ref text, p_amount numeric, p_currency text, p_channel text, p_raw jsonb)
+drop function if exists public.qz_apply_payment(text,text,numeric,text,text,jsonb);
+create or replace function public.qz_apply_payment(p_email text, p_ref text, p_amount numeric, p_currency text, p_channel text, p_raw jsonb, p_days int default 30)
 returns jsonb language plpgsql security definer set search_path=public as $$
 declare e text := lower(trim(p_email)); t public.qz_trainers; st timestamptz; en timestamptz;
 begin
@@ -123,13 +129,13 @@ begin
   insert into public.qz_trainers(email, status) values (e, 'active') on conflict (email) do nothing;
   select * into t from public.qz_trainers where email = e for update;
   st := greatest(now(), coalesce(t.paid_until, now()));
-  en := st + interval '30 days';
+  en := st + make_interval(days => case when p_days in (30, 365) then p_days else 30 end);
   insert into public.qz_payments(email, reference, amount, currency, status, channel, period_start, period_end, raw)
   values (e, p_ref, p_amount, coalesce(p_currency,'NGN'), 'success', p_channel, st, en, p_raw);
   update public.qz_trainers set paid_until = en, status = case when status in ('free','blocked') then status else 'active' end where email = e;
   return jsonb_build_object('ok', true, 'paid_until', en, 'state', public.qz_trainer_state(e));
 end $$;
-revoke all on function public.qz_apply_payment(text,text,numeric,text,text,jsonb) from public, anon, authenticated;
+revoke all on function public.qz_apply_payment(text,text,numeric,text,text,jsonb,int) from public, anon, authenticated;
 
 -- Admin: overview of every trainer
 create or replace function public.qz_admin_overview() returns jsonb language plpgsql stable security definer set search_path=public as $$

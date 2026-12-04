@@ -115,6 +115,12 @@ function dealCard(pr, cta){
       <span style="font:800 40px Sora;color:#19c37d">${naira(pr.amount)}</span><span style="color:#cfe3da">/ month</span>
       <span style="color:#9fb8ad;font-size:13px">(about $${Number(pr.usd).toFixed(Number(pr.usd)%1?2:0)})</span></div>
     ${deal?`<p style="color:#ffd43b;margin-top:6px;font-weight:600">Save ${naira(pr.regular - pr.amount)} a month. Offer ends 31 December. Renewals from 1 January are ${naira(pr.regular)}/month.</p>`:""}
+    ${pr.yearly?`<div style="margin-top:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <b style="color:#fff">Or pay yearly:</b>
+      ${deal?`<span style="color:#9fb8ad;text-decoration:line-through">${naira(pr.yearly_regular)}</span>`:""}
+      <span style="font:800 22px Sora;color:#19c37d">${naira(pr.yearly)}</span><span style="color:#cfe3da">/ year</span>
+      <span style="background:#ffd43b;color:#10201a;font-weight:800;font-size:11px;padding:2px 8px;border-radius:99px">2 MONTHS FREE</span>
+      <span style="color:#9fb8ad;font-size:13px">(about $${pr.usd_yearly})</span></div>`:""}
     <ul style="margin:14px 0 0;padding-left:18px;color:#e3efe9;line-height:1.7">
       <li>Unlimited live games, homework and exams</li><li>Self-paced leaderboards, sounds, avatars and emoji reactions</li>
       <li>Exam mode with sign-in, timer, projector view and anti-cheat</li><li>Reports by most-missed question, Excel export, result links for students</li>
@@ -143,14 +149,14 @@ function welcome(){
   const pr = TR.price, nm = (USER.user_metadata && (USER.user_metadata.full_name || USER.user_metadata.name)) || "";
   app.innerHTML = `<div style="max-width:620px;margin:4vh auto"><h2 style="margin-bottom:6px">Welcome${nm?`, ${esc(nm.split(" ")[0])}`:""} 👋</h2>
     <p class="note" style="margin-bottom:16px">Run Wayground-style quizzes, homework and exams for your students, with live leaderboards and reports.</p>
-    ${dealCard(pr, `<div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap"><button class="btn big" id="trial">Start my free trial</button><button class="btn big line" id="buy" style="background:transparent;color:#fff">Subscribe now · ${naira(pr.amount)}</button></div>`)}
+    ${dealCard(pr, `<div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap"><button class="btn big" id="trial">Start my free trial</button><button class="btn big line" id="buy" style="background:transparent;color:#fff">Subscribe · from ${naira(pr.amount)}</button></div>`)}
     <p class="note" style="margin-top:12px">One free trial per trainer. No card needed for the trial.</p><div class="err" id="werr"></div></div>`;
   $("trial").onclick = async () => { $("trial").disabled = true;
     try{ TR = await rpc("qz_trainer_signup", { p_device: deviceId(), p_name: nm }); $("nav").classList.remove("hide"); await loadTR();
       if(TR.trial_left === 0) toast("This device has already used a free trial. Subscribe to start hosting.");
       else toast("Your free trial has started 🎉"); location.hash = TR.trial_left === 0 ? "#billing" : "#library"; window.addEventListener("hashchange", route); route(); }
     catch(e){ $("werr").textContent = e.message; $("trial").disabled = false; } };
-  $("buy").onclick = async () => { try{ await rpc("qz_trainer_signup", { p_device: deviceId(), p_name: nm }); }catch(e){} pay(); };
+  $("buy").onclick = async () => { try{ await rpc("qz_trainer_signup", { p_device: deviceId(), p_name: nm }); }catch(e){} $("nav").classList.remove("hide"); await loadTR(); location.hash = "#billing"; window.addEventListener("hashchange", route); route(); };
 }
 function planBar(){
   const el = $("planbar"); if(!el || !TR) return;
@@ -163,10 +169,10 @@ function planBar(){
     : TR.state === "blocked" ? bar("#fde8e8", `Your trainer account is paused. Please contact Coach AY.`)
     : TR.state === "paid" && daysLeft <= 5 ? bar("#fff6e3", `Your plan ends in ${daysLeft} day(s), on ${fmtDate(TR.paid_until)}.${btn("Renew")}`) : "";
 }
-async function pay(){
+async function pay(period){
   toast("Opening secure payment…");
   try{ const { data:{ session } } = await sb.auth.getSession();
-    const r = await fetch(FN_URL + "?action=init", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body:"{}" });
+    const r = await fetch(FN_URL + "?action=init", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ period: period === "year" ? "year" : "month" }) });
     const j = await r.json(); if(!r.ok || !j.url) throw new Error(j.error || "Could not start the payment.");
     location.href = j.url; }
   catch(e){ toast(QZ.friendly(e)); }
@@ -187,13 +193,15 @@ async function billing(){
     : TR.state === "blocked" ? `<span class="pill bad">Paused</span>` : `<span class="pill bad">${TR.state === "expired" ? "Ended " + fmtDate(TR.paid_until) : "Trial used"}</span>`;
   app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">My plan</h2>${status}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start">
-      ${dealCard(pr, `<button class="btn big" id="pay" style="margin-top:18px;width:100%">${TR.state === "paid" ? "Add 30 more days" : "Pay"} · ${naira(pr.amount)}</button>
-        <p style="color:#9fb8ad;font-size:13px;margin-top:10px">Secure checkout by Paystack: card, bank transfer or USSD. Each payment adds 30 days.</p>`)}
+      ${dealCard(pr, `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+          <button class="btn big line" id="pay" style="background:transparent;color:#fff;width:100%">${TR.state === "paid" ? "Add a month" : "Pay monthly"}<br><span style="font-size:14px;font-weight:600">${naira(pr.amount)}</span></button>
+          <button class="btn big" id="payY" style="width:100%">${TR.state === "paid" ? "Add a year" : "Pay yearly"}<br><span style="font-size:14px;font-weight:600">${naira(pr.yearly)} · save ${naira(pr.amount*12 - pr.yearly)}</span></button></div>
+        <p style="color:#9fb8ad;font-size:13px;margin-top:10px">Secure checkout by Paystack: card, bank transfer or USSD. Monthly adds 30 days, yearly adds 365 days, on top of any time you have left.</p>`)}
       <div class="card"><h3 style="margin-bottom:10px">Payment history</h3>
         ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
           : `<p class="note">No payments yet.</p>`}
         <p class="note" style="margin-top:12px">Need an invoice or help? Message Coach AY.</p></div></div>`;
-  $("pay").onclick = pay;
+  $("pay").onclick = () => pay("month"); $("payY").onclick = () => pay("year");
 }
 
 /* ================= admin ================= */
@@ -492,7 +500,7 @@ function startDialog(quizId, mode, title){
     }catch(e){
       if(/trial is over|subscription has ended|Start your free trial/i.test(e.message)){ closeModal(); await loadTR();
         modal(`<h3>${esc(e.message)}</h3><p style="margin-top:8px">${TR&&TR.price&&TR.price.deal?`December Bonus Deal: <b>${naira(TR.price.amount)}</b>/month (was ${naira(TR.price.regular)}). `:""}Your quizzes are saved and ready.</p><button class="btn big" id="pw" style="width:100%;margin-top:14px">Subscribe now</button>`);
-        $("pw").onclick = () => { closeModal(); pay(); }; return; }
+        $("pw").onclick = () => { closeModal(); location.hash = "#billing"; }; return; }
       toast(e.message); $("go").disabled = false; }
     if(TR && !TR.staff) loadTR();
   };

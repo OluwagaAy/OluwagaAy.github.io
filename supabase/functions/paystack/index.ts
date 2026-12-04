@@ -1,6 +1,6 @@
 // QuizPadi — trainer subscriptions with Paystack.
 //   POST ?action=init     (signed-in trainer) → Paystack checkout link at today's price
-//   POST ?action=verify   {reference}        → confirms a payment and adds 30 days
+//   POST ?action=verify   {reference}        → confirms a payment and adds 30 days (monthly) or 365 days (yearly)
 //   POST ?action=webhook  (Paystack)          → same, signed with the secret key
 // Secret needed (set by the account owner in Supabase): PAYSTACK_SECRET_KEY
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -15,6 +15,12 @@ function cors(req: Request) {
   return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
 }
+// Send the trainer back to the site they paid from (coachay.ng/quiz or quizpadi.com).
+function backTo(req: Request) {
+  const o = req.headers.get("origin") ?? "";
+  if (!ALLOWED.includes(o)) return "https://quizpadi.com/host.html";
+  return /coachay\.ng$|localhost:8765$/.test(o) ? `${o}/quiz/host.html` : `${o}/host.html`;
+}
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
 async function paystack(path: string, init?: RequestInit) {
@@ -22,7 +28,7 @@ async function paystack(path: string, init?: RequestInit) {
   return await r.json();
 }
 
-// Check a transaction with Paystack and, if it is a genuine trainer payment, add 30 days.
+// Check a transaction with Paystack and, if it is a genuine trainer payment, add 30 or 365 days.
 async function settle(reference: string) {
   const v = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
   const d = v?.data;
@@ -32,7 +38,8 @@ async function settle(reference: string) {
   if (m.purpose !== PURPOSE || !m.email) return { ok: false, error: "Not a QuizPadi payment." };
   if (Number(d.amount) !== Number(m.expected)) return { ok: false, error: "Amount does not match." };
   const { data, error } = await db.rpc("qz_apply_payment", { p_email: m.email, p_ref: d.reference, p_amount: Number(d.amount) / 100,
-    p_currency: d.currency ?? "NGN", p_channel: d.channel ?? null, p_raw: { id: d.id, paid_at: d.paid_at, customer: d.customer?.email, gateway_response: d.gateway_response } });
+    p_currency: d.currency ?? "NGN", p_channel: d.channel ?? null, p_raw: { id: d.id, paid_at: d.paid_at, customer: d.customer?.email, gateway_response: d.gateway_response, period: m.period ?? "month" },
+    p_days: Number(m.days) === 365 ? 365 : 30 });
   if (error) return { ok: false, error: error.message };
   return data;
 }
@@ -63,12 +70,17 @@ Deno.serve(async (req) => {
   if (!email) return json(req, { error: "Please sign in again." }, 401);
 
   if (action === "init") {
+    const body = await req.json().catch(() => ({}));
+    const yearly = body?.period === "year";
     const { data: price } = await db.rpc("qz_price");
-    const kobo = Math.round(Number(price.amount) * 100);
+    const naira = Number(yearly ? price.yearly : price.amount);
+    const days = yearly ? Number(price.yearly_days) : Number(price.days);
+    const kobo = Math.round(naira * 100);
+    const label = `${yearly ? "Yearly" : "Monthly"}${price.deal ? " · December Bonus Deal" : ""}`;
     const r = await paystack("/transaction/initialize", { method: "POST", body: JSON.stringify({
-      email, amount: kobo, currency: "NGN", callback_url: "https://quizpadi.com/host.html",
-      metadata: { purpose: PURPOSE, email, expected: kobo, plan: price.deal ? "December Bonus Deal" : "Monthly",
-        custom_fields: [{ display_name: "Plan", variable_name: "plan", value: `QuizPadi trainer · 30 days · ₦${Number(price.amount).toLocaleString()}` }] } }) });
+      email, amount: kobo, currency: "NGN", callback_url: backTo(req),
+      metadata: { purpose: PURPOSE, email, expected: kobo, days, period: yearly ? "year" : "month", plan: label,
+        custom_fields: [{ display_name: "Plan", variable_name: "plan", value: `QuizPadi trainer · ${label} · ${days} days · ₦${naira.toLocaleString()}` }] } }) });
     if (!r?.status) return json(req, { error: r?.message ?? "Could not start the payment." }, 502);
     return json(req, { url: r.data.authorization_url, reference: r.data.reference });
   }
