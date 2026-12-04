@@ -101,25 +101,40 @@ function clean(raw: any, allowed: string[]) {
   return out;
 }
 
+// Tries the main model, retries briefly when Google is busy, then falls back to lighter models.
 async function gemini(text: string) {
   let last = "";
-  for (const model of [...new Set(MODELS)]) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text }] }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.7 },
-      }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok) {
-      const out = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
-      try { return { model, data: JSON.parse(out) }; } catch { last = "The AI reply was not in the expected format."; continue; }
+  const models = [...new Set([...MODELS, "gemini-flash-lite-latest", "gemini-flash-latest"])];
+  const started = Date.now();
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  for (const model of models) {
+    for (let attempt = 0; attempt < 1; attempt++) {
+      if (Date.now() - started > 100000) break; // stay well inside the function's time limit
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.7 },
+        }),
+        signal: AbortSignal.timeout(45000),
+      }).catch(() => null);
+      if (!r) { last = "Google AI took too long to answer (high demand)."; console.error(model, "timeout"); break; }
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const out = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+        try { return { model, data: JSON.parse(out) }; } catch { last = "The AI reply was not in the expected format."; break; }
+      }
+      last = j?.error?.message ?? `Gemini error ${r.status}`;
+      console.error(model, r.status, last);
+      if ([429, 500, 503, 504].includes(r.status)) { await sleep(500); break; }                                // busy: go straight to the next model
+      if ([400, 404].includes(r.status) && /model|not found|not supported/i.test(last)) break;                 // model unavailable: next model
+      if (r.status === 401 || r.status === 403) throw new Error("The Google AI key was rejected. Check GEMINI_API_KEY in Supabase.");
+      throw new Error(last);
     }
-    last = j?.error?.message ?? `Gemini error ${r.status}`;
-    if (![400, 404].includes(r.status) || !/model|not found|not supported/i.test(last)) break;
   }
-  throw new Error(last || "The AI could not write questions right now.");
+  throw new Error(/high demand|overloaded|unavailable|quota|exhausted|too long/i.test(last)
+    ? "Google's AI is very busy right now. Please try again in a minute, or ask for fewer questions."
+    : (last || "The AI could not write questions right now."));
 }
 
 Deno.serve(async (req) => {

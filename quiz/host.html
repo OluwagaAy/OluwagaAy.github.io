@@ -53,6 +53,13 @@ body.live .wrap{max-width:1400px}
 .opt .n{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:800 22px Sora;background:rgba(0,0,0,.2);border-radius:9px;padding:2px 10px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stat .card b{display:block;font:800 28px Sora}
+.mascot .eyes{transform-box:fill-box;transform-origin:center;animation:mLook 7s ease-in-out infinite}
+.mascot .lids{transform-box:fill-box;transform-origin:center;animation:pdBlink 4.5s infinite}
+.mascot .tail{transform-box:view-box;transform-origin:62px 70px;animation:mWag 2.4s ease-in-out infinite}
+@keyframes mLook{0%,30%,100%{transform:translateX(0)}38%,52%{transform:translateX(-5px)}60%,74%{transform:translateX(5px)}}
+@keyframes mWag{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+@keyframes pdBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -348,23 +355,74 @@ async function verifyPay(ref){
 }
 async function billing(){
   await loadTR(); const pr = TR.price;
-  const status = TR.staff || TR.status === "free" ? `<span class="pill">Free access (MAPELEAD)</span>`
-    : TR.state === "paid" ? `<span class="pill">Active until ${fmtDate(TR.paid_until)}</span>`
-    : TR.state === "trial" ? `<span class="pill warn">Free trial · ${TR.trial_left} session(s) left</span>`
-    : TR.state === "blocked" ? `<span class="pill bad">Paused</span>` : `<span class="pill bad">${TR.state === "expired" ? "Ended " + fmtDate(TR.paid_until) : "Trial used"}</span>`;
-  app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">My plan</h2>${status}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start">
-      ${dealCard(pr, `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
-          <button class="btn big line" id="pay" style="background:transparent;color:#fff;width:100%;flex-direction:column;gap:2px;white-space:normal">${TR.state === "paid" ? "Add a month" : "Pay monthly"}<span style="font-size:14px;font-weight:600;opacity:.85">${naira(pr.amount)}</span></button>
-          <button class="btn big" id="payY" style="width:100%;flex-direction:column;gap:2px;white-space:normal">${TR.state === "paid" ? "Add a year" : "Pay yearly"}<span style="font-size:14px;font-weight:600;opacity:.85">${naira(pr.yearly)} · save ${naira(pr.amount*12 - pr.yearly)}</span></button></div>
-        <p style="color:#9fb8ad;font-size:13px;margin-top:10px">Secure checkout by Paystack: card, bank transfer or USSD. Monthly adds 30 days, yearly adds 365 days, on top of any time you have left.</p>`)}
-      <div class="card"><h3 style="margin-bottom:10px">Payment history</h3>
-        ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):p.currency==="TEST"?"🧪 "+naira(p.amount)+" test":"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
-          : `<p class="note">No payments yet.</p>`}
-        <p class="note" style="margin-top:12px"><a href="#" id="team2"><b>🏫 Buying for a school or business?</b> See team pricing</a> (${naira(40000)} per teacher a year).<br>Paying from outside Nigeria, need an invoice, or had a payment problem? <a href="#" id="bhelp">Get help</a> or email <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a>.</p></div></div>`;
-  $("team2").onclick = e => { e.preventDefault(); teamDialog(); };
-  $("bhelp").onclick = e => { e.preventDefault(); helpDialog("Payment or plan question"); };
+  const free = TR.staff || TR.status === "free", daysLeft = TR.paid_until ? Math.max(0, Math.ceil((Date.parse(TR.paid_until) - Date.now()) / 864e5)) : 0;
+  const st = free ? { e:"🎓", t:"Free access", d:"Your MAPELEAD account has everything unlocked. No payment needed.", c:"#e6f7ef" }
+    : TR.state === "paid" ? { e:"✅", t:`Active · ${daysLeft} day${daysLeft===1?"":"s"} left`, d:`Your plan runs until ${fmtDate(TR.paid_until)}. Paying again adds time on top.`, c:"#e6f7ef" }
+    : TR.state === "trial" ? { e:"🎁", t:`Free trial · ${TR.trial_left} of ${pr.trial_sessions} sessions left`, d:`Up to ${pr.trial_players} students per session. Subscribe any time to unlock everything.`, c:"#fff6e3" }
+    : TR.state === "blocked" ? { e:"⏸️", t:"Account paused", d:"Please contact QuizPadi support.", c:"#fde8e8" }
+    : { e:"⌛", t: TR.state === "expired" ? `Plan ended ${fmtDate(TR.paid_until)}` : "Free trial used", d:"Your quizzes and reports are safe. Pick a plan to host again.", c:"#fde8e8" };
+  const perMonthY = Math.round(pr.yearly / 12), saveY = pr.amount * 12 - pr.yearly;
+  const feat = [["⚡","Live games","Leaderboards, sounds, avatars and emoji reactions"],["📝","Exams","Sign-in, one timer, anti-cheat and a projector view"],
+    ["✨","AI question writer","A full quiz from a topic or your notes in seconds"],["🏠","Homework","Self-paced quizzes with a deadline"],
+    ["📊","Reports","Most-missed questions, Excel export, result links"],["🧑‍🎓","Unlimited students","No 30-student limit once you subscribe"]];
+  app.innerHTML = `<style>
+    .pl-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#06130f,#0f3b2a);color:#fff;border-radius:20px;padding:20px 22px;position:relative;overflow:hidden}
+    .pl-hero .mascot{width:76px;height:76px;flex:none}
+    .pl-clock{display:flex;gap:8px}.pl-clock div{background:#ffffff14;border:1px solid #ffffff22;border-radius:12px;padding:6px 10px;text-align:center;min-width:52px}
+    .pl-clock b{display:block;font:800 22px Sora;font-variant-numeric:tabular-nums}.pl-clock span{font-size:11px;color:#9fb8ad;text-transform:uppercase;letter-spacing:.06em}
+    .pl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:18px;align-items:stretch}
+    .pl-card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s;position:relative}
+    .pl-card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(6,19,15,.12)}
+    .pl-card.best{border-color:var(--em);box-shadow:0 0 0 4px #19c37d22}
+    .pl-card .tag{position:absolute;top:-13px;left:22px;background:var(--em);color:#06130f;font:800 12px Inter;letter-spacing:.06em;padding:5px 12px;border-radius:99px}
+    .pl-card .ic{font-size:30px}.pl-card h3{font:800 20px Sora}
+    .pl-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pl-price b{font:800 34px Sora;color:#06130f}.pl-price s{color:#8aa197}
+    .pl-card .btn{margin-top:auto;width:100%}
+    .pl-feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+    .pl-feat div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start}
+    .pl-feat i{font-style:normal;font-size:22px;width:42px;height:42px;border-radius:12px;background:#e6f7ef;display:grid;place-items:center;flex:none}
+    .pl-feat b{display:block}.pl-feat span{font-size:14px;color:var(--mute)}
+    .pl-bottom{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px;align-items:start}
+  </style>
+  <div class="row" style="margin-bottom:14px"><h2 class="grow">My plan</h2></div>
+  <div class="card" style="background:${st.c};border:0;display:flex;gap:14px;align-items:center;padding:16px 18px"><span style="font-size:34px">${st.e}</span><div><b style="font:800 19px Sora">${st.t}</b><div class="note" style="color:#3d5249">${st.d}</div></div></div>
+  ${pr.deal ? `<div class="pl-hero" style="margin-top:16px">
+    <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#0b1f19" stroke="#ffffff22"/><g transform="translate(4 4) scale(.92)"><circle cx="48" cy="48" r="28" fill="none" stroke="#fff" stroke-width="10"/><g class="eyes"><g class="lids"><circle cx="39" cy="42" r="4.5" fill="#19c37d"/><circle cx="57" cy="42" r="4.5" fill="#19c37d"/></g></g><path class="tail" d="M38 56 Q48 65 58 56 L82 82" fill="none" stroke="#19c37d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <div class="grow"><span style="background:#ffd43b;color:#10201a;font:800 12px Inter;letter-spacing:.08em;padding:4px 10px;border-radius:99px">🎄 ${esc(pr.deal_name.toUpperCase())}</span>
+      <div style="font:800 22px Sora;margin-top:8px">Two thirds off, until 31 December</div><div style="color:#cfe3da;font-size:14px">Lock in ${naira(pr.amount)}/month or ${naira(pr.yearly)}/year before the price goes back to ${naira(pr.regular)}/month.</div></div>
+    <div class="pl-clock" id="clk">${["days","hrs","mins","secs"].map(u=>`<div><b data-u="${u}">--</b><span>${u}</span></div>`).join("")}</div></div>` : ""}
+  <div class="pl-grid">
+    <div class="pl-card"><span class="ic">📅</span><h3>Monthly</h3>
+      <div class="pl-price">${pr.deal?`<s>${naira(pr.regular)}</s>`:""}<b>${naira(pr.amount)}</b><span class="note">/ month</span></div>
+      <p class="note">Pay as you go. Great for a single class or term.</p>
+      <button class="btn big line" id="pay">${TR.state === "paid" ? "Add a month" : "Pay monthly"}</button></div>
+    <div class="pl-card best"><span class="tag">⭐ BEST VALUE · 2 MONTHS FREE</span><span class="ic">🚀</span><h3>Yearly</h3>
+      <div class="pl-price">${pr.deal?`<s>${naira(pr.yearly_regular || pr.regular*10)}</s>`:""}<b>${naira(pr.yearly)}</b><span class="note">/ year</span></div>
+      <p class="note">That's about <b>${naira(perMonthY)}/month</b>. You save ${naira(saveY)}.</p>
+      <button class="btn big" id="payY">${TR.state === "paid" ? "Add a year" : "Pay yearly"}</button></div>
+    <div class="pl-card"><span class="ic">🏫</span><h3>Schools & businesses</h3>
+      <div class="pl-price"><b>${naira(40000)}</b><span class="note">/ teacher / year</span></div>
+      <p class="note">One invoice for your whole team (5+ teachers). Pay by transfer; we set everyone up.</p>
+      <button class="btn big dark" id="team2">Get team pricing</button></div>
+  </div>
+  <p class="note" style="text-align:center;margin-top:12px">🔒 Secure checkout by Paystack: card, bank transfer or USSD. New time is added on top of any time you have left.</p>
+  <h3 style="margin-top:24px">Everything included</h3>
+  <div class="pl-feat">${feat.map(f=>`<div><i>${f[0]}</i><span><b>${f[1]}</b>${f[2]}</span></div>`).join("")}</div>
+  <div class="pl-bottom">
+    <div class="card"><h3 style="margin-bottom:10px">🧾 Payment history</h3>
+      ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):p.currency==="TEST"?"🧪 "+naira(p.amount)+" test":"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
+        : `<p class="note">No payments yet.</p>`}</div>
+    <div class="card"><h3 style="margin-bottom:6px">💬 Need a hand?</h3><p class="note">Paying from outside Nigeria, need an invoice, or a payment didn't go through? We'll sort it out, usually within 24 hours.</p>
+      <div class="row" style="margin-top:12px"><button class="btn line" id="bhelp">Get help</button><a class="btn line" href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></div></div>
+  </div>`;
+  $("team2").onclick = () => teamDialog();
+  $("bhelp").onclick = () => helpDialog("Payment or plan question");
   $("pay").onclick = () => pay("month"); $("payY").onclick = () => pay("year");
+  if(pr.deal){ const end = Date.parse(pr.deal_ends || "2026-12-31T23:59:59+01:00");
+    const tick = () => { const c = $("clk"); if(!c) return; let t = Math.max(0, Math.floor((end - Date.now())/1000));
+      const v = { days: Math.floor(t/86400), hrs: Math.floor(t%86400/3600), mins: Math.floor(t%3600/60), secs: t%60 };
+      c.querySelectorAll("b").forEach(b => b.textContent = String(v[b.dataset.u]).padStart(2,"0")); };
+    tick(); const iv = setInterval(tick, 1000); cleanup = () => clearInterval(iv); }
 }
 
 /* ================= admin ================= */
@@ -630,10 +688,11 @@ function aiDialog(ed){
     const req = { topic, count: +$("an").value, difficulty: $("ad").value, types, audience: $("au").value.trim(),
       avoid: adding ? ed.qs.map(q => q.text).filter(Boolean) : [] };
     const title = adding ? title0 : ($("at").value.trim() || topic.split("\n")[0].slice(0,60));
-    $("ag").disabled = true; $("ae").textContent = ""; $("ag").textContent = "Writing… (about 20 seconds)";
+    $("ag").disabled = true; $("ae").textContent = ""; $("ag").textContent = "Writing… (20–60 seconds)";
     try{
       const { data:{ session } } = await sb.auth.getSession();
-      const r = await fetch(AI_URL, { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify(req) });
+      const r = await fetch(AI_URL, { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify(req), signal: AbortSignal.timeout(130000) })
+        .catch(e => { throw new Error(e && e.name === "TimeoutError" ? "Google's AI is very busy right now. Please try again in a minute, or ask for fewer questions." : "Network problem. Check your internet and try again."); });
       const j = await r.json().catch(() => ({}));
       if(!r.ok || !j.questions){ if(j.upgrade){ closeModal(); modal(`<h3>${esc(j.error)}</h3><p style="margin-top:8px">Paid trainers can write a whole quiz from a topic or their notes in seconds.</p><button class="btn big" id="up" style="width:100%;margin-top:14px">See plans</button>`); $("up").onclick = () => { closeModal(); location.hash = "#billing"; }; return; }
         throw new Error(j.error || "The AI couldn't write questions right now."); }
