@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="qz.css?v=4">
 <style>
+.lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
 .tabsx a{color:#cfe3da;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:9px;font-size:15px}
 .tabsx a.on,.tabsx a:hover{background:#ffffff14;color:#fff}
@@ -68,6 +69,7 @@ body.live .wrap{max-width:1400px}
   <a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px;white-space:nowrap">❓ Help</a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
 <div id="planbar"></div>
 <main class="wrap" id="app"><p class="note">Loading…</p></main>
+<footer class="lfoot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refunds.html">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -288,7 +290,7 @@ function signIn(){
       <p class="note" style="font-size:14px">Students don't need an account. They join at <a href="index.html"><b>${JOIN_URL}</b></a> with the game code you share.</p>
       <details style="margin-top:18px"><summary class="note" style="cursor:pointer">Invited staff: sign-in link by email</summary>
         <form id="mf" class="row" style="margin-top:10px"><input id="me" type="email" required placeholder="you@email.com" class="grow"><button class="btn dark">Send link</button></form><div id="mm"></div></details>
-      <p class="note" style="font-size:12px;margin-top:22px">By continuing you agree to use QuizPadi fairly and keep your students' data safe. Need help? <a href="#" id="hp2">Contact us</a>.</p>
+      <p class="note" style="font-size:12px;margin-top:22px">By continuing you agree to our <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>, and to keep your students' data safe. Need help? <a href="#" id="hp2">Contact us</a>.</p>
     </div></div>`;
   funAuth();
   rpc("qz_price").then(pr => { $("dealbox").innerHTML = `<span style="font-size:24px">🎄</span><span class="t"><b>${pr.deal ? esc(pr.deal_name) + ":" : "Plans from"}</b> ${pr.deal?`<s>${naira(pr.regular)}</s> `:""}<b>${naira(pr.amount)}/month</b> or ${naira(pr.yearly)}/year after your <b>${pr.trial_sessions} free sessions</b>. No card needed to start.</span>`; }).catch(()=>{});
@@ -405,7 +407,7 @@ async function billing(){
       <p class="note">One invoice for your whole team (5+ teachers). Pay by transfer; we set everyone up.</p>
       <button class="btn big dark" id="team2">Get team pricing</button></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:12px">🔒 Secure checkout by Paystack: card, bank transfer or USSD. New time is added on top of any time you have left.</p>
+  <p class="note" style="text-align:center;margin-top:12px">🔒 Secure checkout by Paystack: card, bank transfer or USSD. New time is added on top of any time you have left. Plans don't renew automatically. <a href="refunds.html" target="_blank">Refund policy</a>.</p>
   <h3 style="margin-top:24px">Everything included</h3>
   <div class="pl-feat">${feat.map(f=>`<div><i>${f[0]}</i><span><b>${f[1]}</b>${f[2]}</span></div>`).join("")}</div>
   <div class="pl-bottom">
