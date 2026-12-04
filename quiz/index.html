@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=7">
+<link rel="stylesheet" href="qz.css?v=8">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#6f877d}.lfoot a{color:inherit}
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -92,7 +92,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="qz.js?v=7"></script>
+<script src="qz.js?v=8"></script>
 <script>
 (function(){
 "use strict";
@@ -155,7 +155,7 @@ async function join(code, name){
     try{ localStorage.setItem("qz_name", name); }catch(e){}
     const r = await rpc("qz_join", { p_code: code, p_name: name });
     if(r.need_signin) return showSignin(code, r);
-    ME = { ...r }; store.set(code, ME);
+    ME = { ...r }; store.set(code, ME); if(r.rejoined) setTimeout(() => toast("👋 Welcome back! Your points are safe."), 600);
     history.replaceState(null, "", "?code="+code);
     start();
   }catch(e){ showJoin(e.message); }

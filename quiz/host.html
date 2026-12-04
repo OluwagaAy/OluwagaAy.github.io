@@ -15,13 +15,20 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=7">
+<link rel="stylesheet" href="qz.css?v=8">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
 .tabsx a{color:#cfe3da;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:9px;font-size:15px}
 .tabsx a.on,.tabsx a:hover{background:#ffffff14;color:#fff}
 .lib{display:grid;gap:10px}
+.sharerow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}.sharerow .btn{font-size:13px}.sharerow .wa{background:#25d366;color:#06130f}
+.jfab{position:fixed;right:16px;bottom:16px;z-index:80;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:Inter}
+.jf-pill{border:0;border-radius:99px;background:#fff;color:#10201a;font:500 15px Inter;padding:10px 16px;box-shadow:0 8px 24px #0006;cursor:pointer}
+.jf-pill b{font-weight:800}.jf-code{font:800 18px Sora;letter-spacing:1px;color:var(--em-d)}.jf-car::after{content:"▴"}.jfab.open .jf-car::after{content:"▾"}
+.jf-box{display:none;background:#fff;color:#10201a;border-radius:18px;padding:14px;box-shadow:0 12px 34px #0007;max-width:330px}
+.jfab.open .jf-box{display:block;animation:pop .25s}.jf-qr{display:flex;justify-content:center}.jf-qr img,.jf-qr canvas{max-width:170px}
+.jf-box .btn.line{color:#10201a!important;background:#fff!important}
 body.libpage .wrap{max-width:1480px!important}
 @media (max-width:640px){.libbar h2{width:100%}.libbar #qs{max-width:none!important;flex:1}}
 .libhead h2{font-size:clamp(24px,2.4vw,32px)}.libhead .note{margin-top:4px;font-size:15px}
@@ -102,7 +109,7 @@ body.live .wrap{max-width:1400px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qz.js?v=7"></script>
+<script src="qz.js?v=8"></script>
 <script>
 (function(){
 "use strict";
@@ -1042,6 +1049,39 @@ function mastersBlock(M){
     <div class="mchips">${M.list.map((m,i)=>`<span class="mchip alive" style="animation-delay:${(i*0.08).toFixed(2)}s">${QZ.avatar(m.name,34)}${esc(m.name)} <em>${m.pct}%</em></span>`).join("")}</div></div>`;
 }
 function celebrate(M){ QZ.play.confetti(140); if(M && M.list && M.list.length) setTimeout(() => QZ.play.parade(M.list), 600); }
+/* ---------- join link, sharing, full screen, let-back-in ---------- */
+const joinLink = S => `https://${JOIN_URL}/?code=${S.code}`;
+function copyLink(S){
+  const l = joinLink(S);
+  const fallback = () => modal(`<h3>Copy this link</h3><input value="${esc(l)}" id="cpl" style="margin-top:10px" readonly><p class="note" style="margin-top:8px">Press and hold (or Ctrl+C) to copy.</p>`) || setTimeout(() => { const i = $("cpl"); if(i){ i.focus(); i.select(); } }, 50);
+  if(navigator.clipboard) navigator.clipboard.writeText(l).then(() => toast("🔗 Join link copied. Paste it in WhatsApp, Telegram or email."), fallback); else fallback();
+}
+const waLink = S => "https://wa.me/?text=" + encodeURIComponent(`Join "${S.title}" on QuizPadi 🎮\n👉 ${joinLink(S)}\nGame code: ${S.code}`);
+function toggleFull(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(e){ toast("Press F11 for full screen."); } }
+const shareRow = S => `<div class="sharerow"><button class="btn sm" data-sh="copy">🔗 Copy link</button><a class="btn sm wa" href="${waLink(S)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm line" data-sh="fs">⛶ Full screen</button><button class="btn sm line" data-sh="back">↩ Let someone back in</button></div>`;
+function bindShare(root, S, sid){ root.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => ({ copy: () => copyLink(S), fs: toggleFull, back: () => letBackIn(sid) })[b.dataset.sh]()); }
+async function letBackIn(sid){
+  const { data } = await sb.from("qz_players").select("id,name,score").eq("session_id", sid).order("name");
+  modal(`<h3>↩ Let someone back in</h3><p class="note" style="margin-top:6px">For a student who got logged out, closed the page or changed phones. Tap their name, then they join again with the <b>same name</b> and code. Their points are kept.</p>
+    <div style="max-height:50vh;overflow:auto;margin-top:12px">${(data||[]).map(p => `<button class="btn line" data-rb="${p.id}" style="width:100%;justify-content:flex-start;gap:10px;margin-top:6px;display:flex;align-items:center">${QZ.avatar(p.name,28)} ${esc(p.name)} <span class="note" style="margin-left:auto">${p.score} pts</span></button>`).join("") || `<p class="note">Nobody has joined yet.</p>`}</div>`);
+  document.querySelectorAll("[data-rb]").forEach(b => b.onclick = async () => {
+    try{ const r = await rpc("qz_host_release", { p_session: sid, p_player: b.dataset.rb }); closeModal(); toast(`✅ ${r.name} can rejoin now with the same name (within 15 minutes).`); }catch(e){ toast(e.message); } });
+}
+/* floating join panel while a game is running, so latecomers and logged-out students can (re)join */
+function joinFab(S, sid){
+  let f = $("jfab"); if(f) return;
+  f = document.createElement("div"); f.id = "jfab"; f.className = "jfab";
+  let open = false; try{ open = localStorage.getItem("qz_jfab") === "1"; }catch(e){}
+  f.innerHTML = `<div class="jf-box"><div class="jf-qr" id="jfqr"></div>${shareRow(S)}</div>
+    <button class="jf-pill" id="jfp">📱 Join: <b>${JOIN_URL}</b> · code <b class="jf-code">${S.code}</b> <span class="jf-car"></span></button>`;
+  document.body.appendChild(f);
+  let drawn = false;
+  const set = o => { open = o; f.classList.toggle("open", o); try{ localStorage.setItem("qz_jfab", o ? "1" : "0"); }catch(e){}
+    if(o && !drawn){ drawn = true; try{ new QRCode($("jfqr"), { text: joinLink(S), width: 170, height: 170 }); }catch(e){} } };
+  $("jfp").onclick = () => set(!open); set(open); bindShare(f, S, sid);
+}
+function removeFab(){ const f = $("jfab"); if(f) f.remove(); }
+document.addEventListener("keydown", e => { if((e.key === "f" || e.key === "F") && document.body.classList.contains("live") && !/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"")) toggleFull(); });
 async function crownChamp(GM, sid){
   if(!GM) return; const c = GM.champ(); if(!c) return;
   try{ const r = await rpc("qz_power_grant", { p_session: sid, p_player: c.id });
@@ -1076,15 +1116,16 @@ async function live(sid){
     if(!force && key === lastKey) return timerOnly(); lastKey = key;
     const q = QS[S.current_index];
     if(S.status !== "lobby" && PG){ PG.stop(); PG = null; if(GM){ GM.stop(); GM = null; } }
+    if(S.status === "question" || S.status === "reveal") joinFab(S, sid); else removeFab();
     if(S.status === "lobby"){
       if(!$("pgx")){
         app.innerHTML = `<div class="lobby"><div class="joinbox"><div class="note" style="font-size:18px">Join on your phone at</div><div class="url">${JOIN_URL}</div>
-            <div class="note" style="font-size:16px;margin-top:10px">with the code</div><div class="code">${S.code}</div><div id="qr"></div></div>
+            <div class="note" style="font-size:16px;margin-top:10px">with the code</div><div class="code">${S.code}</div><div id="qr"></div>${shareRow(S)}</div>
           <div><h1 style="font-size:clamp(28px,3.4vw,44px)">${esc(S.title)}</h1><p style="color:#9fb8ad;margin-top:8px">${QS.length} ${allAct?"activities":"questions"} · <b style="color:#fff" id="lcnt">0</b> joined</p>
             <div class="chips" id="lchips"></div>${LOBBY_HINT}
             <div class="row" style="margin-top:22px"><button class="btn big" id="st" ${QS.length?"":"disabled"}>Start game</button><a href="#library" class="btn line big" style="background:transparent;color:#fff">Exit</a></div></div></div>
           <div class="playground" id="pgx"></div>`;
-        new QRCode($("qr"), { text:`https://${JOIN_URL}/?code=${S.code}`, width:170, height:170 });
+        new QRCode($("qr"), { text:`https://${JOIN_URL}/?code=${S.code}`, width:170, height:170 }); bindShare(app, S, sid);
         $("st").onclick = async () => { $("st").disabled = true; await crownChamp(GM, sid); act("next"); };
         PG = QZ.play.create($("pgx")); GM = QZ.play.hostGame(chan, PG);
       }
@@ -1140,7 +1181,7 @@ async function live(sid){
         app.innerHTML = `<div style="text-align:center;margin-top:8vh"><h1>🎉 Thanks for taking part!</h1><p style="color:#cfe3da;margin-top:10px;font-size:20px">${players.length} people joined <b style="color:#fff">${esc(S.title)}</b></p>
           <div class="playground dance" id="pgx" style="max-width:900px;margin:26px auto 0"></div>
           <div class="row" style="justify-content:center;margin-top:24px"><a class="btn big" href="#report/${sid}">See all the answers</a><a class="btn big line" style="background:transparent;color:#fff" href="#library">My quizzes</a></div></div>`;
-        PG = QZ.play.create($("pgx"), { every: 1500 }); PG.sync(players); if(!partied){ partied = true; QZ.play.confetti(140); }
+        PG = QZ.play.create($("pgx"), { every: 1500, banner: false }); PG.sync(players); if(!partied){ partied = true; QZ.play.confetti(140); }
         return;
       }
       app.innerHTML = `<div style="text-align:center;margin-top:4vh"><h1>🏆 ${esc(S.title)}</h1>
@@ -1157,7 +1198,7 @@ async function live(sid){
   await pull(); if(S.question_started_at) offset = 0; draw(true);
   const iv = setInterval(async () => { if(!alive) return; await pull(); draw(false); }, 1500);
   const tv = setInterval(() => timerOnly(), 250);
-  cleanup = () => { alive = false; clearInterval(iv); clearInterval(tv); sb.removeChannel(chan); if(PG) PG.stop(); if(GM) GM.stop(); app.dataset.sig = ""; };
+  cleanup = () => { alive = false; clearInterval(iv); clearInterval(tv); sb.removeChannel(chan); if(PG) PG.stop(); if(GM) GM.stop(); removeFab(); app.dataset.sig = ""; };
 }
 
 /* ================= live, self-paced (race) host dashboard ================= */
@@ -1190,15 +1231,16 @@ async function race(sid){
     const key = [S.status, players.map(p=>p.id+":"+p.score+":"+p.cur_index+":"+(p.finished_at?1:0)).join(",")].join("|");
     if(!force && key === lastKey) return; lastKey = key;
     if(S.status !== "lobby" && PG){ PG.stop(); PG = null; if(GM){ GM.stop(); GM = null; } }
+    if(S.status === "open") joinFab(S, sid); else removeFab();
     if(S.status === "lobby"){
       if(!$("pgx")){
         app.innerHTML = `<div class="lobby"><div class="joinbox"><div class="note" style="font-size:18px">Join on your phone at</div><div class="url">${JOIN_URL}</div>
-            <div class="note" style="font-size:16px;margin-top:10px">with the code</div><div class="code">${S.code}</div><div id="qr"></div></div>
+            <div class="note" style="font-size:16px;margin-top:10px">with the code</div><div class="code">${S.code}</div><div id="qr"></div>${shareRow(S)}</div>
           <div><h1 style="font-size:clamp(28px,3.4vw,44px)">${esc(S.title)}</h1><p style="color:#9fb8ad;margin-top:8px">${NQ} questions · ${tot?`${tot} minutes in total`:"timer on each question"} · <b style="color:#fff" id="lcnt">0</b> joined</p>
             <div class="chips" id="lchips"></div>${LOBBY_HINT}
             <div class="row" style="margin-top:22px"><button class="btn big" id="st" ${NQ?"":"disabled"}>Start game</button><a href="#library" class="btn line big" style="background:transparent;color:#fff">Exit</a></div></div></div>
           <div class="playground" id="pgx"></div>`;
-        new QRCode($("qr"), { text:`https://${JOIN_URL}/?code=${S.code}`, width:170, height:170 });
+        new QRCode($("qr"), { text:`https://${JOIN_URL}/?code=${S.code}`, width:170, height:170 }); bindShare(app, S, sid);
         $("st").insertAdjacentHTML("afterend", QZ.sfx.button());
         $("st").onclick = async () => { QZ.sfx.play("start"); $("st").disabled = true; await crownChamp(GM, sid); act("start_exam"); };
         PG = QZ.play.create($("pgx")); GM = QZ.play.hostGame(chan, PG);
@@ -1238,7 +1280,7 @@ async function race(sid){
   await pull(); draw(true);
   const iv = setInterval(async () => { if(!alive) return; await pull(); draw(false); }, 2000);
   const cv = setInterval(clock, 500);
-  cleanup = () => { alive = false; clearInterval(iv); clearInterval(cv); sb.removeChannel(chan); QZ.sfx.stopMusic(); };
+  cleanup = () => { alive = false; clearInterval(iv); clearInterval(cv); sb.removeChannel(chan); QZ.sfx.stopMusic(); if(PG) PG.stop(); if(GM) GM.stop(); removeFab(); };
 }
 
 /* ================= projector board for exams and homework ================= */

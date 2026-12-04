@@ -329,7 +329,9 @@ const PLAY = (() => {
         }, 1000);
       } else { const t = rnd(SOLO); trick(a, t[0], 1700); say(a, t[1]); }
     }
-    if(!calm()) timer = setInterval(() => { if(!document.hidden) step(); }, opts.every || 2300);
+    if(opts.banner !== false){ const bn = document.createElement("div"); bn.className = "pg-banner";
+      bn.innerHTML = `📱 <b>Students, look at your phone!</b> Pick a move and tap a classmate to attack 👊 · Hit <b>DODGE</b> 🛡️ · Grab the falling ⭐`; stage.appendChild(bn); }
+    if(!calm()) timer = setInterval(() => { if(!document.hidden) step(); }, opts.every || 1700);
     return { sync, stop(){ clearInterval(timer); starGone(); }, count: () => pets.size, has: id => pets.has(id), fight, resolve, star, starTo, starGone, board };
   }
   /* Names (with avatars) parading across the screen: the Masters list. */

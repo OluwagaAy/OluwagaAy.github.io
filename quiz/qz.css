@@ -245,3 +245,7 @@ svg.av .av-mouth{transform-box:fill-box;transform-origin:center}
 @keyframes pwGlow{50%{box-shadow:0 4px 0 #b36b00,0 0 18px #ffd43b99}}
 .pw-armed{background:#ffd43b;color:#3b2300;border-radius:99px;padding:8px 14px;font:800 14px Sora;animation:pop .3s}
 .opt.cut{opacity:.18;text-decoration:line-through;transform:scale(.96)}
+.playground::after{content:none}
+.pg-banner{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:linear-gradient(135deg,#7048e8,#d6336c);color:#fff;border-radius:99px;padding:8px 18px;font:500 clamp(13px,1.15vw,17px) Inter;white-space:nowrap;box-shadow:0 6px 20px #0006;animation:pgBan 2.4s ease-in-out infinite;pointer-events:none;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+@keyframes pgBan{50%{transform:translateX(-50%) scale(1.03)}}
+.playground{height:clamp(260px,38vh,420px)}
