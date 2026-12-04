@@ -6,11 +6,17 @@
 <title>Join a quiz · Coach AY</title>
 <meta name="description" content="Join a Coach AY live quiz, homework or exam with your game code.">
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <meta property="og:title" content="Coach AY Quiz">
 <meta property="og:description" content="Enter your code and play.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#06130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AY Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="qz.css">
 <style>
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -164,7 +170,8 @@ function renderRace(){
   }
   if(R.status === "play"){
     const q = R.q;
-    app.innerHTML = raceHud() + (R.total_min ? "" : `<div class="timer" id="tm"><i></i></div>`) + `<div class="panel" style="margin-top:12px" id="qp">${qBody(q)}</div>`;
+    const ord = R.shuffle_opts && q.type!=="poll" ? shuffle(q.options.map((_,i)=>i), ME.player+q.id) : null;
+    app.innerHTML = raceHud() + (R.total_min ? "" : `<div class="timer" id="tm"><i></i></div>`) + `<div class="panel" style="margin-top:12px" id="qp">${qBody(q, ord)}</div>`;
     bindAnswer(q, async resp => {
       app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = true);
       let r;

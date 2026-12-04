@@ -8,6 +8,13 @@
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#06130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AY Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="qz.css">
 <style>
 .tabsx{display:flex;gap:4px}
@@ -323,9 +330,9 @@ function startDialog(quizId, mode, title){
     $("ms").innerHTML = mode==="race" ? `<label>Timing</label>
         <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="tm" value="q" checked style="width:20px;height:20px;margin-top:2px">A timer on each question. When it runs out the student moves on, with no points and no going back.</label>
         <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="tm" value="t" style="width:20px;height:20px;margin-top:2px">One overall time limit (no timer per question). Finish all the questions within <input type="number" id="tt" value="90" min="1" style="width:80px;padding:4px 8px;display:inline-block"> minutes.</label>
-        ${chk("lb","Show the leaderboard to students",true)}${chk("sq","Shuffle question order for each student",false)}`
+        ${chk("lb","Show the leaderboard to students",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}`
       : mode==="live" ? chk("lb","Show the leaderboard",true)
-      : mode==="homework" ? `<label>Deadline</label><input type="datetime-local" id="dl" value="${local}">${chk("fb","Show the correct answer after each question",true)}${chk("rv","Show the full review at the end",true)}${chk("lb","Show students their rank",true)}${chk("sq","Shuffle question order",false)}${chk("so","Shuffle answer options",false)}`
+      : mode==="homework" ? `<label>Deadline</label><input type="datetime-local" id="dl" value="${local}">${chk("fb","Show the correct answer after each question",true)}${chk("rv","Show the full review at the end",true)}${chk("lb","Show students their rank",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}`
       : `<div class="row"><div class="grow"><label>Time limit (minutes)</label><input type="number" id="du" value="60" min="1"></div><div class="grow"><label>Pass mark (%)</label><input type="number" id="pp" value="70" min="0" max="100"></div></div>
          ${chk("st","Everyone starts together when I press Start (students wait in a lobby)",true)}${chk("sq","Shuffle question order",true)}${chk("so","Shuffle answer options",true)}${chk("rv","Show answers and explanations after submitting",false)}`;
   };
@@ -335,7 +342,7 @@ function startDialog(quizId, mode, title){
     const v = id => $(id) && $(id).checked;
     const s = { notes: $("nt").value.trim() || undefined };
     if(mode==="live"){ s.leaderboard = v("lb"); }
-    if(mode==="race"){ s.leaderboard = v("lb"); s.shuffle_q = v("sq"); const tm = (document.querySelector('input[name="tm"]:checked')||{}).value; if(tm==="t") s.total_min = Number($("tt").value)||90; }
+    if(mode==="race"){ s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); const tm = (document.querySelector('input[name="tm"]:checked')||{}).value; if(tm==="t") s.total_min = Number($("tt").value)||90; }
     if(mode==="homework"){ s.deadline = $("dl").value ? new Date($("dl").value).toISOString() : undefined; s.instant_feedback = v("fb"); s.show_review = v("rv"); s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); }
     if(mode==="exam"){ s.duration_min = Number($("du").value)||null; s.pass_pct = Number($("pp").value)||null; s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); s.show_review = v("rv"); s.leaderboard = false; s.require_signin = true; s.start_together = v("st"); }
     $("go").disabled = true;
@@ -504,6 +511,7 @@ async function reports(){
 }
 
 let RPT = { timer:null, chan:null, code:null };
+const RSORT = { q:"missed", qf:"all", p:"high", pm:false };
 function stopReport(){ clearInterval(RPT.timer); RPT.timer = null; if(RPT.chan){ sb.removeChannel(RPT.chan); RPT.chan = null; } }
 async function report(sid, silent){
   if(!silent){ stopReport(); app.innerHTML = `<p class="note">Loading…</p>`; }
@@ -520,7 +528,16 @@ async function report(sid, silent){
   const by = {}; AN.forEach(a => (by[a.player_id] = by[a.player_id] || {})[a.question_id] = a);
   const pct = p => total ? Math.round(100*Number(p.marks)/total) : null;
   const avg = PL.length && total ? Math.round(PL.reduce((a,p)=>a+pct(p),0)/PL.length) : null;
-  const qstat = QS.map(q => { const a = AN.filter(x=>x.question_id===q.id); const ok = a.filter(x=>x.correct).length; return { q, n:a.length, ok, acc: a.length ? Math.round(100*ok/a.length) : null }; });
+  const nameOf = {}; PL.forEach(p => nameOf[p.id] = p.name);
+  const qstat = QS.map(q => { const a = AN.filter(x=>x.question_id===q.id); const ok = a.filter(x=>x.correct).length; const wr = a.filter(x=>x.correct===false);
+    return { q, n:a.length, ok, wrong: wr.length, missedBy: wr.map(x=>nameOf[x.player_id]).filter(Boolean), acc: a.length && (q.answer||q.type==="mcq") && q.type!=="open" && q.type!=="poll" ? Math.round(100*ok/a.length) : null }; });
+  const wrongOf = p => Object.values(by[p.id]||{}).filter(a => a.correct===false).length;
+  const QSORT = { missed:(a,b)=>b.wrong-a.wrong || (a.acc??101)-(b.acc??101), pct:(a,b)=>(a.acc??101)-(b.acc??101) || b.wrong-a.wrong, order:(a,b)=>QS.indexOf(a.q)-QS.indexOf(b.q) };
+  const PSORT = { high:(a,b)=>b.score-a.score || Number(b.marks)-Number(a.marks), low:(a,b)=>Number(a.marks)-Number(b.marks) || a.score-b.score, missed:(a,b)=>wrongOf(b)-wrongOf(a), name:(a,b)=>a.name.localeCompare(b.name) };
+  const qlim = { all:101, u50:50, u70:70 }[RSORT.qf] ?? 101;
+  const qrows = qstat.filter(x => RSORT.qf==="all" || (x.acc!=null && x.acc < qlim)).sort(QSORT[RSORT.q] || QSORT.missed);
+  const prows = PL.slice().sort(PSORT[RSORT.p] || PSORT.high);
+  const sel = (id, cur, opts) => `<select id="${id}" style="width:auto;padding:6px 10px;font-size:14px">${opts.map(([k,v])=>`<option value="${k}" ${k===cur?"selected":""}>${v}</option>`).join("")}</select>`;
   const barc = v => v==null?"":v>=70?"":v>=40?"mid":"low";
   const pass = S.settings && S.settings.pass_pct;
   const link = `https://${JOIN_URL}/?code=${S.code}`;
@@ -541,21 +558,29 @@ async function report(sid, silent){
       <div class="card"><b>${PL.filter(p=>p.finished_at || S.mode==="live").length}</b>${S.mode==="live"?"took part":"submitted"}</div>
       ${pass?`<div class="card"><b>${PL.filter(p=>pct(p)>=pass).length}</b>passed (${pass}%)</div>`:""}
       <div class="card"><b>${qstat.filter(x=>x.acc!=null&&x.acc<50).length}</b>questions under 50%</div></div>
-    <h3 style="margin:22px 0 10px">Students</h3>
-    <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table class="t"><tr><th>#</th><th>Name</th><th>Accuracy</th><th>Marks</th><th>Points</th><th>Answered</th>${S.mode!=="live"?"<th>Status</th>":""}${S.mode==="exam"&&dur?"<th>Time left</th>":""}${S.mode==="exam"?"<th>Tab switches</th>":""}</tr>
-      ${PL.map((p,i)=>{ const v = pct(p), n = Object.keys(by[p.id]||{}).length;
+    <div class="row" style="margin:22px 0 10px"><h3 class="grow">Students</h3><span class="note">Sort</span>${sel("ps", RSORT.p, [["high","Highest score first"],["low","Lowest score first"],["missed","Missed the most"],["name","Name A to Z"]])}</div>
+    <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table class="t"><tr><th>#</th><th>Name</th><th>Accuracy</th><th>Marks</th><th>Missed</th><th>Points</th><th>Answered</th>${S.mode!=="live"?"<th>Status</th>":""}${S.mode==="exam"&&dur?"<th>Time left</th>":""}${S.mode==="exam"?"<th>Tab switches</th>":""}</tr>
+      ${prows.map((p,i)=>{ const v = pct(p), n = Object.keys(by[p.id]||{}).length;
         return `<tr class="click" data-p="${p.id}"><td>${i+1}</td><td><b>${esc(p.name)}</b>${p.email?`<div class="note">${esc(p.email)}</div>`:""}</td>
-        <td><div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(v)} grow"><i style="width:${v||0}%"></i></div><span>${v==null?"–":v+"%"}</span></div></td><td>${Number(p.marks)}/${total}</td><td>${p.score}</td><td>${n}/${QS.length}</td>
+        <td><div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(v)} grow"><i style="width:${v||0}%"></i></div><span>${v==null?"–":v+"%"}</span></div></td><td>${Number(p.marks)}/${total}</td><td>${wrongOf(p)?`<span class="pill bad">${wrongOf(p)}</span>`:"0"}</td><td>${p.score}</td><td>${n}/${QS.length}</td>
         ${S.mode!=="live"?`<td>${p.finished_at?`<span class="pill">Submitted</span>`:!p.started_at?`<span class="pill grey">Waiting</span>`:`<span class="pill warn">In progress</span>`}${pass&&p.finished_at?` ${v>=pass?'<span class="pill">Pass</span>':'<span class="pill bad">Fail</span>'}`:""}</td>`:""}
         ${S.mode==="exam"&&dur?`<td>${leftOf(p)==null?"–":leftOf(p)===0?`<span class="pill bad">Time up</span>`:leftOf(p)+" min"}</td>`:""}
         ${S.mode==="exam"?`<td>${p.tab_switches?`<span class="pill ${p.tab_switches>2?"bad":"warn"}">${p.tab_switches}</span>`:"0"}</td>`:""}</tr>`; }).join("") || `<tr><td colspan="8">Nobody has joined yet.</td></tr>`}</table></div>
-    <h3 style="margin:22px 0 10px">Questions <span class="note" style="font-weight:500">(hardest first)</span></h3>
-    <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>#</th><th>Question</th><th>Correct</th><th>Answered</th></tr>
-      ${qstat.slice().sort((a,b)=>(a.acc??101)-(b.acc??101)).map(x=>`<tr class="click" data-q="${x.q.id}"><td>${QS.indexOf(x.q)+1}</td><td>${esc(x.q.text.slice(0,160))}</td><td style="min-width:140px">${x.acc==null?`<span class="note">${x.n===0?(S.mode==="live"?"Not played":"No answers yet"):TYPE_LABEL[x.q.type]}</span>`:`<div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(x.acc)} grow"><i style="width:${x.acc}%"></i></div><span>${x.acc}%</span></div>`}</td><td>${x.n}</td></tr>`).join("")}</table></div>`;
+    <div class="row" style="margin:22px 0 10px"><h3 class="grow">Questions</h3><span class="note">Sort</span>${sel("qs2", RSORT.q, [["missed","Most students missed"],["pct","Lowest % correct"],["order","Question order"]])}
+      <span class="note">Show</span>${sel("qf", RSORT.qf, [["all","All questions"],["u50","Under 50% correct"],["u70","Under 70% correct"]])}</div>
+    <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>#</th><th>Question</th><th>Correct</th><th>Missed by</th><th>Answered</th></tr>
+      ${qrows.length ? "" : `<tr><td colspan="5" class="note">No questions match this filter.</td></tr>`}
+      ${qrows.map(x=>`<tr class="click" data-q="${x.q.id}"><td>${QS.indexOf(x.q)+1}</td><td>${esc(x.q.text.slice(0,160))}</td><td style="min-width:140px">${x.acc==null?`<span class="note">${x.n===0?(S.mode==="live"?"Not played":"No answers yet"):TYPE_LABEL[x.q.type]}</span>`:`<div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(x.acc)} grow"><i style="width:${x.acc}%"></i></div><span>${x.acc}%</span></div>`}</td><td>${x.wrong?`<b style="color:var(--bad)">${x.wrong}</b> <span class="note">${esc(x.missedBy.slice(0,3).join(", "))}${x.missedBy.length>3?` +${x.missedBy.length-3}`:""}</span>`:"0"}</td><td>${x.n}</td></tr>`).join("")}</table></div>`;
+  ["ps","qs2","qf"].forEach(id => $(id).onchange = e => { RSORT[{ps:"p",qs2:"q",qf:"qf"}[id]] = e.target.value; report(sid, true); });
   app.querySelectorAll("tr[data-p]").forEach(r => r.onclick = () => { const p = PL.find(x=>x.id===r.dataset.p);
-    modal(`<h3>${esc(p.name)}</h3><p class="note">${Number(p.marks)}/${total} marks · ${pct(p)??"–"}%${p.tab_switches?` · left the page ${p.tab_switches} time(s)`:""}</p>${QS.map((q,i)=>{ const a = (by[p.id]||{})[q.id];
+    const onlyMissed = RSORT.pm;
+    modal(`<h3>${esc(p.name)}</h3><p class="note">${Number(p.marks)}/${total} marks · ${pct(p)??"–"}% · missed ${wrongOf(p)}${p.tab_switches?` · left the page ${p.tab_switches} time(s)`:""}</p>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="pm" ${onlyMissed?"checked":""} style="width:18px;height:18px">Show only the questions they missed</label>
+      ${QS.map((q,i)=>{ const a = (by[p.id]||{})[q.id]; if(onlyMissed && !(a && a.correct===false)) return "";
       const show = !a ? `<span class="note">No answer</span>` : Array.isArray(a.response) && q.type!=="blank" ? a.response.map(k=>esc(q.options[k])).join("; ") : esc(Array.isArray(a.response)?a.response[0]:a.response);
-      return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${i+1}. ${a?(a.correct===true?"✅":a.correct===false?"❌":"•"):"–"}</b> ${esc(q.text.slice(0,200))}<div class="note" style="margin-top:3px">Answer given: ${show}</div></div>`; }).join("")}`);
+      const right = q.type==="blank" ? (q.answer||[]).join(" / ") : (q.answer||[]).map(k=>q.options[k]).join("; ");
+      return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${i+1}. ${a?(a.correct===true?"✅":a.correct===false?"❌":"•"):"–"}</b> ${esc(q.text.slice(0,200))}<div class="note" style="margin-top:3px">Answer given: ${show}${a&&a.correct===false&&right?`<br>Correct answer: ${esc(right)}`:""}</div></div>`; }).join("")}`);
+    $("pm").onchange = e => { RSORT.pm = e.target.checked; r.click(); };
     if(S.mode !== "live" && S.mode !== "race" && S.status !== "ended"){
       $("qzModal").querySelector("h3").insertAdjacentHTML("afterend", `<div class="row" style="margin:10px 0">
         ${S.mode==="exam"&&dur?`<button class="btn sm line" data-x="extend">+10 minutes</button>`:""}
@@ -572,7 +597,8 @@ async function report(sid, silent){
     modal(`<h3 style="white-space:pre-wrap;font-size:18px">${esc(q.text)}</h3>${q.options.map((o,k)=>{ const n = a.filter(x=>Array.isArray(x.response)&&x.response.includes(k)).length;
       return `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><span style="width:20px">${(q.answer||[]).includes(k)?"✅":""}</span><span class="grow">${esc(o)}</span><b>${n}</b></div>`; }).join("")}
       ${q.type==="blank"||q.type==="open"?a.map(x=>`<div style="border-top:1px solid var(--line);padding:6px 0">${x.correct===true?"✅":x.correct===false?"❌":"•"} ${esc(Array.isArray(x.response)?x.response[0]:x.response)}</div>`).join(""):""}
-      ${q.explain?`<div class="explain">${esc(q.explain)}</div>`:""}`); });
+      ${q.explain?`<div class="explain">${esc(q.explain)}</div>`:""}
+      ${a.some(x=>x.correct===false)?`<p style="margin-top:12px"><b>Missed by:</b> ${esc(a.filter(x=>x.correct===false).map(x=>nameOf[x.player_id]).filter(Boolean).join(", "))}</p>`:""}`); });
   const setStatus = async a => { try{ await rpc("qz_host", { p_session: sid, p_action: a }); report(sid, true); }catch(e){ toast(e.message); } };
   if(liveNow && !RPT.chan){ RPT.chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }); RPT.chan.subscribe(); }
   const ping = () => { if(RPT.chan) RPT.chan.send({ type:"broadcast", event:"sync", payload:{} }); };
@@ -588,7 +614,7 @@ async function report(sid, silent){
     const s1 = PL.map((p,i) => ({ Rank:i+1, Name:p.name, Email:p.email||"", "Accuracy %":pct(p), Marks:Number(p.marks), "Out of":total, Points:p.score,
       Answered:Object.keys(by[p.id]||{}).length, ...(S.mode!=="live"?{ Submitted: p.finished_at?new Date(p.finished_at).toLocaleString():"No" }:{}), ...(pass?{ Result: pct(p)>=pass?"Pass":"Fail" }:{}), ...(S.mode==="exam"?{ "Tab switches":p.tab_switches }:{}) }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s1), "Students");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(qstat.map(x => ({ "#":QS.indexOf(x.q)+1, Question:x.q.text, Type:TYPE_LABEL[x.q.type], "Correct %":x.acc, Answered:x.n }))), "Questions");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(qstat.slice().sort(QSORT.missed).map(x => ({ "#":QS.indexOf(x.q)+1, Question:x.q.text, Type:TYPE_LABEL[x.q.type], "Correct %":x.acc, Missed:x.wrong, "Missed by":x.missedBy.join(", "), Answered:x.n }))), "Questions (most missed)");
     const grid = PL.map(p => { const r = { Name:p.name }; QS.forEach((q,i) => { const a = (by[p.id]||{})[q.id]; r["Q"+(i+1)] = !a ? "" : Array.isArray(a.response)&&q.type!=="blank" ? a.response.map(k=>KEYS[k]).join(",")+(a.correct===true?" ✓":a.correct===false?" ✗":"") : String(Array.isArray(a.response)?a.response[0]:a.response)+(a.correct===true?" ✓":a.correct===false?" ✗":""); }); return r; });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grid), "Answers");
     XLSX.writeFile(wb, `${S.title.replace(/[^\w\- ]+/g,"").slice(0,60)} - ${new Date(S.created_at).toISOString().slice(0,10)}.xlsx`);

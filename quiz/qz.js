@@ -43,3 +43,25 @@ const TYPE_LABEL = { mcq:"Multiple choice", msq:"Checkbox (more than one)", blan
 
 window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL };
 })();
+
+/* Install as an app (phones and computers) */
+(function(){
+  if("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/quiz/sw.js", { scope:"/quiz/" }).catch(()=>{}));
+  let deferred = null;
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; show(); });
+  function show(){
+    if(standalone() || document.getElementById("qzInstall")) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    if(!deferred && !ios) return;
+    try{ if(localStorage.getItem("qz_noinstall") === "1") return; }catch(e){}
+    const b = document.createElement("div"); b.id = "qzInstall";
+    b.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:70;background:#fff;color:#10201a;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 36px rgba(0,0,0,.35);max-width:520px;margin:0 auto;font-size:15px";
+    b.innerHTML = `<img src="/quiz/icons/icon-192.png" width="40" height="40" style="border-radius:10px" alt=""><div style="flex:1"><b>Get the AY Quiz app</b><br><span style="color:#5a6b63;font-size:13px">${ios ? 'Tap Share, then "Add to Home Screen".' : "Install it on your phone. Free, no store needed."}</span></div>
+      ${ios ? "" : '<button class="btn sm" id="qzInst">Install</button>'}<button aria-label="Close" id="qzNo" style="border:0;background:none;font-size:22px;color:#5a6b63;cursor:pointer">×</button>`;
+    document.body.appendChild(b);
+    const i = document.getElementById("qzInst"); if(i) i.onclick = async () => { b.remove(); deferred.prompt(); deferred = null; };
+    document.getElementById("qzNo").onclick = () => { b.remove(); try{ localStorage.setItem("qz_noinstall","1"); }catch(e){} };
+  }
+  window.addEventListener("load", () => setTimeout(show, 2500));
+})();

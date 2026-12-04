@@ -426,7 +426,8 @@ begin
   select count(*)+1 into rk from public.qz_players where session_id = s.id and score > p.score;
   return jsonb_build_object('status','play','title',s.title,'index',p.cur_index,'total',n,'q',public.qz_public_q(q),
     'started',p.cur_started,'now',now(),'game_started',s.question_started_at,'total_min',tot,'me',jsonb_build_object('name',p.name,'score',p.score,'rank',rk),
-    'players',(select count(*) from public.qz_players where session_id=s.id), 'show_lb', coalesce((s.settings->>'leaderboard')::boolean, true));
+    'players',(select count(*) from public.qz_players where session_id=s.id), 'show_lb', coalesce((s.settings->>'leaderboard')::boolean, true),
+    'shuffle_opts', coalesce((s.settings->>'shuffle_opts')::boolean, false));
 end $$;
 
 create or replace function public.qz_race_answer(p_player uuid, p_token uuid, p_question uuid, p_response jsonb)
