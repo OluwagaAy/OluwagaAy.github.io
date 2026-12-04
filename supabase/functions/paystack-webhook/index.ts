@@ -1,7 +1,9 @@
-// Paystack webhook for CV Tailor.
+// Paystack webhook for CV Tailor (and router for QuizPadi trainer payments).
 // Paystack calls this URL after every payment. When the payment is for CV Tailor Pro,
 // the person's CV Tailor email gets Pro for another 31 days (renewals stack on top).
-// Every event is logged in public.payments; a payment reference is only ever counted once.
+// QuizPadi payments (metadata.purpose = "coachay_quiz_trainer" or "quizpadi_pack") are passed on,
+// unchanged and still signed, to the `paystack` function, because Paystack allows only one webhook URL.
+// Every CV Tailor event is logged in public.payments; a payment reference is only ever counted once.
 //
 // Needs one secret, set in Supabase > Edge Functions > Secrets:
 //   PAYSTACK_SECRET_KEY = your Paystack LIVE secret key (sk_live_...)
@@ -13,6 +15,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const PRO_DAYS = 31;
 const PRO_PAGE_SLUG = "coachay-cv-pro";
 const PRO_PLAN_NAME = "cv tailor pro";
+const QUIZ_PURPOSES = ["coachay_quiz_trainer", "quizpadi_pack"];   // QuizPadi plans and practice packs
 
 const enc = new TextEncoder();
 const isEmail = (s: unknown): s is string =>
@@ -54,6 +57,13 @@ function isProPayment(data: any): boolean {
   return referrer.includes(PRO_PAGE_SLUG);
 }
 
+// deno-lint-ignore no-explicit-any
+function quizPurpose(data: any): boolean {
+  let m = data?.metadata;
+  if (typeof m === "string") { try { m = JSON.parse(m); } catch { m = null; } }
+  return QUIZ_PURPOSES.includes(m?.purpose);
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("ok", { status: 200 });
 
@@ -69,11 +79,22 @@ Deno.serve(async (req) => {
   let evt: any;
   try { evt = JSON.parse(raw); } catch { return new Response("bad json", { status: 400 }); }
 
+  const data = evt?.data ?? {};
+
+  // QuizPadi payment (plan or practice pack): hand the original signed body to the quiz's own function.
+  if (quizPurpose(data)) {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/paystack?action=webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paystack-signature": req.headers.get("x-paystack-signature") ?? "" },
+      body: raw,
+    });
+    return new Response(await r.text(), { status: r.status });
+  }
+
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
 
-  const data = evt?.data ?? {};
   const reference = String(data?.reference ?? data?.subscription_code ?? data?.id ?? crypto.randomUUID());
   const email = cvTailorEmail(data);
   const pro = evt?.event === "charge.success" && data?.status === "success" && isProPayment(data);
