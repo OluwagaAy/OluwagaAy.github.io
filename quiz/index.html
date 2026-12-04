@@ -76,7 +76,7 @@ function showJoin(err){
     <h1>Join the quiz</h1><p style="color:#a9c2b7;margin-top:8px">Type the code your teacher shows you.</p>
     <form class="card" id="jf" autocomplete="off">
       <label for="jc">Game code</label><input id="jc" class="code" inputmode="numeric" maxlength="6" placeholder="000000" value="${esc(code)}" required>
-      <label for="jn">Your name</label><input id="jn" maxlength="40" placeholder="First name and surname" value="${esc(lastName())}">
+      <label for="jn">Your name or nickname</label><input id="jn" maxlength="24" placeholder="This shows on the leaderboard" value="${esc(lastName())}">
       <button class="btn big" style="width:100%;margin-top:16px" id="jb">Join</button>
       <div class="err" id="je">${esc(err||"")}</div>
     </form>
@@ -121,6 +121,7 @@ async function showSignin(code, info){
       <p class="note" style="margin-top:12px">Same account as CV Tailor works here.</p>
     </div></div>`;
   const back = location.origin + location.pathname + "?code=" + code;
+  try{ sessionStorage.setItem("qz_signin", code); }catch(e){}
   $("gIn").onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: back } }); if(error) toast(error.message); };
   $("mf").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.signInWithOtp({ email: $("me").value.trim(), options:{ emailRedirectTo: back } });
     $("mm").className = error ? "err" : "ok"; $("mm").textContent = error ? QZ.friendly(error) : "Check your inbox (and spam) for the sign-in link, then open it on this device."; };
@@ -129,7 +130,83 @@ async function showSignin(code, info){
 /* ---------------- router ---------------- */
 function start(){
   $("who").textContent = ME.name ? ME.name : "";
-  if(ME.mode === "live") startLive(); else startPaper();
+  if(ME.mode === "live") startLive(); else if(ME.mode === "race") startRace(); else startPaper();
+}
+
+/* ================= SELF-PACED LIVE GAME ================= */
+let R = null, rBusy = false, rTimer = null, rClock = null;
+function startRace(){
+  stopLive();
+  chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"sync" }, () => { if(!R || R.status !== "play") raceNext(); }).subscribe();
+  poll = setInterval(() => { if(!R || R.status !== "play") raceNext(); }, 3500);
+  tick = setInterval(raceTimer, 200);
+  raceNext();
+}
+async function raceNext(){
+  if(rBusy) return; rBusy = true;
+  try{ R = await rpc("qz_race_next", { p_player: ME.player, p_token: ME.token }); offset = Date.parse(R.now || new Date().toISOString()) - Date.now(); }
+  catch(e){ rBusy = false;
+    if(/Network/.test(e.message)) return offlineScreen(raceNext);
+    if(/not in this quiz/i.test(e.message)){ store.del(ME.code); stopLive(); return showJoin("You were removed from the game. Join again with the code."); }
+    return toast(e.message); }
+  rBusy = false; renderRace();
+}
+function raceHud(){ return `<div class="hud"><span>${esc(R.title)}</span>${R.status==="play"?`<span>· ${R.index+1}/${R.total}</span>`:""}
+  ${R.total_min&&R.status==="play"?`<span class="clock" id="rcl"></span>`:""}<span class="sc">${esc(R.me.name)} · ${R.me.score||0} pts${R.show_lb&&R.me.rank?` · #${R.me.rank}`:""}</span></div>`; }
+let rKey = "";
+function renderRace(){
+  const k = R.status + "|" + (R.index ?? "") + "|" + (R.status!=="play" ? (R.players+"|"+(R.finished||"")+"|"+R.me.rank) : "");
+  if(k === rKey) return; rKey = k;
+  if(R.status === "lobby"){
+    app.innerHTML = raceHud() + `<div class="centre"><div class="big pop">You're in, ${esc(R.me.name)}!</div>
+      <p style="color:#a9c2b7;margin-top:10px">Look for your name on the screen. The game starts when Coach AY presses Start.</p><div class="wait"></div>
+      <p class="note" style="color:#7f978d">${R.players} player(s) in · ${R.total} questions</p></div>`; return;
+  }
+  if(R.status === "play"){
+    const q = R.q;
+    app.innerHTML = raceHud() + (R.total_min ? "" : `<div class="timer" id="tm"><i></i></div>`) + `<div class="panel" style="margin-top:12px" id="qp">${qBody(q)}</div>`;
+    bindAnswer(q, async resp => {
+      app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = true);
+      let r;
+      try{ r = await rpc("qz_race_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); }
+      catch(e){ if(/Network/.test(e.message)){ toast("No network. Try that answer again."); app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = false); return; }
+        toast(e.message); rKey = ""; return raceNext(); }
+      R.me.score = r.total_score; R.me.rank = r.rank;
+      if(r.answer && Array.isArray(r.answer) && q.type!=="blank") $("qp").querySelectorAll(".opt").forEach(b => { const i=+b.dataset.i; b.classList.remove("dim"); b.classList.add(r.answer.includes(i)?"right":"wrong"); });
+      $("qp").insertAdjacentHTML("beforeend", `<div class="res ${r.correct===true?"good":r.correct===false?"badr":"neutral"} pop" style="margin-top:14px;padding:14px">
+        <b style="font:800 22px Sora">${r.correct===true?"Correct! +"+r.score:r.correct===false?"Not quite":"Answer saved"}</b>${R.show_lb?`<div>You're #${r.rank} of ${r.players}</div>`:""}</div>
+        ${r.explain && r.correct===false?`<div class="explain">${esc(r.explain)}</div>`:""}`);
+      setTimeout(() => { rKey = ""; raceNext(); }, r.correct===false && r.explain ? 3200 : 1400);
+    });
+    raceTimer(); return;
+  }
+  // done / ended
+  const ended = R.status === "ended";
+  app.innerHTML = raceHud() + `<div class="centre" style="margin-top:5vh"><div class="big pop">${R.timeup?"Time's up!":ended?"That's a wrap!":"You finished!"}</div>
+    ${R.show_lb?`<p style="font:800 22px Sora;margin-top:12px">You're #${R.me.rank} of ${R.players}</p>`:""}
+    <p style="color:#a9c2b7">${R.me.score} points · ${R.me.correct} of ${R.total} correct</p>
+    ${!ended?`<p class="note" style="color:#7f978d;margin-top:6px">${R.finished} of ${R.players} finished. Your rank updates as others finish.</p>`:""}
+    ${R.show_lb && R.leaders ? `<div class="panel" style="text-align:left;max-width:420px;margin:18px auto 0"><ol class="lb">${R.leaders.map((l,i)=>`<li class="${l.name===R.me.name?"me":""}"><b>${i+1}</b><span>${esc(l.name)}</span><em>${l.score}</em></li>`).join("")}</ol></div>`:""}
+    <p class="foot">Want more practice? <a href="/cv/">Tailor your CV for tech jobs</a> · <a href="/">coachay.ng</a></p></div>`;
+  if(ended){ store.del(ME.code); stopLive(); }
+}
+function raceTimer(){
+  if(!R || R.status !== "play") return;
+  const now = Date.now() + offset;
+  if(R.total_min){
+    const left = Math.max(0, Math.round((Date.parse(R.game_started) + R.total_min*60000 - now)/1000)), c = $("rcl");
+    if(c){ c.textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); c.classList.toggle("low", left < 120); }
+    if(left <= 0){ R.status = "wait"; rKey = ""; raceNext(); }
+    return;
+  }
+  const t = $("tm"); if(!t) return;
+  const left = Math.max(0, R.q.time - (now - Date.parse(R.started))/1000);
+  t.firstElementChild.style.width = (100*left/R.q.time) + "%"; t.classList.toggle("low", left < 5);
+  if(left <= 0 && !app.querySelector(".res")){
+    app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = true);
+    $("qp").insertAdjacentHTML("beforeend", `<div class="res neutral pop" style="margin-top:14px;padding:14px"><b style="font:800 22px Sora">Time's up</b></div>`);
+    R.status = "wait"; setTimeout(() => { rKey = ""; raceNext(); }, 3500);
+  }
 }
 
 /* ================= LIVE GAME ================= */
@@ -429,7 +506,8 @@ function review(q, i){
     const saved = store.get(code);
     if(saved){ try{ await resume(saved); return; }catch(e){ store.del(code); } }
     const { data:{ session } } = await sb.auth.getSession();
-    if(session){ // back from exam sign-in
+    let flag = null; try{ flag = sessionStorage.getItem("qz_signin"); }catch(e){}
+    if(session && flag === code){ // back from exam sign-in
       const u = session.user, nm = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || "";
       try{ const r = await rpc("qz_join", { p_code: code, p_name: nm });
         if(!r.need_signin){ ME = { ...r }; store.set(code, ME); return start(); } }catch(e){ return showJoin(e.message); }

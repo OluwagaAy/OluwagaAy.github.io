@@ -373,3 +373,111 @@ grant execute on function public.qz_create_session(uuid,text,jsonb), public.qz_h
 revoke all on function public.qz_player(uuid,uuid), public.qz_leaders(uuid,int) from public, anon, authenticated;
 grant execute on function public.qz_join(text,text), public.qz_state(uuid,uuid), public.qz_paper(uuid,uuid),
   public.qz_answer(uuid,uuid,uuid,jsonb), public.qz_finish(uuid,uuid), public.qz_flag(uuid,uuid), public.qz_is_teacher() to anon, authenticated;
+
+-- =====================================================================
+-- Self-paced live game ("race"): everyone starts together, then each
+-- student moves at their own speed. Per-question timer, speed + accuracy
+-- points, live leaderboard on the host screen.
+-- =====================================================================
+alter table public.qz_sessions drop constraint if exists qz_sessions_mode_check;
+alter table public.qz_sessions add constraint qz_sessions_mode_check check (mode in ('live','race','homework','exam'));
+alter table public.qz_players add column if not exists cur_index int not null default 0;
+alter table public.qz_players add column if not exists cur_started timestamptz;
+alter table public.qz_players add column if not exists correct_count int not null default 0;
+
+-- the player's question list (shuffled per player if the teacher chose that)
+create or replace function public.qz_race_qs(p public.qz_players, s public.qz_sessions)
+returns setof public.qz_questions language sql stable security definer set search_path=public as $$
+  select q.* from public.qz_questions q where q.quiz_id = s.quiz_id
+  order by case when coalesce((s.settings->>'shuffle_q')::boolean,false) then md5(p.id::text || q.id::text) else lpad(q.position::text,6,'0') end, q.id $$;
+
+create or replace function public.qz_race_next(p_player uuid, p_token uuid)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare p public.qz_players; s public.qz_sessions; q public.qz_questions; n int; rk int; tot numeric; over boolean := false;
+begin
+  p := public.qz_player(p_player, p_token);
+  select * into s from public.qz_sessions where id = p.session_id;
+  if s.mode <> 'race' then raise exception 'Not a self-paced game.'; end if;
+  tot := nullif(s.settings->>'total_min','')::numeric;   -- set = one overall time limit, no per-question timer
+  over := tot is not null and s.question_started_at is not null and now() > s.question_started_at + make_interval(secs => tot*60 + 5);
+  select count(*) into n from public.qz_questions where quiz_id = s.quiz_id;
+  if s.status = 'lobby' then
+    return jsonb_build_object('status','lobby','title',s.title,'total',n,'players',(select count(*) from public.qz_players where session_id=s.id),'me',jsonb_build_object('name',p.name));
+  end if;
+  -- skip questions whose time ran out (e.g. the phone lost network)
+  loop
+    exit when p.cur_index >= n or s.status = 'ended' or over;
+    select * into q from public.qz_race_qs(p, s) offset p.cur_index limit 1;
+    exit when tot is not null or p.cur_started is null or now() <= p.cur_started + make_interval(secs => q.time_sec + 3);
+    update public.qz_players set cur_index = cur_index + 1, cur_started = null where id = p.id returning * into p;
+  end loop;
+  if p.cur_index >= n or s.status = 'ended' or over then
+    if p.finished_at is null then update public.qz_players set finished_at = now() where id = p.id returning * into p; end if;
+    select count(*)+1 into rk from public.qz_players where session_id = s.id and score > p.score;
+    return jsonb_build_object('status', case when s.status='ended' then 'ended' else 'done' end, 'timeup', over, 'title', s.title, 'total', n,
+      'me', jsonb_build_object('name',p.name,'score',p.score,'rank',rk,'correct',p.correct_count),
+      'players', (select count(*) from public.qz_players where session_id = s.id),
+      'finished', (select count(*) from public.qz_players where session_id = s.id and finished_at is not null),
+      'show_lb', coalesce((s.settings->>'leaderboard')::boolean, true), 'leaders', public.qz_leaders(s.id, 10));
+  end if;
+  if p.cur_started is null then
+    update public.qz_players set cur_started = now(), started_at = coalesce(started_at, now()) where id = p.id returning * into p;
+  end if;
+  select count(*)+1 into rk from public.qz_players where session_id = s.id and score > p.score;
+  return jsonb_build_object('status','play','title',s.title,'index',p.cur_index,'total',n,'q',public.qz_public_q(q),
+    'started',p.cur_started,'now',now(),'game_started',s.question_started_at,'total_min',tot,'me',jsonb_build_object('name',p.name,'score',p.score,'rank',rk),
+    'players',(select count(*) from public.qz_players where session_id=s.id), 'show_lb', coalesce((s.settings->>'leaderboard')::boolean, true));
+end $$;
+
+create or replace function public.qz_race_answer(p_player uuid, p_token uuid, p_question uuid, p_response jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare p public.qz_players; s public.qz_sessions; q public.qz_questions; el numeric; ok boolean; mk numeric := 0; sc int := 0; rk int; tot numeric;
+begin
+  p := public.qz_player(p_player, p_token);
+  select * into s from public.qz_sessions where id = p.session_id;
+  if s.mode <> 'race' or s.status <> 'open' then raise exception 'The game is not running.'; end if;
+  tot := nullif(s.settings->>'total_min','')::numeric;
+  if tot is not null and now() > s.question_started_at + make_interval(secs => tot*60 + 60) then raise exception 'Time is up for this quiz.'; end if;
+  select * into q from public.qz_race_qs(p, s) offset p.cur_index limit 1;
+  if q.id is null or q.id <> p_question or p.cur_started is null then raise exception 'That question has moved on.'; end if;
+  el := extract(epoch from (now() - p.cur_started));
+  if tot is null and el > q.time_sec + 3 then
+    update public.qz_players set cur_index = cur_index + 1, cur_started = null where id = p.id;
+    raise exception 'Time ran out for that question.';
+  end if;
+  ok := public.qz_grade(q, p_response);
+  if ok then mk := q.points; sc := round(q.points * 1000 * (1 - 0.5 * least(greatest(el,0) / greatest(q.time_sec,1), 1)))::int; end if;
+  insert into public.qz_answers(session_id, player_id, question_id, response, correct, marks, score, time_ms)
+  values (s.id, p.id, q.id, p_response, ok, mk, sc, (el*1000)::int) on conflict (player_id, question_id) do nothing;
+  update public.qz_players set cur_index = cur_index + 1, cur_started = null,
+    score = (select coalesce(sum(score),0) from public.qz_answers where player_id = p.id),
+    marks = (select coalesce(sum(marks),0) from public.qz_answers where player_id = p.id),
+    correct_count = (select count(*) from public.qz_answers where player_id = p.id and correct)
+  where id = p.id returning * into p;
+  select count(*)+1 into rk from public.qz_players where session_id = s.id and score > p.score;
+  return jsonb_build_object('correct', ok, 'score', sc, 'answer', q.answer, 'explain', q.explain, 'total_score', p.score, 'rank', rk,
+    'players', (select count(*) from public.qz_players where session_id = s.id));
+end $$;
+
+-- create_session: race games start in the lobby too; host 'start_exam' also starts a race
+create or replace function public.qz_create_session(p_quiz uuid, p_mode text, p_settings jsonb)
+returns public.qz_sessions language plpgsql security definer set search_path=public as $$
+declare z public.qz_quizzes; s public.qz_sessions; c text; tries int := 0;
+begin
+  select * into z from public.qz_quizzes where id = p_quiz and owner_email = public.qz_me();
+  if z.id is null then raise exception 'Quiz not found'; end if;
+  loop
+    c := lpad((floor(random()*900000)+100000)::int::text, 6, '0');
+    exit when not exists(select 1 from public.qz_sessions where code = c and status <> 'ended');
+    tries := tries + 1; if tries > 50 then raise exception 'Could not make a code'; end if;
+  end loop;
+  insert into public.qz_sessions(quiz_id, owner_email, code, title, mode, status, settings)
+  values (z.id, z.owner_email, c, z.title, p_mode,
+    case when p_mode in ('live','race') or (p_mode='exam' and coalesce((p_settings->>'start_together')::boolean,false)) then 'lobby' else 'open' end,
+    coalesce(p_settings,'{}'::jsonb))
+  returning * into s;
+  return s;
+end $$;
+
+revoke all on function public.qz_race_qs(public.qz_players, public.qz_sessions) from public, anon, authenticated;
+grant execute on function public.qz_race_next(uuid,uuid), public.qz_race_answer(uuid,uuid,uuid,jsonb) to anon, authenticated;
