@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Join a quiz · Coach AY</title>
+<meta name="description" content="Join a Coach AY live quiz, homework or exam with your game code.">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta property="og:title" content="Coach AY Quiz">
+<meta property="og:description" content="Enter your code and play.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="qz.css">
+<style>
+body{background:var(--ink);color:#fff;min-height:100vh}
+.stage{max-width:880px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.join{max-width:420px;margin:7vh auto 0;text-align:center}
+.join h1{font-size:clamp(30px,6vw,44px)}
+.join .card{color:var(--txt);margin-top:22px;text-align:left}
+.join input.code{font:800 30px Sora;text-align:center;letter-spacing:.25em}
+.panel{background:#fff;color:var(--txt);border-radius:18px;padding:18px}
+.hud{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:600;color:#cfe3da;font-size:14px;flex-wrap:wrap}
+.hud .sc{margin-left:auto;background:#ffffff14;border-radius:99px;padding:4px 12px;color:#fff}
+.big{font:800 clamp(26px,5vw,40px)/1.15 Sora;text-align:center}
+.centre{text-align:center;margin-top:10vh}
+.wait{display:inline-block;width:46px;height:46px;border-radius:50%;border:5px solid #ffffff22;border-top-color:var(--em);animation:spin 1s linear infinite;margin:18px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.res{border-radius:18px;padding:26px 18px;text-align:center;margin-top:6vh}
+.res.good{background:var(--em);color:var(--ink)}.res.badr{background:var(--bad)}.res.neutral{background:var(--ink3)}
+.res .pts{font:800 40px Sora}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.nav button{width:38px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.nav button.done{background:var(--em-l);border-color:var(--em)}
+.nav button.cur{outline:3px solid var(--ink)}
+.clock{font:800 20px Sora;font-variant-numeric:tabular-nums;background:#ffffff14;border-radius:10px;padding:4px 12px}
+.clock.low{background:var(--bad)}
+.rev{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.rev .o{padding:6px 10px;border-radius:8px;margin-top:5px;background:#f5f8f6;font-size:15px}
+.rev .o.c{background:var(--em-l);font-weight:600}.rev .o.x{background:#fde8e9}
+.foot{text-align:center;color:#7f978d;font-size:13px;margin-top:30px}
+.foot a{color:#9fd8bd}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:22px 0}
+.podium div{background:#ffffff12;border-radius:12px 12px 0 0;width:min(30%,170px);text-align:center;padding:10px 6px;font-weight:700}
+.podium div b{display:block;font:800 26px Sora;color:var(--em)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="/" aria-label="Coach AY home"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz</small></a><span id="who" class="note" style="color:#9fb8ad"></span></div></header>
+<main class="stage" id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="qz.js"></script>
+<script>
+(function(){
+"use strict";
+const { sb, $, esc, KEYS, rpc, toast, shuffle, LOGO, modal, closeModal } = QZ;
+$("logo").outerHTML = LOGO;
+const app = $("app");
+const params = new URLSearchParams(location.search);
+let ME = null;              // {player, token, name, session, mode, title, code}
+let chan = null, poll = null, tick = null, offset = 0, last = "", ST = null, picked = [];
+
+const store = {
+  get(code){ try{ return JSON.parse(localStorage.getItem("qz_"+code)||"null"); }catch(e){ return null; } },
+  set(code,v){ try{ localStorage.setItem("qz_"+code, JSON.stringify(v)); }catch(e){} },
+  del(code){ try{ localStorage.removeItem("qz_"+code); }catch(e){} }
+};
+const lastName = () => { try{ return localStorage.getItem("qz_name")||""; }catch(e){ return ""; } };
+
+/* ---------------- join ---------------- */
+function showJoin(err){
+  stopLive();
+  const code = (params.get("code")||"").replace(/\D/g,"").slice(0,6);
+  app.innerHTML = `<div class="join">
+    <h1>Join the quiz</h1><p style="color:#a9c2b7;margin-top:8px">Type the code your teacher shows you.</p>
+    <form class="card" id="jf" autocomplete="off">
+      <label for="jc">Game code</label><input id="jc" class="code" inputmode="numeric" maxlength="6" placeholder="000000" value="${esc(code)}" required>
+      <label for="jn">Your name</label><input id="jn" maxlength="40" placeholder="First name and surname" value="${esc(lastName())}">
+      <button class="btn big" style="width:100%;margin-top:16px" id="jb">Join</button>
+      <div class="err" id="je">${esc(err||"")}</div>
+    </form>
+    <p class="foot">No account needed. <a href="host.html">Teacher? Host a quiz</a></p></div>`;
+  $(code ? "jn" : "jc").focus();
+  $("jf").onsubmit = async e => { e.preventDefault(); await join($("jc").value.replace(/\D/g,""), $("jn").value.trim()); };
+}
+
+async function join(code, name){
+  const b = $("jb"); if(b){ b.disabled = true; b.textContent = "Joining…"; }
+  try{
+    if(code.length !== 6) throw new Error("The code has 6 digits.");
+    const saved = store.get(code);
+    if(saved){ try{ await resume(saved); return; }catch(e){ store.del(code); } }
+    try{ localStorage.setItem("qz_name", name); }catch(e){}
+    const r = await rpc("qz_join", { p_code: code, p_name: name });
+    if(r.need_signin) return showSignin(code, r);
+    ME = { ...r }; store.set(code, ME);
+    history.replaceState(null, "", "?code="+code);
+    start();
+  }catch(e){ showJoin(e.message); }
+}
+
+async function resume(saved){
+  ME = saved;
+  if(ME.mode === "live"){ await rpc("qz_state", { p_player: ME.player, p_token: ME.token }); }
+  start();
+}
+
+/* ---------- sign-in for exams ---------- */
+async function showSignin(code, info){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session){ // signed in but join still said sign in? shouldn't happen
+    return showJoin("Please sign in again.");
+  }
+  app.innerHTML = `<div class="join"><h1>${esc(info.title)}</h1><p style="color:#a9c2b7;margin-top:8px">This is an exam, so sign in first. That way your result is saved to you and nobody can sit it in your name.</p>
+    <div class="card">
+      <button class="btn line" style="width:100%" id="gIn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <p class="note" style="text-align:center;margin:12px 0">or get a sign-in link by email</p>
+      <form id="mf" class="row"><input id="me" type="email" required placeholder="you@email.com" class="grow"><button class="btn dark">Send link</button></form>
+      <div id="mm" class="ok"></div>
+      <p class="note" style="margin-top:12px">Same account as CV Tailor works here.</p>
+    </div></div>`;
+  const back = location.origin + location.pathname + "?code=" + code;
+  $("gIn").onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: back } }); if(error) toast(error.message); };
+  $("mf").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.signInWithOtp({ email: $("me").value.trim(), options:{ emailRedirectTo: back } });
+    $("mm").className = error ? "err" : "ok"; $("mm").textContent = error ? QZ.friendly(error) : "Check your inbox (and spam) for the sign-in link, then open it on this device."; };
+}
+
+/* ---------------- router ---------------- */
+function start(){
+  $("who").textContent = ME.name ? ME.name : "";
+  if(ME.mode === "live") startLive(); else startPaper();
+}
+
+/* ================= LIVE GAME ================= */
+function startLive(){
+  stopLive();
+  chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } })
+    .on("broadcast", { event:"sync" }, () => refresh())
+    .subscribe();
+  poll = setInterval(refresh, 2500);
+  tick = setInterval(drawTimer, 200);
+  refresh();
+}
+function stopLive(){ if(chan){ sb.removeChannel(chan); chan = null; } clearInterval(poll); clearInterval(tick); }
+
+let busy = false;
+async function refresh(){
+  if(busy) return; busy = true;
+  try{
+    const st = await rpc("qz_state", { p_player: ME.player, p_token: ME.token });
+    offset = Date.parse(st.now) - Date.now();
+    const key = [st.status, st.index, st.answered].join("|");
+    ST = st;
+    if(key !== last){ last = key; renderLive(); }
+    else if(st.status === "lobby"){ const n = $("pc"); if(n) n.textContent = st.players; }
+  }catch(e){
+    if(/not in this quiz/i.test(e.message)){ store.del(ME.code); stopLive(); return showJoin("You were removed from the game. Join again with the code."); }
+  }finally{ busy = false; }
+}
+
+function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total?`<span>· Q${Math.max(s.index+1,0)}/${s.total}</span>`:""}<span class="sc">${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
+
+function renderLive(){
+  const s = ST;
+  if(s.status === "lobby"){
+    app.innerHTML = hud() + `<div class="centre"><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
+      <p style="color:#a9c2b7;margin-top:10px">See your name on the screen? Wait for Coach AY to start.</p><div class="wait"></div>
+      <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p></div>`;
+    return;
+  }
+  if(s.status === "question"){
+    if(s.answered){
+      app.innerHTML = hud() + `<div class="centre"><div class="big pop">Answer locked in</div><p style="color:#a9c2b7;margin-top:10px">Waiting for everyone else…</p><div class="wait"></div></div>`;
+      return;
+    }
+    picked = [];
+    app.innerHTML = hud() + `<div class="timer" id="tm"><i></i></div><div class="panel" style="margin-top:12px">${qBody(s.q)}</div>`;
+    bindAnswer(s.q, resp => submitLive(s.q, resp));
+    drawTimer();
+    return;
+  }
+  if(s.status === "reveal"){
+    const r = s.result, q = s.q;
+    let head;
+    if(!r) head = `<div class="res neutral pop"><div class="big">Time's up</div><p>No answer this time.</p></div>`;
+    else if(r.correct === true) head = `<div class="res good pop"><div class="big">Correct!</div><div class="pts">+${r.score}</div></div>`;
+    else if(r.correct === false) head = `<div class="res badr pop"><div class="big">Not quite</div><p>Keep going, the next one is yours.</p></div>`;
+    else head = `<div class="res neutral pop"><div class="big">Thanks!</div><p>Your answer was recorded.</p></div>`;
+    app.innerHTML = hud() + head + `<div class="panel" style="margin-top:14px"><div class="qtext" style="font-size:18px">${esc(q.text)}</div>${correctText(q, s.answer)}${s.explain?`<div class="explain">${esc(s.explain)}</div>`:""}
+      ${s.show_lb?`<p style="margin-top:14px;font-weight:700">You're <span class="pill">#${s.me.rank}</span> of ${s.players}</p>`:""}</div>`;
+    return;
+  }
+  if(s.status === "ended"){
+    app.innerHTML = hud() + `<div class="centre" style="margin-top:6vh"><div class="big pop">That's a wrap!</div>
+      ${s.show_lb?`<p style="font:800 22px Sora;margin-top:14px">You finished #${s.me.rank} of ${s.players}</p>`:""}<p style="color:#a9c2b7">${s.me.score} points</p>
+      ${s.show_lb && s.leaders ? `<div class="panel" style="text-align:left;max-width:420px;margin:20px auto 0"><ol class="lb">${s.leaders.map((l,i)=>`<li class="${l.name===s.me.name?"me":""}"><b>${i+1}</b><span>${esc(l.name)}</span><em>${l.score}</em></li>`).join("")}</ol></div>`:""}
+      <p class="foot">Want more practice? <a href="/cv/">Tailor your CV for tech jobs</a> · <a href="/">coachay.ng</a></p></div>`;
+    store.del(ME.code); stopLive();
+  }
+}
+
+function drawTimer(){
+  const t = $("tm"); if(!t || !ST || ST.status !== "question" || !ST.q) return;
+  const el = (Date.now() + offset - Date.parse(ST.started)) / 1000, left = Math.max(0, ST.q.time - el);
+  t.firstElementChild.style.width = (100 * left / ST.q.time) + "%";
+  t.classList.toggle("low", left < 5);
+  if(left <= 0){ document.querySelectorAll("#app .opt, #app button.sub").forEach(b => b.disabled = true); }
+}
+
+async function submitLive(q, resp){
+  document.querySelectorAll("#app .opt, #app button.sub, #app input, #app textarea").forEach(b => b.disabled = true);
+  try{ await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); ST.answered = true; last = ""; refresh(); }
+  catch(e){ toast(e.message); last = ""; refresh(); }
+}
+
+/* --------- question body + answer binding (shared) --------- */
+function qBody(q, order, chosen){
+  order = order || q.options.map((_,i)=>i);
+  const multi = q.type === "msq";
+  let h = `<div class="qtext">${esc(q.text)}</div>${q.image?`<img class="qimg" src="${esc(q.image)}" alt="">`:""}`;
+  if(q.type === "mcq" || q.type === "poll" || q.type === "msq"){
+    if(multi) h += `<p class="note" style="margin:8px 0 0">Pick ${q.pick||"all that apply"}${q.pick?" answers":""}.</p>`;
+    h += `<div class="opts" style="margin-top:14px">` + order.map((oi,k)=>`<button class="opt o${k%8} ${chosen&&chosen.includes(oi)?"sel":""}" data-i="${oi}"><span class="k">${KEYS[k]}</span>${esc(q.options[oi])}</button>`).join("") + `</div>`;
+    if(multi) h += `<button class="btn big sub" style="width:100%;margin-top:12px" disabled>Submit</button>`;
+  } else if(q.type === "blank"){
+    h += `<input class="ans" style="margin-top:14px;font-size:20px" placeholder="Type your answer" value="${esc(chosen||"")}" autocomplete="off"><button class="btn big sub" style="width:100%;margin-top:10px">Submit</button>`;
+  } else {
+    h += `<textarea class="ans" rows="4" style="margin-top:14px" placeholder="Type your answer">${esc(chosen||"")}</textarea><button class="btn big sub" style="width:100%;margin-top:10px">Submit</button>`;
+  }
+  return h;
+}
+function bindAnswer(q, send, opts){
+  opts = opts || {};
+  const root = opts.root || app;
+  const sub = root.querySelector("button.sub");
+  if(q.type === "mcq" || q.type === "poll"){
+    root.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      root.querySelectorAll(".opt").forEach(x => { x.classList.toggle("sel", x===b); if(!opts.keep) x.classList.toggle("dim", x!==b); });
+      send([+b.dataset.i]);
+    });
+  } else if(q.type === "msq"){
+    let sel = (opts.chosen||[]).slice();
+    const upd = () => { if(sub) sub.disabled = !sel.length; };
+    root.querySelectorAll(".opt").forEach(b => b.onclick = () => { const i = +b.dataset.i; sel = sel.includes(i) ? sel.filter(x=>x!==i) : sel.concat(i); b.classList.toggle("sel"); upd(); if(opts.auto) send(sel.slice().sort((a,c)=>a-c)); });
+    if(sub) sub.onclick = () => send(sel.slice().sort((a,c)=>a-c));
+    upd(); if(opts.auto && sub) sub.remove();
+  } else {
+    const inp = root.querySelector(".ans");
+    sub.onclick = () => { const v = inp.value.trim(); if(!v) return inp.focus(); send(q.type==="blank" ? [v] : v); };
+    if(q.type === "blank") inp.onkeydown = e => { if(e.key === "Enter") sub.click(); };
+  }
+}
+function correctText(q, ans){
+  if(!ans || !Array.isArray(ans) || !ans.length) return "";
+  if(q.type === "blank") return `<p style="margin-top:10px"><b>Answer:</b> ${esc(ans.join(" / "))}</p>`;
+  return `<p style="margin-top:10px"><b>Answer:</b> ${ans.map(i=>esc(q.options[i])).join("; ")}</p>`;
+}
+
+/* ================= HOMEWORK & EXAM ================= */
+let P = null, ORDER = [], OPTORD = {}, cur = 0, clockT = null, finishing = false;
+
+async function startPaper(){
+  stopLive();
+  app.innerHTML = `<div class="centre"><div class="wait"></div></div>`;
+  try{ P = await rpc("qz_paper", { p_player: ME.player, p_token: ME.token }); }
+  catch(e){ store.del(ME.code); return showJoin(e.message); }
+  if(P.finished) return finish();
+  offset = Date.parse(P.now) - Date.now();
+  const S = P.settings || {};
+  ORDER = S.shuffle_q ? shuffle(P.questions, ME.player) : P.questions.slice();
+  ORDER.forEach(q => { OPTORD[q.id] = S.shuffle_opts && q.type!=="poll" ? shuffle(q.options.map((_,i)=>i), ME.player+q.id) : q.options.map((_,i)=>i); });
+  if(P.mode === "exam"){
+    cur = 0;
+    document.addEventListener("visibilitychange", onHide);
+    if(S.duration_min) clockT = setInterval(drawClock, 500);
+    examIntro();
+  } else {
+    cur = ORDER.findIndex(q => !(q.id in P.answered)); if(cur < 0) return finish();
+    homework();
+  }
+}
+
+/* homework: one at a time, instant feedback */
+function homework(){
+  const q = ORDER[cur], S = P.settings || {};
+  app.innerHTML = `<div class="hud"><span>${esc(P.title)}</span><span>· ${cur+1} of ${ORDER.length}</span>${S.deadline?`<span class="sc">Due ${new Date(S.deadline).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</span>`:""}</div>
+    <div class="timer"><i style="width:${100*cur/ORDER.length}%"></i></div>
+    <div class="panel" style="margin-top:12px" id="qp">${qBody(q, OPTORD[q.id])}</div>`;
+  bindAnswer(q, async resp => {
+    app.querySelectorAll(".opt,button.sub,.ans").forEach(b=>b.disabled=true);
+    let r;
+    try{ r = await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); }
+    catch(e){ toast(e.message); if(/deadline|closed|submitted/i.test(e.message)) return finish(); if(!/already answered/i.test(e.message)) return homework(); r = {}; }
+    P.answered[q.id] = resp;
+    const qp = $("qp");
+    if("correct" in r){
+      if(r.answer && Array.isArray(r.answer) && q.type!=="blank") qp.querySelectorAll(".opt").forEach(b => { const i=+b.dataset.i; b.classList.remove("dim"); if(r.answer.includes(i)) b.classList.add("right"); else b.classList.add("wrong"); });
+      qp.insertAdjacentHTML("beforeend", `<div class="res ${r.correct===true?"good":r.correct===false?"badr":"neutral"} pop" style="margin-top:14px;padding:14px">
+        <b style="font:800 20px Sora">${r.correct===true?"Correct! +"+r.score:r.correct===false?"Not quite":"Answer saved"}</b>
+        ${r.correct===false && q.type==="blank" ? `<div>Answer: ${esc((r.answer||[]).join(" / "))}</div>`:""}</div>${r.explain?`<div class="explain">${esc(r.explain)}</div>`:""}`);
+    }
+    qp.insertAdjacentHTML("beforeend", `<button class="btn big dark" id="nx" style="width:100%;margin-top:12px">${cur+1<ORDER.length?"Next question":"See my result"}</button>`);
+    $("nx").onclick = () => { cur++; while(cur < ORDER.length && ORDER[cur].id in P.answered) cur++; cur < ORDER.length ? homework() : finish(); };
+    $("nx").focus();
+  });
+}
+
+/* exam: free navigation, change answers until submit */
+function examIntro(){
+  const S = P.settings || {};
+  if(P.answered && Object.keys(P.answered).length) return exam();
+  app.innerHTML = `<div class="panel" style="margin-top:6vh"><h2>${esc(P.title)}</h2>
+    <ul style="line-height:1.9;margin-top:12px">
+      <li>${ORDER.length} questions${S.duration_min?`, <b>${S.duration_min} minutes</b>. The clock keeps running if you leave the page.`:""}</li>
+      ${S.pass_pct?`<li>Pass mark: <b>${S.pass_pct}%</b></li>`:""}
+      <li>You can move between questions and change answers until you press <b>Submit</b>.</li>
+      <li>Stay on this page. Switching tabs or apps is recorded and your teacher sees it.</li>
+      <li>One attempt only.</li></ul>
+    <button class="btn big" id="go" style="width:100%;margin-top:10px">Start exam</button></div>`;
+  $("go").onclick = exam;
+}
+function exam(){
+  const q = ORDER[cur], S = P.settings || {};
+  const prev = P.answered[q.id];
+  const chosen = Array.isArray(prev) ? (q.type==="blank" ? prev[0] : prev) : prev;
+  const done = ORDER.filter(x => x.id in P.answered).length;
+  app.innerHTML = `<div class="hud"><span>${esc(P.title)}</span><span>· ${done}/${ORDER.length} answered</span>${S.duration_min?`<span class="clock" id="clk" style="margin-left:auto"></span>`:""}</div>
+    <div class="panel" id="qp"><p class="note" style="margin:0 0 6px">Question ${cur+1} of ${ORDER.length}</p>${qBody(q, OPTORD[q.id], chosen)}
+      <div class="row" style="margin-top:14px"><button class="btn line" id="pv" ${cur?"":"disabled"}>← Back</button><span class="grow"></span>
+      ${cur+1<ORDER.length?`<button class="btn dark" id="nx">Next →</button>`:`<button class="btn" id="sb2">Submit exam</button>`}</div>
+      <div class="nav">${ORDER.map((x,i)=>`<button data-i="${i}" class="${x.id in P.answered?"done":""} ${i===cur?"cur":""}">${i+1}</button>`).join("")}</div>
+      <button class="btn red sm" id="sb" style="margin-top:14px">Submit exam</button></div>`;
+  drawClock();
+  const save = async resp => {
+    try{ await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); P.answered[q.id] = resp;
+      const nb = app.querySelector(`.nav button[data-i="${cur}"]`); if(nb) nb.classList.add("done"); }
+    catch(e){ toast(e.message); if(/time is up|closed|submitted/i.test(e.message)) finish(); }
+  };
+  bindAnswer(q, async resp => { await save(resp); if(q.type!=="msq" && q.type!=="mcq" && q.type!=="poll") toast("Saved"); }, { keep:true, auto:true, chosen: Array.isArray(chosen)?chosen:[] });
+  if(q.type==="blank"||q.type==="open"){ const sb3 = app.querySelector("button.sub"); if(sb3) sb3.textContent = "Save answer"; }
+  if($("pv")) $("pv").onclick = () => { cur--; exam(); };
+  if($("nx")) $("nx").onclick = () => { cur++; exam(); };
+  app.querySelectorAll(".nav button").forEach(b => b.onclick = () => { cur = +b.dataset.i; exam(); });
+  const ask = () => { const left = ORDER.length - ORDER.filter(x => x.id in P.answered).length;
+    modal(`<h3>Submit your exam?</h3><p style="margin-top:8px">${left?`<b>${left} question(s) unanswered.</b> `:""}You can't change anything after you submit.</p>
+      <div class="row" style="margin-top:16px"><button class="btn line" onclick="QZ.closeModal()">Keep working</button><button class="btn" id="yes">Submit</button></div>`);
+    $("yes").onclick = () => { closeModal(); finish(); }; };
+  $("sb").onclick = ask; if($("sb2")) $("sb2").onclick = ask;
+}
+function drawClock(){
+  const c = $("clk"), S = P && P.settings || {}; if(!S.duration_min || !P) return;
+  const end = Date.parse(P.started) + S.duration_min*60000, left = Math.max(0, Math.round((end - Date.now() - offset)/1000));
+  if(c){ c.textContent = Math.floor(left/60) + ":" + String(left%60).padStart(2,"0"); c.classList.toggle("low", left < 120); }
+  if(left <= 0 && !finishing){ toast("Time is up. Submitting…"); finish(); }
+}
+async function onHide(){ if(document.hidden && P && !finishing){ try{ await rpc("qz_flag", { p_player: ME.player, p_token: ME.token }); }catch(e){} toast("Leaving the exam page is recorded."); } }
+
+/* results */
+async function finish(){
+  if(finishing && !P) return; finishing = true;
+  clearInterval(clockT); document.removeEventListener("visibilitychange", onHide); closeModal();
+  app.innerHTML = `<div class="centre"><div class="wait"></div></div>`;
+  let r;
+  try{ r = await rpc("qz_finish", { p_player: ME.player, p_token: ME.token }); }catch(e){ return showJoin(e.message); }
+  const pass = r.passed === true ? `<p class="pill" style="font-size:16px;margin-top:10px">PASSED</p>` : r.passed === false ? `<p class="pill bad" style="font-size:16px;margin-top:10px">Not passed yet (pass mark ${r.pass_pct}%)</p>` : "";
+  app.innerHTML = `<div class="res ${r.passed===false?"neutral":"good"} pop" style="margin-top:4vh"><div style="font-weight:600">${esc(r.title)}</div>
+      <div class="pts" style="font-size:56px">${r.pct==null?"Done":r.pct+"%"}</div>
+      <div>${r.marks} of ${r.total} marks${r.show_lb && r.mode!=="exam"?` · #${r.rank} of ${r.players}`:""}</div>${pass}</div>
+    ${r.review ? `<div class="panel" style="margin-top:16px"><h3>Review your answers</h3>${r.review.map((q,i)=>review(q,i)).join("")}</div>` : `<p class="foot">Your teacher will share the results.</p>`}
+    <p class="foot">Well done, ${esc(r.name.split(" ")[0])}. <a href="/cv/">Next step: tailor your CV for tech jobs</a></p>`;
+}
+function review(q, i){
+  const resp = q.response, ans = q.answer || [];
+  let body = "";
+  if(q.type === "mcq" || q.type === "msq" || q.type === "poll"){
+    body = q.options.map((o,k) => { const mine = Array.isArray(resp) && resp.includes(k), ok = ans.includes(k);
+      return `<div class="o ${ok?"c":mine?"x":""}">${ok?"✓ ":mine?"✗ ":""}${esc(o)}${mine?" <span class='note'>(your answer)</span>":""}</div>`; }).join("");
+  } else {
+    body = `<div class="o ${q.correct?"c":q.correct===false?"x":""}">Your answer: ${esc(Array.isArray(resp)?resp[0]:resp||"(none)")}</div>${q.type==="blank"?`<div class="o c">Answer: ${esc(ans.join(" / "))}</div>`:""}`;
+  }
+  return `<div class="rev"><b>${i+1}. ${q.correct===true?"✅":q.correct===false?"❌":"•"}</b> <span style="white-space:pre-wrap">${esc(q.text)}</span>${body}${q.explain?`<div class="explain">${esc(q.explain)}</div>`:""}</div>`;
+}
+
+/* ---------------- boot ---------------- */
+(async function boot(){
+  const code = (params.get("code")||"").replace(/\D/g,"");
+  if(code.length === 6){
+    const saved = store.get(code);
+    if(saved){ try{ await resume(saved); return; }catch(e){ store.del(code); } }
+    const { data:{ session } } = await sb.auth.getSession();
+    if(session){ // back from exam sign-in
+      const u = session.user, nm = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || "";
+      try{ const r = await rpc("qz_join", { p_code: code, p_name: nm });
+        if(!r.need_signin){ ME = { ...r }; store.set(code, ME); return start(); } }catch(e){ return showJoin(e.message); }
+    }
+  }
+  showJoin();
+})();
+})();
+</script>
+</body>
+</html>

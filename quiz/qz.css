@@ -1,0 +1,77 @@
+/* Coach AY Quiz — shared styles. Colours follow the Coach AY keyhole logo. */
+:root{
+  --ink:#06130f;--ink2:#0b1f19;--ink3:#12302a;--em:#19c37d;--em-d:#0b7a4f;--em-l:#e6f7ef;
+  --bg:#f3f7f5;--card:#fff;--txt:#10201a;--mute:#5a6b63;--line:#dde8e2;--bad:#e5484d;--warn:#f5a524;
+  --c0:#2f6fed;--c1:#0f9d6b;--c2:#f08a24;--c3:#d6336c;--c4:#7b4bd6;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.15;margin:0}
+a{color:var(--em-d)}
+button{font:inherit}
+.hide{display:none!important}
+.top{background:var(--ink);color:#fff}
+.top .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);min-height:60px}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font:800 18px Sora,sans-serif;margin-right:auto}
+.brand svg{width:34px;height:34px;border-radius:9px;box-shadow:0 0 0 1px #ffffff22}
+.brand span{color:var(--em)}
+.brand small{font:600 12px Inter;color:#9fb8ad;margin-left:2px;letter-spacing:.06em;text-transform:uppercase}
+.wrap{max-width:1180px;margin:0 auto;padding:22px max(4vw,14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 18px;border-radius:11px;border:1.5px solid var(--em);background:var(--em);color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(1.05)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.line{background:#fff;border-color:var(--line);color:var(--txt)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.red{background:#fff;border-color:#f3c2c4;color:var(--bad)}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:14px;border-radius:9px}
+.btn.big{min-height:56px;font-size:19px;padding:12px 26px}
+input,select,textarea{font:inherit;color:inherit;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--em)}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 5px}
+.note{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.pill{display:inline-block;background:var(--em-l);color:var(--em-d);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.pill.grey{background:#eef1f0;color:var(--mute)}
+.pill.warn{background:#fff3df;color:#9a5b00}
+.pill.bad{background:#fde8e9;color:#b4232a}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.ok{color:var(--em-d);font-size:14px;margin-top:8px}
+.mback{position:fixed;inset:0;background:rgba(6,19,15,.6);display:grid;place-items:center;z-index:60;padding:14px}
+.mbox{background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.mbox .x{float:right;border:0;background:none;font-size:24px;cursor:pointer;color:var(--mute);line-height:1}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:80;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+/* answer tiles */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.opt{position:relative;border:0;border-radius:14px;padding:16px 16px 16px 54px;min-height:74px;text-align:left;color:#fff;font-weight:600;font-size:17px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .08s,opacity .2s;line-height:1.35;word-break:break-word}
+.opt:active{transform:translateY(2px)}
+.opt .k{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.22);display:grid;place-items:center;font:800 15px Sora}
+.opt.o0{background:var(--c0)}.opt.o1{background:var(--c1)}.opt.o2{background:var(--c2)}.opt.o3{background:var(--c3)}.opt.o4{background:var(--c4)}
+.opt.o5{background:#3a4a44}.opt.o6{background:#8a5a2b}.opt.o7{background:#2b7a8a}
+.opt.sel{outline:4px solid var(--ink);outline-offset:2px}
+.opt.dim{opacity:.35}
+.opt.right{outline:4px solid #fff;box-shadow:0 0 0 7px var(--em)}
+.opt.wrong{opacity:.4}
+.opt:disabled{cursor:default}
+.timer{height:8px;background:#e3ebe7;border-radius:99px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--em);border-radius:99px;transition:width .25s linear}
+.timer.low i{background:var(--bad)}
+.qimg{max-height:260px;max-width:100%;border-radius:12px;margin:10px auto;display:block;object-fit:contain}
+.qtext{font:700 clamp(19px,2.6vw,28px)/1.3 Sora,sans-serif;white-space:pre-wrap;word-break:break-word}
+.explain{background:var(--em-l);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px;white-space:pre-wrap}
+.lb{list-style:none;margin:0;padding:0}
+.lb li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);margin-bottom:6px;font-weight:600}
+.lb li b{width:26px;height:26px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
+.lb li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li em{font-style:normal;color:var(--em-d);font-variant-numeric:tabular-nums}
+.lb li.me{border-color:var(--em);background:var(--em-l)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);background:#f7faf8;position:sticky;top:0}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f7faf8}
+.bar{height:8px;background:#eef2f0;border-radius:99px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--em)}
+.bar.mid i{background:var(--warn)}.bar.low i{background:var(--bad)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
