@@ -204,3 +204,9 @@ grant execute on function public.qz_host_masters(uuid) to authenticated;
 -- Power-ups (50/50, Double points) + lobby-battle champion bonus: see migration quizpadi_powerups
 -- qz_players.powers jsonb; RPCs qz_power_get / qz_power_pick / qz_power_use (players), qz_power_grant (teacher);
 -- qz_answer and qz_race_answer double the score when powers.double_q matches the question.
+
+-- Fun extras (migration quizpadi_fun_extras): qz_players.streak/best_streak/team/bonus;
+-- qz_fun_streaks_on, qz_fun_kinds, qz_fun_pick, qz_fun_apply (second chance, double, streak bonus, shield, earned power-ups);
+-- qz_answer + qz_race_answer rewritten to call qz_fun_apply; score = sum(answers) + bonus (steal);
+-- qz_power_use: fifty, hint, double, retry, freeze, mystery, steal; qz_join assigns teams; qz_state/qz_race_next send team + streak.
+-- Settings keys: powerups, steal, streaks, boss, track, teams.

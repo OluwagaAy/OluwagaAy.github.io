@@ -213,20 +213,40 @@ const ACT = {
       return;
     }
     if(kind === "cloud"){
-      const words = agg.words || [];
+      const words = (agg.words || []).slice(0, 60);
       if(!words.length){ if(!el.querySelector(".act-wait")) el.innerHTML = ACT.waiting(o.big); return; }
       el.querySelector(".act-wait")?.remove();
       let box = el.querySelector(".ac-box"); if(!box){ box = document.createElement("div"); box.className = "ac-box"; el.appendChild(box); }
-      const max = words[0][1], min = words[words.length-1][1], lo = o.big ? 20 : 15, hi = o.big ? 96 : 46;
+      const max = words[0][1], min = words[words.length-1][1];
       const mineSet = new Set((Array.isArray(o.mine) ? o.mine : []).map(w => String(w).trim().toLowerCase()));
-      words.forEach(([w, c]) => {
-        let s = box.querySelector(`[data-w="${CSS.escape(w)}"]`);
-        if(!s){ s = document.createElement("span"); s.dataset.w = w; s.textContent = w; s.className = "ac-w pop"; s.style.color = PAL[hashN(w) % 8];
-          const kids = box.children, at = kids.length ? hashN(w) % (kids.length + 1) : 0; box.insertBefore(s, kids[at] || null); }
-        const t = max === min ? 0.55 : (c - min) / (max - min);
-        s.style.fontSize = Math.round(lo + (hi - lo) * Math.sqrt(t)) + "px"; s.style.fontWeight = t > .5 ? 800 : t > .2 ? 700 : 600;
-        s.title = c + (c === 1 ? " vote" : " votes"); s.classList.toggle("mine", mineSet.has(w));
+      const keep = new Set(words.map(w => w[0]));
+      box.querySelectorAll(".ac-w").forEach(x => { if(!keep.has(x.dataset.w)) x.remove(); });
+      const els = words.map(([w, c], i) => {
+        let sp = box.querySelector(`[data-w="${CSS.escape(w)}"]`);
+        if(!sp){ sp = document.createElement("span"); sp.dataset.w = w; sp.textContent = w; sp.className = "ac-w new"; sp.style.color = PAL[hashN(w) % 8]; box.appendChild(sp); setTimeout(() => sp.classList.remove("new"), 50); }
+        sp.title = c + (c === 1 ? " vote" : " votes"); sp.classList.toggle("mine", mineSet.has(w));
+        return { sp, w, t: max === min ? 0.6 : (c - min) / (max - min), rot: i > 0 && hashN(w + "r") % 4 === 0 };
       });
+      /* spiral packing: biggest word in the middle, the rest placed outward without overlapping */
+      const W = box.clientWidth || 600, H = box.clientHeight || 300;
+      let scale = 1;
+      for(let attempt = 0; attempt < 6; attempt++){
+        const lo = (o.big ? 22 : 14) * scale, hi = (o.big ? 110 : 52) * scale, placed = []; let fitAll = true;
+        for(const e of els){
+          const fs = Math.max(11, Math.round(lo + (hi - lo) * Math.sqrt(e.t)));
+          e.sp.style.fontSize = fs + "px"; e.sp.style.fontWeight = e.t > .5 ? 800 : e.t > .2 ? 700 : 600;
+          const bw = e.sp.offsetWidth + 6, bh = e.sp.offsetHeight * 0.82 + 2, w = e.rot ? bh : bw, h = e.rot ? bw : bh;
+          let ok = false;
+          for(let k = 0; k < 900; k++){
+            const a = k * 0.35, r = k * (o.big ? 1.6 : 1.1), x = r * Math.cos(a) * 1.5, y = r * Math.sin(a) * 0.85;
+            if(Math.abs(x) + w / 2 > W / 2 || Math.abs(y) + h / 2 > H / 2) { if(r > Math.max(W, H)) break; continue; }
+            if(placed.every(q => Math.abs(q.x - x) * 2 >= q.w + w || Math.abs(q.y - y) * 2 >= q.h + h)){ placed.push({ x, y, w, h }); e.x = x; e.y = y; ok = true; break; }
+          }
+          if(!ok){ fitAll = false; break; }
+        }
+        if(fitAll) break; scale *= 0.84;
+      }
+      els.forEach(e => { e.sp.style.transform = `translate(-50%,-50%) translate(${Math.round(e.x || 0)}px,${Math.round(e.y || 0)}px) rotate(${e.rot ? -90 : 0}deg)`; });
       return;
     }
     if(kind === "wall"){
@@ -266,7 +286,17 @@ const PLAY = (() => {
     opts = opts || {};
     const pets = new Map(); let timer = null, lastReal = 0;
     const W = () => Math.max(stage.clientWidth - 86, 10), H = () => Math.max(stage.clientHeight - 100, 10);
-    const place = (p, x, y) => { p.x = clamp(x, 0, W()); p.y = clamp(y, 0, H()); p.el.style.transform = `translate(${p.x}px,${p.y}px)`; p.el.classList.toggle("flip", p.dir < 0); };
+    const place = (p, x, y, fast) => { const nx = clamp(x, 0, W()), ny = clamp(y, 0, H()), moved = Math.abs(nx - (p.x||0)) + Math.abs(ny - (p.y||0)) > 8;
+      p.x = nx; p.y = ny; p.el.style.transform = `translate(${p.x}px,${p.y}px)`; p.el.classList.toggle("flip", p.dir < 0);
+      if(moved){ p.el.classList.add("walk"); clearTimeout(p.wt); p.wt = setTimeout(() => p.el.classList.remove("walk"), fast ? 800 : 1700); } };
+    /* props for real attacks: a chomping mouth, a swinging pillow, a flying boxing glove, a tickling feather */
+    const PROPS = {
+      chomp: `<svg viewBox="0 0 120 100" width="120" height="100"><g class="jaw-top"><path d="M6 50 Q60 -18 114 50 Z" fill="#e8455a"/><path d="M18 50 l8 12 l8-12 l8 12 l8-12 l8 12 l8-12 l8 12 l8-12 l8 12 l8-12 l8 12" fill="#fff"/></g><g class="jaw-bot"><path d="M6 50 Q60 118 114 50 Z" fill="#c22f47"/><path d="M18 50 l8-12 l8 12 l8-12 l8 12 l8-12 l8 12 l8-12 l8 12 l8-12 l8 12 l8-12" fill="#fff"/><ellipse cx="60" cy="70" rx="22" ry="9" fill="#ff8fa0"/></g></svg>`,
+      pillow: `<svg viewBox="0 0 110 70" width="130" height="84"><path d="M8 12 Q55 -2 102 12 Q112 35 102 58 Q55 72 8 58 Q-2 35 8 12 Z" fill="#f7f2ff" stroke="#c9b8f0" stroke-width="3"/><path d="M8 12 Q55 26 102 12 M8 58 Q55 44 102 58" stroke="#d9ccf7" stroke-width="2" fill="none"/><circle cx="8" cy="12" r="5" fill="#c9b8f0"/><circle cx="102" cy="12" r="5" fill="#c9b8f0"/><circle cx="8" cy="58" r="5" fill="#c9b8f0"/><circle cx="102" cy="58" r="5" fill="#c9b8f0"/></svg>`,
+      bonk: `<span class="glove">🥊</span>`,
+      tickle: `<span class="feather">🪶</span>`
+    };
+    const prop = (kind, x, y, cls, ms) => { const e = document.createElement("div"); e.className = "pg-prop " + cls; e.innerHTML = PROPS[kind]; e.style.left = x + "px"; e.style.top = y + "px"; stage.appendChild(e); setTimeout(() => e.remove(), ms || 1400); return e; };
     const say = (p, txt) => { const b = document.createElement("div"); b.className = "pet-say"; b.textContent = txt; p.el.appendChild(b); setTimeout(() => b.remove(), 1900); };
     const trick = (p, cls, ms) => trickEl(p.el.querySelector(".pet-av"), cls, ms);
     function sync(players){
@@ -275,7 +305,7 @@ const PLAY = (() => {
       players.slice(0, 60).forEach(pl => {
         if(pets.has(pl.id)) return;
         const el = document.createElement("div"); el.className = "pet";
-        el.innerHTML = `<div class="pet-av enter">${avatar(pl.name, opts.size || 66)}</div><div class="pet-name">${esc(pl.name)}</div>`;
+        el.innerHTML = `<div class="pet-av enter"><div class="pet-body"><i class="leg ll"></i><i class="leg lr"></i><i class="arm al"></i><i class="arm ar"></i>${avatar(pl.name, opts.size || 66)}</div></div><div class="pet-name">${esc(pl.name)}</div>`;
         stage.appendChild(el);
         const p = { el, name: pl.name, dir: 1 }; pets.set(pl.id, p);
         place(p, Math.random() * W(), Math.random() * H());
@@ -290,7 +320,7 @@ const PLAY = (() => {
     function fight(fromId, toId, kind){
       const a = pets.get(fromId), b = pets.get(toId); if(!a || !b) return; lastReal = Date.now();
       a.dir = b.x >= a.x ? 1 : -1; a.el.style.transitionDuration = ".8s"; a.el.style.zIndex = 5;
-      place(a, b.x - 64 * a.dir, b.y); setTimeout(() => { a.el.style.transitionDuration = ""; a.el.style.zIndex = ""; }, 900);
+      place(a, b.x - 64 * a.dir, b.y, true); setTimeout(() => { a.el.style.transitionDuration = ""; a.el.style.zIndex = ""; }, 900);
       say(a, { bonk:"🥊 Here I come!", chomp:"😋 Yum yum…", pillow:"🪶 Pillow fight!", tickle:"🤣 Tickle time!" }[kind] || "👊");
       setTimeout(() => say(b, "😱"), 500);
     }
@@ -298,10 +328,18 @@ const PLAY = (() => {
       const a = pets.get(fromId), b = pets.get(toId); if(!a || !b) return; lastReal = Date.now();
       if(!hit){ trick(b, "t-jump"); say(b, "😎 Dodged!"); trick(a, "t-spin"); setTimeout(() => say(a, "😤 Missed!"), 300);
         b.dir = -a.dir; place(b, b.x + 90 * a.dir, b.y + (Math.random() - .5) * 60); return; }
-      if(kind === "chomp"){ trick(a, "t-chomp", 1200); say(a, "😋 CHOMP!"); trick(b, "t-eaten", 2000); setTimeout(() => say(b, "😱 Hey!"), 250); }
-      else if(kind === "tickle"){ trick(a, "t-dance"); trick(b, "t-laugh", 1600); say(b, "🤣🤣 Stop it!"); }
-      else if(kind === "pillow"){ trick(a, "t-punch", 700); say(a, "🪶 FLUMP!"); trick(b, "t-bonked", 1400); burst(b, "🪶"); }
-      else { trick(a, "t-punch", 700); say(a, "💥 POW!"); trick(b, "t-bonked", 1400); burst(b, "💥"); setTimeout(() => say(b, "😵‍💫"), 350); }
+      if(kind === "chomp"){
+        const m = prop("chomp", b.x - 17, b.y - 18, "chomping", 2300); trick(a, "t-chomp", 1200); say(a, "😋 CHOMP!");
+        setTimeout(() => trick(b, "t-eaten", 2000), 350); setTimeout(() => { m.classList.add("burp"); say(a, "😮‍💨 *burp*"); }, 1500);
+        setTimeout(() => say(b, "😱 Let me out!"), 1900); }
+      else if(kind === "tickle"){ const f = prop("tickle", b.x + 20, b.y + 10, "tickling", 1700); trick(a, "t-dance"); trick(b, "t-laugh", 1600); say(b, "🤣🤣 Stop it!"); }
+      else if(kind === "pillow"){
+        const pl = prop("pillow", a.x + (a.dir > 0 ? 40 : -30), a.y - 10, "swing" + (a.dir < 0 ? " left" : ""), 1000); trick(a, "t-punch", 700);
+        setTimeout(() => { say(a, "🪶 FLUMP!"); trick(b, "t-bonked", 1400); burst(b, "🪶"); burst(b, "🪶"); }, 380); }
+      else {
+        const g = prop("bonk", a.x + 30, a.y + 14, "fly" + (a.dir < 0 ? " left" : ""), 700); g.style.setProperty("--dx", (b.x - a.x) + "px"); trick(a, "t-punch", 700);
+        setTimeout(() => { say(a, "💥 POW!"); trick(b, "t-bonked", 1400); burst(b, "💥"); const st = prop("tickle", b.x + 14, b.y - 18, "stars", 1500); st.innerHTML = "💫"; }, 330);
+        setTimeout(() => say(b, "😵‍💫"), 650); }
     }
     let starEl = null;
     function star(){ starGone(); starEl = document.createElement("div"); starEl.className = "pg-star";

@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=10">
+<link rel="stylesheet" href="qz.css?v=11">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
@@ -23,6 +23,7 @@
 .tabsx a.on,.tabsx a:hover{background:#ffffff14;color:#fff}
 .lib{display:grid;gap:10px}
 [data-sh="rx"].off{background:#fff3f3!important;color:#b42318!important;border-color:#f3c5c5!important}
+.funbox{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;background:linear-gradient(135deg,#7c3aed0d,#db27770d)}
 .sharerow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}.sharerow .btn{font-size:13px}.sharerow .wa{background:#25d366;color:#06130f}
 .jfab{position:fixed;right:16px;bottom:16px;z-index:80;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:Inter}
 .jf-pill{border:0;border-radius:99px;background:#fff;color:#10201a;font:500 15px Inter;padding:10px 16px;box-shadow:0 8px 24px #0006;cursor:pointer}
@@ -132,7 +133,7 @@ body.live .wrap{max-width:1400px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qz.js?v=10"></script>
+<script src="qz.js?v=11"></script>
 <script>
 (function(){
 "use strict";
@@ -1090,6 +1091,14 @@ function startDialog(quizId, mode, title){
   const fbPick = def => `<label>After each answer, students see</label>${[["explain","✅/❌, the right answer and why"],["quick","Just ✅ right or ❌ wrong, then straight to the next question"],["none","Nothing until the end (exam style)"]]
     .map(([k,v])=>`<label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="fb" value="${k}" ${k===def?"checked":""} style="width:20px;height:20px;margin-top:2px">${v}</label>`).join("")}`;
   const chk = (id, label, on) => `<label style="display:flex;gap:9px;align-items:center;font-weight:500"><input type="checkbox" id="${id}" ${on?"checked":""} style="width:20px;height:20px">${label}</label>`;
+  const funBox = () => `<div class="funbox"><div class="row" style="align-items:center"><b class="grow">🎉 Fun extras</b>
+      <button type="button" class="btn sm" data-fp="all">🎉 All the fun</button><button type="button" class="btn sm line" data-fp="serious">🎯 Serious mode</button></div>
+    ${chk("stk","🔥 Streaks: bonus points for 3+ right in a row, and a power-up every 3",true)}
+    ${chk("pu","⚡ Power-ups: 50/50, Hint, Double, Second chance, Freeze, Shield, Mystery box",true)}
+    <div style="padding-left:29px">${chk("stl","🧲 Allow Steal (take 100 points from the leader). Spicy!",false)}</div>
+    ${chk("bos","👾 Boss battle: the whole class fights a hacker boss with right answers",true)}
+    ${chk("trk","🏁 Race track: avatars run along a track instead of a plain leaderboard",true)}
+    <div class="row" style="align-items:center;margin-top:6px"><span class="grow" style="font-weight:500">🔴🔵 Teams</span><select id="tms" style="max-width:190px"><option value="0">No teams</option><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option></select></div></div>`;
   const masterPick = () => `<label>🏅 Masters list at the end (everyone above the mark dances across the screen)</label><select id="mp">${[[80,"80% or more (recommended)"],[90,"90% or more"],[70,"70% or more"],[0,"Off"]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>`;
   const draw = () => {
     $("mt").querySelectorAll("button").forEach(b => b.classList.toggle("line", b.dataset.m !== mode));
@@ -1100,20 +1109,23 @@ function startDialog(quizId, mode, title){
         <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="tm" value="q" checked style="width:20px;height:20px;margin-top:2px">A timer on each question. When it runs out the student moves on, with no points and no going back.</label>
         <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="tm" value="t" style="width:20px;height:20px;margin-top:2px">One overall time limit (no timer per question). Finish all the questions within <input type="number" id="tt" value="90" min="1" style="width:80px;padding:4px 8px;display:inline-block"> minutes.</label>
         ${fbPick("explain")}${chk("rv","At the end, students can see all their answers with explanations (and download them)",true)}
-        ${chk("lb","Show the leaderboard to students",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}${chk("pu","⚡ Power-ups: each student picks 50/50 or Double points in the lobby",true)}${masterPick()}`
-      : mode==="live" ? chk("lb","Show the leaderboard",true) + chk("pu","⚡ Power-ups: each student picks 50/50 or Double points in the lobby",true) + masterPick()
+        ${chk("lb","Show the leaderboard to students",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}${funBox()}${masterPick()}`
+      : mode==="live" ? chk("lb","Show the leaderboard",true) + funBox() + masterPick()
       : mode==="homework" ? `<label>Deadline</label><input type="datetime-local" id="dl" value="${local}">${fbPick("explain")}${chk("rv","At the end, students can see all their answers with explanations (and download them)",true)}${chk("lb","Show students their rank",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}`
       : `<div class="row"><div class="grow"><label>Time limit (minutes)</label><input type="number" id="du" value="60" min="1"></div><div class="grow"><label>Pass mark (%)</label><input type="number" id="pp" value="70" min="0" max="100"></div></div>
          ${chk("st","Everyone starts together when I press Start (students wait in a lobby)",true)}${chk("sq","Shuffle question order",true)}${chk("so","Shuffle answer options",true)}${chk("rv","Show answers and explanations after submitting",false)}`;
   };
-  $("mt").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-  draw();
+  $("mt").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); bindFun(); });
+  const bindFun = () => document.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { const all = b.dataset.fp === "all";
+    ["stk","pu","bos","trk"].forEach(id => { if($(id)) $(id).checked = all; }); if($("stl")) $("stl").checked = false; if($("tms")) $("tms").value = all ? $("tms").value : "0";
+    toast(all ? "🎉 All the fun is on" : "🎯 Serious mode: just the questions"); });
+  draw(); bindFun();
   $("go").onclick = async () => {
     const v = id => $(id) && $(id).checked;
     const s = { notes: $("nt").value.trim() || undefined };
     if(mode==="live"){ s.leaderboard = v("lb"); }
     if($("mp") && (mode==="live"||mode==="race")) s.master_pct = Number($("mp").value);
-    if($("pu") && (mode==="live"||mode==="race")) s.powerups = v("pu");
+    if($("pu") && (mode==="live"||mode==="race")){ s.powerups = v("pu"); s.steal = v("pu") && v("stl"); s.streaks = v("stk"); s.boss = v("bos"); s.track = v("trk"); s.teams = Number($("tms").value) || 0; }
     if(mode==="race"){ s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); const tm = (document.querySelector('input[name="tm"]:checked')||{}).value; if(tm==="t") s.total_min = Number($("tt").value)||90; s.feedback = (document.querySelector('input[name="fb"]:checked')||{}).value || "explain"; s.show_review = v("rv"); }
     if(mode==="homework"){ s.deadline = $("dl").value ? new Date($("dl").value).toISOString() : undefined; s.feedback = (document.querySelector('input[name="fb"]:checked')||{}).value || "explain"; s.instant_feedback = s.feedback !== "none"; s.show_review = v("rv"); s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); }
     if(mode==="exam"){ s.duration_min = Number($("du").value)||null; s.pass_pct = Number($("pp").value)||null; s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); s.show_review = v("rv"); s.leaderboard = false; s.require_signin = true; s.start_together = v("st"); }
@@ -1144,6 +1156,56 @@ function shareBox(ses){
   $("c1").onclick = () => navigator.clipboard.writeText($("sm").value).then(()=>toast("Copied"));
   $("c2").onclick = () => navigator.clipboard.writeText(link).then(()=>toast("Link copied"));
 }
+
+/* ================= fun extras: boss battle, teams, race track, streaks ================= */
+const TEAMS_H = [null, ["Red","#e5484d","🔴"], ["Blue","#3b82f6","🔵"], ["Green","#22c55e","🟢"], ["Gold","#f5a524","🟡"]];
+const BOSSES = [["The Phisher King","🎣","#0ea5e9"], ["Ransom Wraith","💀","#a855f7"], ["Malware Monster","👾","#22c55e"], ["Botnet Hydra","🐉","#ef4444"], ["Zero-Day Ghost","👻","#94a3b8"]];
+const hstr = t => { let h = 0; for(const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const funSet = (S, k) => { const v = S && S.settings ? S.settings[k] : undefined; return (k === "boss" || k === "track") ? v === true : v !== false; };
+const nTeams = S => { const n = Number(S && S.settings && S.settings.teams) || 0; return n >= 2 && n <= 4 ? n : 0; };
+const fire = p => (p.streak || 0) >= 3 ? ` <span class="hfire">🔥${p.streak}</span>` : "";
+function teamTotals(S, players){ const n = nTeams(S); if(!n) return [];
+  const t = Array.from({ length: n }, (_, i) => ({ id: i + 1, name: TEAMS_H[i+1][0], color: TEAMS_H[i+1][1], emo: TEAMS_H[i+1][2], score: 0, members: 0 }));
+  players.forEach(p => { const x = t[(p.team || 0) - 1]; if(x){ x.score += p.score || 0; x.members++; } });
+  return t.sort((a, b) => b.score - a.score); }
+const bossOf = S => BOSSES[hstr(S.id) % BOSSES.length];
+const bossHp = (scoredQ, nPlayers) => Math.max(5, Math.round(scoredQ * Math.max(1, nPlayers) * 0.6));
+/* floating panel on the big screen during the game */
+const FUN = { lastDmg: null };
+function funHud(S, players, dmg, hp){
+  const boss = funSet(S, "boss"), teams = teamTotals(S, players);
+  let el = $("funhud");
+  if(!boss && !teams.length){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement("div"); el.id = "funhud"; el.className = "funhud"; document.body.appendChild(el); }
+  let html = "";
+  if(boss){ const b = bossOf(S), left = Math.max(0, hp - dmg), pct = 100 * left / hp;
+    html += `<div class="bossbox ${left <= 0 ? "dead" : ""}" style="--bc:${b[2]}"><span class="bossface" id="bface">${left <= 0 ? "😵" : b[1]}</span>
+      <div class="bossinfo"><b>${esc(b[0])}</b><div class="hpbar"><i style="width:${pct}%"></i></div><small>${left <= 0 ? "DEFEATED! 🎉" : `${left} / ${hp} HP · every right answer hits!`}</small></div></div>`; }
+  if(teams.length){ html += `<div class="teambox">${teams.map((t, i) => `<span class="tpill" style="--tc:${t.color}">${i === 0 && t.score > 0 ? "👑 " : ""}${t.emo} ${t.name} <b>${t.score}</b></span>`).join("")}</div>`; }
+  el.innerHTML = html;
+  if(boss && FUN.lastDmg !== null && dmg > FUN.lastDmg){ const f = $("bface"); if(f){ f.classList.add("hit"); }
+    const pop = document.createElement("div"); pop.className = "bosshit"; pop.textContent = `💥 -${dmg - FUN.lastDmg}`; el.appendChild(pop); setTimeout(() => pop.remove(), 1200);
+    QZ.sfx.play("tick"); }
+  FUN.lastDmg = dmg;
+}
+function funEnd(S, players, dmg, hp){
+  let h = "";
+  if(funSet(S, "boss")){ const b = bossOf(S), won = dmg >= hp;
+    h += `<div class="bossend ${won ? "won" : ""}" style="--bc:${b[2]}"><span class="bossface big">${won ? "😵" : b[1]}</span><div><h2>${won ? `The class defeated ${esc(b[0])}! 🎉` : `${esc(b[0])} escaped... 😈`}</h2>
+      <p>${won ? "Every right answer counted. Brilliant teamwork!" : `The class dealt ${dmg} of ${hp} damage. Next time!`}</p></div></div>`; }
+  const t = teamTotals(S, players);
+  if(t.length){ h += `<div class="teamend"><h2>${t[0].score > (t[1] ? t[1].score : -1) ? `${t[0].emo} ${t[0].name} team wins!` : "🤝 It's a tie!"}</h2>
+      <div class="tcols">${t.map((x, i) => `<div class="tcol" style="--tc:${x.color}"><b>${i === 0 ? "🏆 " : ""}${x.emo} ${x.name}</b><span>${x.score} pts</span><small>${x.members} player${x.members === 1 ? "" : "s"}</small></div>`).join("")}</div></div>`; }
+  return h;
+}
+function removeFun(){ const e = $("funhud"); if(e) e.remove(); FUN.lastDmg = null; }
+/* the race track: avatars run along lanes by score */
+const TRK = {};
+function trackHTML(players){ const top = players.slice().sort((a, b) => b.score - a.score).slice(0, 12), max = Math.max(1, ...top.map(p => p.score || 0));
+  return `<div class="track">${top.map((p, i) => { const to = 4 + 84 * (p.score || 0) / max, from = TRK[p.id] ?? 4; TRK[p.id] = to;
+    return `<div class="lane"><span class="lrank">${i + 1}</span><div class="runway"><div class="runner pet walk" data-to="${to}" style="left:${from}%"><div class="pet-av"><div class="pet-body"><i class="leg ll"></i><i class="leg lr"></i><i class="arm al"></i><i class="arm ar"></i>${QZ.avatar(p.name, 40)}</div></div></div><span class="finish">🏁</span></div><span class="lname">${esc(p.name)}${fire(p)}</span><b class="lscore">${p.score}</b></div>`; }).join("")}</div>`; }
+function runTrack(root){ requestAnimationFrame(() => requestAnimationFrame(() => (root || document).querySelectorAll(".runner[data-to]").forEach(r => { r.style.left = r.dataset.to + "%"; setTimeout(() => r.classList.remove("walk"), 1500); }))); }
+function stealAlert(x){ if(!x || !x.fromName) return; const d = document.createElement("div"); d.className = "stealpop"; d.innerHTML = `🧲 <b>${esc(x.fromName)}</b> stole ${x.amt} points from <b>${esc(x.toName || "the leader")}</b>!`; document.body.appendChild(d); QZ.sfx.play("join"); setTimeout(() => d.remove(), 3600); }
 
 /* ================= masters + celebrations ================= */
 function mastersBlock(M){
@@ -1213,27 +1275,31 @@ async function live(sid){
   const { data:S0, error } = await sb.from("qz_sessions").select("*").eq("id", sid).single();
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { data:QS } = await sb.from("qz_questions").select("*").eq("quiz_id", S0.quiz_id).order("position").order("id");
-  let S = S0, players = [], answers = [], agg = null, offset = 0, revealing = false, alive = true, PG = null, GM = null, M, partied = false;
+  let S = S0, players = [], answers = [], agg = null, offset = 0, revealing = false, alive = true, PG = null, GM = null, M, partied = false, dmg = 0;
+  const scoredQ = QS.filter(x => !QZ.act.is(x.type) && x.type !== "open").length;
   const allAct = QS.length && QS.every(x => QZ.act.is(x.type));
   const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended" && rxOn(S)) QZ.react.float(m.payload, true); }); chan.subscribe();
   HOSTCTX = { getS: () => S, setS: v => { S = v; }, chan };
+  chan.on("broadcast", { event:"steal" }, m => stealAlert(m.payload));
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{ t: Date.now() } });
   const pull = async () => {
     const [p, a] = await Promise.all([
-      sb.from("qz_players").select("id,name,score,joined_at").eq("session_id", sid).order("joined_at"),
+      sb.from("qz_players").select("id,name,score,joined_at,team,streak").eq("session_id", sid).order("joined_at"),
       S.current_index >= 0 && QS[S.current_index] ? sb.from("qz_answers").select("player_id,response,correct").eq("session_id", sid).eq("question_id", QS[S.current_index].id) : Promise.resolve({ data: [] }) ]);
     players = p.data || []; answers = a.data || [];
     const cq = QS[S.current_index];
     agg = (S.status==="question"||S.status==="reveal") && cq && QZ.act.is(cq.type) ? await rpc("qz_host_agg", { p_session: sid }).catch(() => null) : null;
+    if(funSet(S, "boss") && S.status !== "lobby"){ const { count } = await sb.from("qz_answers").select("id", { count:"exact", head:true }).eq("session_id", sid).eq("correct", true); dmg = count || 0; }
   };
   const act = async (a, idx) => { try{ S = await rpc("qz_host", { p_session: sid, p_action: a, p_index: idx ?? null }); if(S.question_started_at && a!=="reveal") offset = Date.parse(S.question_started_at) - Date.now(); revealing = false; await pull(); draw(true); ping(); setTimeout(ping, 800); }catch(e){ toast(e.message); } };
   let lastKey = "";
   const draw = force => {
-    const key = [S.status, S.current_index, players.length, answers.length, agg ? JSON.stringify(agg) : ""].join("|");
+    const key = [S.status, S.current_index, players.length, answers.length, agg ? JSON.stringify(agg) : "", dmg, players.map(p => p.score).join(",")].join("|");
     if(!force && key === lastKey) return timerOnly(); lastKey = key;
     const q = QS[S.current_index];
     if(S.status !== "lobby" && PG){ PG.stop(); PG = null; if(GM){ GM.stop(); GM = null; } }
     if(S.status === "question" || S.status === "reveal") joinFab(S, sid); else removeFab();
+    if(S.status === "question" || S.status === "reveal") funHud(S, players, dmg, bossHp(scoredQ, players.length)); else removeFun();
     if(S.status === "lobby"){
       if(!$("pgx")){
         app.innerHTML = `<div class="lobby"><div class="joinbox"><div class="note" style="font-size:18px">Join on your phone at</div><div class="url">${JOIN_URL}</div>
@@ -1284,12 +1350,13 @@ async function live(sid){
         ${rev && q.type==="open"?`<div class="card" style="color:var(--txt);margin-top:14px;max-height:40vh;overflow:auto">${answers.map(a=>`<p style="border-bottom:1px solid var(--line);padding:6px 0">${esc(a.response)}</p>`).join("")||"No answers"}</div>`:""}
         ${rev && q.explain?`<div class="explain" style="color:var(--txt);font-size:18px">${esc(q.explain)}</div>`:""}
         ${rev && (q.type==="mcq"||q.type==="msq"||q.type==="blank")?`<p style="margin-top:14px;font-size:18px;color:#cfe3da"><b style="color:#fff">${right}</b> of ${answers.length} got it right${answers.length?` (${Math.round(100*right/answers.length)}%)`:""}</p>`:""}
-        ${rev && S.settings.leaderboard!==false?`<div style="max-width:520px;margin-top:16px"><h3 style="margin-bottom:8px">Leaderboard</h3><ol class="lb" style="color:var(--txt)">${players.slice().sort((a,b)=>b.score-a.score).slice(0,5).map((p,i)=>`<li><b>${i+1}</b>${QZ.avatar(p.name,28)}<span>${esc(p.name)}</span><em>${p.score}</em></li>`).join("")}</ol></div>`:""}</div>
+        ${rev && S.settings.leaderboard!==false ? (funSet(S, "track") ? `<div style="margin-top:18px"><h3 style="margin-bottom:8px">🏁 The race</h3>${trackHTML(players)}</div>`
+          : `<div style="max-width:520px;margin-top:16px"><h3 style="margin-bottom:8px">Leaderboard</h3><ol class="lb" style="color:var(--txt)">${players.slice().sort((a,b)=>b.score-a.score).slice(0,5).map((p,i)=>`<li><b>${i+1}</b>${QZ.avatar(p.name,28)}<span>${esc(p.name)}${fire(p)}</span><em>${p.score}</em></li>`).join("")}</ol></div>`) : ""}</div>
         <div class="row" style="margin-top:24px"><button class="btn sm line" style="background:transparent;color:#9fb8ad;border-color:#ffffff30" id="en">End game</button></div>`;
       if($("nx")) $("nx").onclick = () => act("next");
       if($("rv")) $("rv").onclick = () => act("reveal");
       $("en").onclick = () => { if(confirm("End the game now?")) act("end"); };
-      timerOnly(); return;
+      runTrack(app); timerOnly(); return;
     }
     if(S.status === "ended"){
       const top = players.slice().sort((a,b)=>b.score-a.score);
@@ -1303,7 +1370,7 @@ async function live(sid){
       }
       app.innerHTML = `<div style="text-align:center;margin-top:4vh"><h1>🏆 ${esc(S.title)}</h1>
         <div class="podium" style="display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:80px 0 30px">${[1,0,2].map(i=>top[i]?`<div style="background:#ffffff14;border-radius:14px 14px 0 0;width:min(30%,220px);padding:16px 8px;height:${[220,170,140][i]}px"><div style="margin-top:-60px" class="dance">${QZ.avatar(top[i].name,72)}</div><div style="font:800 34px Sora;color:var(--em)">${i+1}</div><div style="font:700 20px Sora;margin-top:6px;overflow:hidden;text-overflow:ellipsis">${esc(top[i].name)}</div><div style="color:#9fb8ad">${top[i].score} pts</div></div>`:"").join("")}</div>
-        ${mastersBlock(M)}<div class="row" style="justify-content:center;margin-top:22px"><a class="btn big" href="#report/${sid}">Open the report</a><a class="btn big line" style="background:transparent;color:#fff" href="#library">My quizzes</a></div></div>`;
+        ${funEnd(S, players, dmg, bossHp(scoredQ, players.length))}${mastersBlock(M)}<div class="row" style="justify-content:center;margin-top:22px"><a class="btn big" href="#report/${sid}">Open the report</a><a class="btn big line" style="background:transparent;color:#fff" href="#library">My quizzes</a></div></div>`;
     }
   };
   const timerOnly = () => {
@@ -1317,7 +1384,7 @@ async function live(sid){
   await pull(); if(S.question_started_at) offset = 0; draw(true);
   const iv = setInterval(async () => { if(!alive) return; await pull(); draw(false); }, 1500);
   const tv = setInterval(() => timerOnly(), 250);
-  cleanup = () => { alive = false; clearInterval(iv); clearInterval(tv); sb.removeChannel(chan); if(PG) PG.stop(); if(GM) GM.stop(); removeFab(); app.dataset.sig = ""; };
+  cleanup = () => { alive = false; clearInterval(iv); clearInterval(tv); sb.removeChannel(chan); if(PG) PG.stop(); if(GM) GM.stop(); removeFab(); removeFun(); app.dataset.sig = ""; };
 }
 
 /* ================= live, self-paced (race) host dashboard ================= */
@@ -1327,11 +1394,12 @@ async function race(sid){
   const { data:S0, error } = await sb.from("qz_sessions").select("*").eq("id", sid).single();
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { count:NQ } = await sb.from("qz_questions").select("id", { count:"exact", head:true }).eq("quiz_id", S0.quiz_id);
-  let S = S0, players = [], alive = true, lastKey = "", prevRank = {}, PG = null, GM = null, M, partied = false;
+  let S = S0, players = [], alive = true, lastKey = "", prevRank = {}, PG = null, GM = null, M, partied = false, view = null;
   const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended" && rxOn(S)) QZ.react.float(m.payload, true); }); chan.subscribe();
   HOSTCTX = { getS: () => S, setS: v => { S = v; }, chan };
+  chan.on("broadcast", { event:"steal" }, m => stealAlert(m.payload));
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{} });
-  const pull = async () => { const { data } = await sb.from("qz_players").select("id,name,score,correct_count,cur_index,finished_at,joined_at").eq("session_id", sid).order("score", { ascending:false }).order("joined_at"); players = data || []; };
+  const pull = async () => { const { data } = await sb.from("qz_players").select("id,name,score,correct_count,cur_index,finished_at,joined_at,team,streak").eq("session_id", sid).order("score", { ascending:false }).order("joined_at"); players = data || []; };
   const act = async a => { try{ S = await rpc("qz_host", { p_session: sid, p_action: a }); await pull(); draw(true); ping(); setTimeout(ping, 1000); setTimeout(ping, 3000); }catch(e){ toast(e.message); } };
   let tot = S.settings.total_min, lastN = -1, fanned = false;
   const addTime = async () => {
@@ -1353,6 +1421,9 @@ async function race(sid){
     if(!force && key === lastKey) return; lastKey = key;
     if(S.status !== "lobby" && PG){ PG.stop(); PG = null; if(GM){ GM.stop(); GM = null; } }
     if(S.status === "open") joinFab(S, sid); else removeFab();
+    const rdmg = players.reduce((a, p) => a + (p.correct_count || 0), 0), rhp = bossHp(NQ || 1, players.length);
+    if(S.status === "open") funHud(S, players, rdmg, rhp); else removeFun();
+    if(view === null) view = funSet(S, "track") ? "track" : "list";
     if(S.status === "lobby"){
       if(!$("pgx")){
         app.innerHTML = `<div class="lobby"><div class="joinbox"><div class="note" style="font-size:18px">Join on your phone at</div><div class="url">${JOIN_URL}</div>
@@ -1377,7 +1448,7 @@ async function race(sid){
       const rows = players.map((p,i) => { const up = prevRank[p.id]!=null && prevRank[p.id] > i; const done = Math.min(p.cur_index, NQ);
         return `<li style="display:grid;grid-template-columns:44px 1fr 220px 110px;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;background:${i<3?"#ffffff1c":"#ffffff0d"};margin-bottom:6px;font-size:clamp(16px,1.5vw,20px)" class="${up?"pop":""}">
           <b style="font:800 22px Sora;color:${["#f5c542","#cfd8dc","#e0a46b"][i]||"#9fb8ad"}">${i+1}</b>
-          <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:10px">${QZ.avatar(p.name,34)}${esc(p.name)}${p.finished_at?` <span class="pill" style="font-size:12px">done</span>`:""}</span>
+          <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:10px">${QZ.avatar(p.name,34)}${esc(p.name)}${fire(p)}${p.finished_at?` <span class="pill" style="font-size:12px">done</span>`:""}</span>
           <span><span class="bar" style="background:#ffffff1a;display:block"><i style="width:${100*done/(NQ||1)}%"></i></span><span style="font-size:13px;color:#9fb8ad">${done}/${NQ} answered · ${p.correct_count} correct</span></span>
           <b style="font:800 22px Sora;text-align:right;color:var(--em)">${p.score}</b></li>`; }).join("");
       players.forEach((p,i) => prevRank[p.id] = i);
@@ -1386,7 +1457,10 @@ async function race(sid){
           <div class="cnt">${fin}/${players.length}<small>finished</small></div>
           <button class="btn line" id="at" style="background:transparent;color:#fff" title="Give everyone more time">⏱ ${tot?"+5 min":"+10 s each"}</button>${QZ.sfx.button()}
           <button class="btn big" id="en">${fin && fin===players.length?"Show the winners":"End game"}</button></div>
-        <ol style="list-style:none;padding:0;margin:0">${rows || `<p style="color:#9fb8ad">Nobody has joined.</p>`}</ol>`;
+        <div class="row" style="margin:0 0 12px"><div class="vsw dark"><button data-rv="list" class="${view==="list"?"on":""}">📋 Leaderboard</button><button data-rv="track" class="${view==="track"?"on":""}">🏁 Race track</button></div></div>
+        ${view === "track" ? trackHTML(players) : `<ol style="list-style:none;padding:0;margin:0">${rows || `<p style="color:#9fb8ad">Nobody has joined.</p>`}</ol>`}`;
+      app.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => { view = b.dataset.rv; lastKey = ""; draw(true); });
+      runTrack(app);
       $("en").onclick = () => { if(fin===players.length || confirm("End the game now? Students who haven't finished will stop where they are.")) act("end"); };
       $("at").onclick = addTime;
       QZ.sfx.music("game"); clock(); return;
@@ -1396,12 +1470,12 @@ async function race(sid){
     if(M === undefined){ M = null; rpc("qz_host_masters", { p_session: sid }).then(m => { M = m || { list: [] }; draw(true); if(!partied){ partied = true; celebrate(M); } }).catch(() => { M = { list: [] }; }); }
     app.innerHTML = `<div style="text-align:center;margin-top:4vh"><h1>🏆 ${esc(S.title)}</h1>
       <div style="display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:80px 0 30px">${[1,0,2].map(i=>top[i]?`<div class="pop" style="background:#ffffff14;border-radius:14px 14px 0 0;width:min(30%,220px);padding:16px 8px;height:${[220,170,140][i]}px"><div style="margin-top:-60px" class="dance">${QZ.avatar(top[i].name,72)}</div><div style="font:800 34px Sora;color:var(--em)">${i+1}</div><div style="font:700 20px Sora;margin-top:6px;overflow:hidden;text-overflow:ellipsis">${esc(top[i].name)}</div><div style="color:#9fb8ad">${top[i].score} pts · ${top[i].correct_count}/${NQ}</div></div>`:"").join("")}</div>
-      ${mastersBlock(M)}<div class="row" style="justify-content:center;margin-top:22px"><a class="btn big" href="#report/${sid}">Open the report</a><a class="btn big line" style="background:transparent;color:#fff" href="#library">My quizzes</a></div></div>`;
+      ${funEnd(S, players, players.reduce((a, p) => a + (p.correct_count || 0), 0), bossHp(NQ || 1, players.length))}${mastersBlock(M)}<div class="row" style="justify-content:center;margin-top:22px"><a class="btn big" href="#report/${sid}">Open the report</a><a class="btn big line" style="background:transparent;color:#fff" href="#library">My quizzes</a></div></div>`;
   };
   await pull(); draw(true);
   const iv = setInterval(async () => { if(!alive) return; await pull(); draw(false); }, 2000);
   const cv = setInterval(clock, 500);
-  cleanup = () => { alive = false; clearInterval(iv); clearInterval(cv); sb.removeChannel(chan); QZ.sfx.stopMusic(); if(PG) PG.stop(); if(GM) GM.stop(); removeFab(); };
+  cleanup = () => { alive = false; clearInterval(iv); clearInterval(cv); sb.removeChannel(chan); QZ.sfx.stopMusic(); if(PG) PG.stop(); if(GM) GM.stop(); removeFab(); removeFun(); };
 }
 
 /* ================= projector board for exams and homework ================= */

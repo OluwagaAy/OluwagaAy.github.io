@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=10">
+<link rel="stylesheet" href="qz.css?v=11">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#6f877d}.lfoot a{color:inherit}
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -92,7 +92,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="qz.js?v=10"></script>
+<script src="qz.js?v=11"></script>
 <script>
 (function(){
 "use strict";
@@ -230,14 +230,14 @@ async function raceNext(){
   rBusy = false; applyRx(R.reactions); renderRace();
 }
 function raceHud(){ return `<div class="hud"><span>${esc(R.title)}</span>${R.status==="play"?`<span>· ${R.index+1}/${R.total}</span>`:""}
-  ${R.total_min&&R.status==="play"?`<span class="clock" id="rcl"></span>`:""}${QZ.sfx.button()}${rxBtn()}<span class="sc">${QZ.avatar(R.me.name,22)} ${esc(R.me.name)} · ${R.me.score||0} pts${R.show_lb&&R.me.rank?` · #${R.me.rank}`:""}</span></div>`; }
+  ${R.total_min&&R.status==="play"?`<span class="clock" id="rcl"></span>`:""}${QZ.sfx.button()}${rxBtn()}${teamChip(R.me.team)}${streakChip(R.me.streak||0)}<span class="sc">${QZ.avatar(R.me.name,22)} ${esc(R.me.name)} · ${R.me.score||0} pts${R.show_lb&&R.me.rank?` · #${R.me.rank}`:""}</span></div>`; }
 let rKey = "";
 function renderRace(){
   const k = R.status + "|" + (R.index ?? "") + "|" + (R.status!=="play" ? (R.players+"|"+(R.finished||"")+"|"+R.me.rank) : "");
   if(k === rKey) return; rKey = k;
   if(R.status !== "lobby") LG.clear();
   if(R.status === "lobby"){
-    app.innerHTML = raceHud() + `<div class="centre"><div class="pop">${QZ.avatar(R.me.name,110)}</div><div class="big pop">You're in, ${esc(R.me.name)}!</div>
+    app.innerHTML = raceHud() + `<div class="centre"><div class="pop">${QZ.avatar(R.me.name,110)}</div><div class="big pop">You're in, ${esc(R.me.name)}!</div>${R.me.team && TEAMS[R.me.team] ? `<div class="tbanner" style="--tc:${TEAMS[R.me.team][1]}">${TEAMS[R.me.team][2]} You're on the ${TEAMS[R.me.team][0]} team!</div>` : ""}
       <p style="color:#a9c2b7;margin-top:10px">Look for your name on the screen. The game starts when Coach AY presses Start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d">${R.players} player(s) in · ${R.total} questions</p>
       ${LG.panel()}<p class="rx-say" style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
@@ -254,7 +254,9 @@ function renderRace(){
       try{ r = await rpc("qz_race_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); }
       catch(e){ if(/Network/.test(e.message)){ toast("No network. Try that answer again."); app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = false); return; }
         toast(e.message); rKey = ""; return raceNext(); }
-      R.me.score = r.total_score; R.me.rank = r.rank;
+      if(r && r.retry){ PW.retryUI(app, resp); return; }
+      R.me.score = r.total_score; R.me.rank = r.rank; R.me.streak = r.streak;
+      const fun = PW.after(r);
       const fb = R.feedback || "explain", qp = $("qp");
       if(fb === "none"){
         qp.insertAdjacentHTML("beforeend", `<div class="res neutral pop" style="margin-top:14px;padding:12px"><b style="font:800 20px Sora">Answer saved ✓</b></div>`);
@@ -265,12 +267,12 @@ function renderRace(){
         const mine = Array.isArray(resp) ? resp : [];
         if(q.type!=="blank") qp.querySelectorAll(".opt").forEach(b => { const i=+b.dataset.i; if(mine.includes(i)){ b.classList.remove("dim"); b.classList.add(r.correct===true?"right":"wrong"); } });
         qp.insertAdjacentHTML("beforeend", `<div class="res ${r.correct===true?"good":r.correct===false?"badr":"neutral"} pop" style="margin-top:14px;padding:12px">
-          <b style="font:800 22px Sora">${r.correct===true?"✅ Correct! +"+r.score:r.correct===false?"❌ Wrong":"Answer saved"}</b></div>`);
+          <b style="font:800 22px Sora">${r.correct===true?"✅ Correct! +"+r.score:r.correct===false?"❌ Wrong":"Answer saved"}</b>${fun}</div>`);
         setTimeout(() => { rKey = ""; raceNext(); }, 1100); return;
       }
       if(r.answer && Array.isArray(r.answer) && q.type!=="blank") qp.querySelectorAll(".opt").forEach(b => { const i=+b.dataset.i; b.classList.remove("dim"); b.classList.add(r.answer.includes(i)?"right":"wrong"); });
       qp.insertAdjacentHTML("beforeend", `<div class="res ${r.correct===true?"good":r.correct===false?"badr":"neutral"} pop" style="margin-top:14px;padding:14px">
-        <b style="font:800 22px Sora">${r.correct===true?"Correct! +"+r.score:r.correct===false?"Not quite":"Answer saved"}</b>${R.show_lb?`<div>You're #${r.rank} of ${r.players}</div>`:""}</div>
+        <b style="font:800 22px Sora">${r.correct===true?"Correct! +"+r.score:r.correct===false?"Not quite":"Answer saved"}</b>${fun}${R.show_lb?`<div>You're #${r.rank} of ${r.players}</div>`:""}</div>
         ${r.explain && r.correct===false?`<div class="explain">${esc(r.explain)}</div>`:""}`);
       setTimeout(() => { rKey = ""; raceNext(); }, r.correct===false && r.explain ? 3200 : 1400);
     });
@@ -313,16 +315,25 @@ function raceTimer(){
 }
 
 /* ================= POWER-UPS ================= */
+const TEAMS = [null, ["Red","#e5484d","🔴"], ["Blue","#3b82f6","🔵"], ["Green","#22c55e","🟢"], ["Gold","#f5a524","🟡"]];
+const teamChip = t => t && TEAMS[t] ? `<span class="tchip" style="--tc:${TEAMS[t][1]}">${TEAMS[t][2]} ${TEAMS[t][0]}</span>` : "";
+const streakChip = n => n >= 2 ? `<span class="schip">🔥${n}</span>` : "";
 const PW = (() => {
   let st = null;
-  const KIND = { fifty:["✂️","50/50","Removes two wrong answers"], double:["✖️2","Double points","Doubles your points if you get that one right"] };
+  const KIND = {
+    fifty:["✂️","50/50","Removes two wrong answers"], hint:["💡","Hint","Removes one wrong answer"],
+    double:["✖️2","Double points","Double points if you get it right"], retry:["🔁","Second chance","Wrong? One more try for half points"],
+    freeze:["❄️","Freeze","+10 seconds on one question"], shield:["🛡️","Shield","Saves your 🔥 streak once, by itself"],
+    mystery:["🎁","Mystery box","A surprise power-up!"], steal:["🧲","Steal","Take 100 points from the leader"] };
+  const ORDER = ["fifty","hint","double","retry","freeze","shield","mystery","steal"];
   const load = async () => { try{ st = await rpc("qz_power_get", { p_player: ME.player, p_token: ME.token }); }catch(e){} return st; };
-  const chips = () => ["fifty","double"].filter(k => st[k] > 0).map(k => `<span class="pw-chip">${KIND[k][0]} ${KIND[k][1]}${st[k]>1?` ×${st[k]}`:""}</span>`).join("") || `<span style="color:#7f978d">all used</span>`;
+  const kinds = () => ORDER.filter(k => st && (st.kinds||[]).includes(k));
+  const chips = () => kinds().filter(k => st[k] > 0).map(k => `<span class="pw-chip">${KIND[k][0]} ${KIND[k][1]}${st[k]>1?` ×${st[k]}`:""}</span>`).join("") || `<span style="color:#7f978d">all used</span>`;
   async function mountPick(){
     if(!st) await load(); const el = $("pwslot"); if(!el || !st || !st.on) return;
-    if(st.picked){ el.innerHTML = `<div class="pw-have">⚡ Your power-up${st.fifty+st.double>1?"s":""}: ${chips()}<small>Look for the button above the question when you need it.</small></div>`; return; }
-    el.innerHTML = `<div class="pw-pick"><b>⚡ Pick your power-up</b><p>Choose one to use during the quiz.</p>
-      <div class="pw-opts">${["fifty","double"].map(k => `<button data-pk="${k}"><i>${KIND[k][0]}</i><b>${KIND[k][1]}</b><span>${KIND[k][2]}</span></button>`).join("")}</div></div>`;
+    if(st.picked){ el.innerHTML = `<div class="pw-have">⚡ Your power-ups: ${chips()}<small>Use them from the buttons above each question. Get 3 right in a row to earn more! 🔥</small></div>`; return; }
+    el.innerHTML = `<div class="pw-pick"><b>⚡ Pick your power-up</b><p>Choose one now. Earn more during the game with 🔥 streaks.</p>
+      <div class="pw-opts">${kinds().map(k => `<button data-pk="${k}"><i>${KIND[k][0]}</i><b>${KIND[k][1]}</b><span>${KIND[k][2]}</span></button>`).join("")}</div></div>`;
     el.querySelectorAll("[data-pk]").forEach(b => b.onclick = async () => {
       el.querySelectorAll("[data-pk]").forEach(x => x.disabled = true);
       try{ st = await rpc("qz_power_pick", { p_player: ME.player, p_token: ME.token, p_kind: b.dataset.pk }); QZ.sfx.play("join"); toast(`${KIND[b.dataset.pk][0]} ${KIND[b.dataset.pk][1]} is yours!`); }
@@ -331,20 +342,45 @@ const PW = (() => {
   }
   function bar(q){
     if(!st || !st.on || !q) return "";
-    const f = st.fifty > 0 && q.type === "mcq" && (q.options||[]).length >= 3, armed = st.armed === q.id, d = !armed && st.double > 0 && !QZ.act.is(q.type) && q.type !== "open";
-    if(!f && !d && !armed) return "";
-    return `<div class="pw-bar" id="pwb">${f?`<button data-pu="fifty">✂️ 50/50${st.fifty>1?` ×${st.fifty}`:""}</button>`:""}${armed?`<span class="pw-armed">✖️2 Double points armed!</span>`:d?`<button data-pu="double">✖️2 Double points${st.double>1?` ×${st.double}`:""}</button>`:""}</div>`;
+    const scored = !QZ.act.is(q.type) && q.type !== "open", choice = q.type === "mcq" && (q.options||[]).length >= 3;
+    const can = { fifty: choice, hint: choice, double: scored && st.armed !== q.id, retry: scored && st.retrying !== q.id, freeze: st.frozen !== q.id, mystery: true, steal: true };
+    const btns = kinds().filter(k => k !== "shield" && st[k] > 0 && can[k]).map(k => `<button data-pu="${k}" title="${KIND[k][2]}">${KIND[k][0]} ${KIND[k][1]}${st[k]>1?` ×${st[k]}`:""}</button>`);
+    const flags = [st.armed === q.id ? `<span class="pw-armed">✖️2 armed!</span>` : "", st.retrying === q.id ? `<span class="pw-armed">🔁 Second chance ready</span>` : "",
+      st.frozen === q.id ? `<span class="pw-armed">❄️ +10s</span>` : "", st.shield > 0 ? `<span class="pw-armed pw-sh">🛡️${st.shield>1?"×"+st.shield:""}</span>` : ""].join("");
+    if(!btns.length && !flags) return "";
+    return `<div class="pw-bar" id="pwb">${btns.join("")}${flags}</div>`;
   }
   function bindBar(q, root){
     root.querySelectorAll("[data-pu]").forEach(b => b.onclick = async () => {
       b.disabled = true; const k = b.dataset.pu;
-      try{ const r = await rpc("qz_power_use", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_kind: k }); st = r;
+      try{ const r = await rpc("qz_power_use", { p_player: ME.player, p_token: ME.token, p_question: (k === "mystery" || k === "steal") ? null : q.id, p_kind: k }); st = r;
         if(r.hide) r.hide.forEach(i => { const o = root.querySelector(`.opt[data-i="${i}"]`); if(o){ o.disabled = true; o.classList.add("cut"); } });
-        toast(k === "fifty" ? "✂️ Two wrong answers gone!" : "✖️2 Double points armed for this question!"); QZ.sfx.play("join");
+        if(k === "freeze"){ try{ if(R && R.q && R.q.id === q.id) R.extra = (R.extra||0) + (r.freeze_sec||10); }catch(e){} }
+        if(k === "steal"){ try{ chan && chan.send({ type:"broadcast", event:"steal", payload:{ from: ME.player, fromName: ME.name, to: r.from_id, toName: r.from, amt: r.stole } }); }catch(e){} QZ.play.confetti(30); }
+        toast({ fifty:"✂️ Two wrong answers gone!", hint:"💡 One wrong answer gone!", double:"✖️2 Double points armed!", retry:"🔁 Second chance ready. If you're wrong, you can try again.",
+          freeze:"❄️ Time frozen: +10 seconds!", mystery:`🎁 It's ${r.mystery_gave && KIND[r.mystery_gave] ? KIND[r.mystery_gave][0]+" "+KIND[r.mystery_gave][1] : "a surprise"}!`,
+          steal:`🧲 You stole ${r.stole} points from ${r.from}!` }[k]); QZ.sfx.play("join");
         const nb = $("pwb"); if(nb){ nb.outerHTML = bar(q) || "<span></span>"; bindBar(q, root); } }
       catch(e){ toast(e.message); b.disabled = false; } });
   }
-  return { load, mountPick, bar, bindBar };
+  /* streaks, earned power-ups, shields and second chances after an answer */
+  function after(r){
+    if(!r) return "";
+    let line = "";
+    if(r.shielded){ toast("🛡️ Your shield saved your streak!"); line += `<div class="funline">🛡️ Shield saved your streak</div>`; }
+    if(r.streak >= 3){ line += `<div class="funline">🔥 ${r.streak} in a row!${r.streak_bonus?` +${r.streak_bonus} bonus`:""}</div>`; if(r.streak % 3 === 0) QZ.play.confetti(40); }
+    if(r.award && KIND[r.award]){ line += `<div class="funline">🎁 Streak reward: ${KIND[r.award][0]} ${KIND[r.award][1]}</div>`; toast(`🎁 You earned ${KIND[r.award][0]} ${KIND[r.award][1]}!`); }
+    if(r.award || r.shielded) load();
+    return line;
+  }
+  function retryUI(root, resp){
+    const mine = Array.isArray(resp) ? resp : [];
+    root.querySelectorAll(".opt").forEach(o => { const i = +o.dataset.i; if(mine.includes(i)){ o.classList.add("wrong"); o.disabled = true; } else if(!o.classList.contains("cut")){ o.disabled = false; o.classList.remove("dim","sel"); } });
+    root.querySelectorAll("button.sub, .ans, .cw").forEach(x => x.disabled = false);
+    QZ.sfx.play("wrong"); toast("🔁 Not quite! Try once more for half points.");
+    if(st) st.retrying = null;
+  }
+  return { load, mountPick, bar, bindBar, after, retryUI, get: () => st };
 })();
 
 /* ================= LOBBY BATTLE (phones) ================= */
@@ -376,7 +412,8 @@ const LG = (() => {
     starwon(w){ hideStar(); starId = null; if(!w || !w.pid || !live()) return;
       if(w.pid === ME.player){ pts = w.pts; setPts(); flash("⭐ You caught the star! +3", true); QZ.play.confetti(40); }
       else flash(`⭐ ${w.name} caught the star`); },
-    champ(c){ if(!c) return; if(c.pid === ME.player){ toast("🏆 You won the lobby battle! Bonus power-up added ⚡"); PW.load(); } }
+    champ(c){ if(!c) return; if(c.pid === ME.player){ toast("🏆 You won the lobby battle! Bonus power-up added ⚡"); PW.load(); } },
+    steal(x){ if(x && x.to === ME.player){ toast(`🧲 ${x.fromName} stole ${x.amt} points from you! Get them back 💪`); QZ.sfx.play("wrong"); } }
   };
   function attach(c){ if(!c || bound === c) return; bound = c;
     Object.keys(on).forEach(ev => c.on("broadcast", { event: ev }, m => on[ev](m.payload))); }
@@ -437,7 +474,7 @@ async function refresh(){
   }finally{ busy = false; }
 }
 
-function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total && s.index>=0?`<span>· Q${s.index+1}/${s.total}</span>`:""}${QZ.sfx.button()}${rxBtn()}<span class="sc">${QZ.avatar(s.me.name,22)} ${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
+function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total && s.index>=0?`<span>· Q${s.index+1}/${s.total}</span>`:""}${QZ.sfx.button()}${rxBtn()}${teamChip(s.me.team)}${streakChip(s.me.streak||0)}<span class="sc">${QZ.avatar(s.me.name,22)} ${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
 
 let VOTED = new Set(), MYQ = 0;
 function drawAct(){
@@ -481,7 +518,7 @@ function renderLive(){
   if(s.status !== "lobby") LG.clear();
   if((s.status === "question" || s.status === "reveal") && s.q && QZ.act.is(s.q.type)) return renderAct(s);
   if(s.status === "lobby"){
-    app.innerHTML = hud() + `<div class="centre"><div class="pop"><button id="meav" class="alive" title="Tap me!" style="background:none;border:0;cursor:pointer;padding:0">${QZ.avatar(s.me.name,110)}</button></div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
+    app.innerHTML = hud() + `<div class="centre"><div class="pop"><button id="meav" class="alive" title="Tap me!" style="background:none;border:0;cursor:pointer;padding:0">${QZ.avatar(s.me.name,110)}</button></div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>${s.me.team && TEAMS[s.me.team] ? `<div class="tbanner" style="--tc:${TEAMS[s.me.team][1]}">${TEAMS[s.me.team][2]} You're on the ${TEAMS[s.me.team][0]} team!</div>` : ""}
       <p style="color:#a9c2b7;margin-top:10px">See your name on the screen? Wait for Coach AY to start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p>
       ${LG.panel()}<p class="rx-say" style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
@@ -491,7 +528,7 @@ function renderLive(){
   }
   if(s.status === "question"){
     if(s.answered){
-      app.innerHTML = hud() + `<div class="centre"><div class="big pop">Answer locked in</div><p style="color:#a9c2b7;margin-top:10px">Waiting for everyone else…</p><div class="wait"></div></div>`;
+      app.innerHTML = hud() + `<div class="centre"><div class="big pop">Answer locked in</div>${window._qzFun||""}<p style="color:#a9c2b7;margin-top:10px">Waiting for everyone else…</p><div class="wait"></div></div>`;
       return;
     }
     picked = [];
@@ -543,7 +580,9 @@ function drawTimer(){
 
 async function submitLive(q, resp){
   document.querySelectorAll("#app .opt, #app button.sub, #app input, #app textarea").forEach(b => b.disabled = true);
-  try{ await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); ST.answered = true; last = ""; refresh(); }
+  try{ const r = await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp });
+    if(r && r.retry){ PW.retryUI(app, resp); return; }
+    window._qzFun = PW.after(r); ST.answered = true; last = ""; refresh(); }
   catch(e){ toast(e.message); last = ""; refresh(); }
 }
 
