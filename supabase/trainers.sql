@@ -53,7 +53,7 @@ create or replace function public.qz_price() returns jsonb language sql stable a
     'deal', now() < '2027-01-01 00:00:00+01',
     'deal_name', 'December Bonus Deal',
     'deal_ends', '2026-12-31T23:59:59+01:00',
-    'usd', case when now() < '2027-01-01 00:00:00+01' then 3.5 else 10 end,
+    'usd', case when now() < '2027-01-01 00:00:00+01' then 5 else 10 end,
     'usd_regular', 10,
     'days', 30, 'trial_sessions', 2, 'trial_players', 30) $$;
 
