@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuizPadi Practice · Certification practice questions</title>
+<meta name="description" content="Practise for IT and cybersecurity certifications with original questions, clear explanations and timed mock exams.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#06130f">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="qz.css?v=3">
+<style>
+body{background:#f3f7f5}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.pk{display:flex;flex-direction:column;gap:10px}
+.pk .em{font-size:34px;line-height:1}
+.pk h3{font:800 19px/1.25 Sora}
+.price{font:800 24px Sora;color:var(--em-d)}
+.hero{background:linear-gradient(135deg,#06130f,#0f3b2a);color:#fff;border-radius:18px;padding:22px}
+.hero h2{font:800 clamp(22px,3vw,30px)/1.2 Sora}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stats .card b{display:block;font:800 26px Sora}
+.q{max-width:820px;margin:0 auto}
+.qt{font:700 clamp(18px,2.2vw,23px)/1.4 Sora;white-space:pre-wrap}
+.ch{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;font:500 16px Inter;color:var(--txt);cursor:pointer}
+.ch .k{flex:none;width:28px;height:28px;border-radius:8px;background:#eef2f0;display:grid;place-items:center;font-weight:800}
+.ch.sel{border-color:var(--ink)}.ch.sel .k{background:var(--ink);color:#fff}
+.ch.right{border-color:var(--em);background:var(--em-l)}.ch.right .k{background:var(--em);color:#fff}
+.ch.wrong{border-color:#e7a3a6;background:#fdf0f0}.ch.wrong .k{background:var(--bad);color:#fff}
+.ch:disabled{cursor:default}
+.grid{display:flex;flex-wrap:wrap;gap:6px}
+.grid button{width:38px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer;position:relative}
+.grid button.done{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid button.cur{outline:3px solid var(--em);outline-offset:1px}
+.grid button.flag::after{content:"⚑";position:absolute;top:-8px;right:-6px;font-size:13px;color:#e08a00}
+.grid button.ok{background:var(--em);border-color:var(--em);color:#fff}.grid button.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.clock{font:800 20px Sora;font-variant-numeric:tabular-nums}
+.clock.low{color:var(--bad)}
+.lock{background:#fff8e6;border:1px solid #f3dfa8;border-radius:14px;padding:14px 16px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="practice.html" aria-label="QuizPadi Practice"><span id="logo"></span><b style="font:inherit;color:#fff">Quiz<span>Padi</span></b><small>Practice</small></a>
+  <span class="grow"></span><a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px">❓ Help</a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
+<main class="wrap" id="app"><p class="note">Loading…</p></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="qz.js?v=3"></script>
+<script>
+"use strict";
+const { sb, $, esc, KEYS, rpc, toast, shuffle, LOGO, modal, closeModal } = QZ;
+$("logo").outerHTML = LOGO;
+const app = $("app");
+const FN_URL = "https://fxxnqdrmankpogtuiuqe.supabase.co/functions/v1/paystack";
+const PUB_KEY = "sb_publishable_gQV1yRqkXvhnqIzQOS8srQ_vHF7bGYS";
+const HELP = "hello@quizpadi.com";
+const naira = n => "₦" + Number(n||0).toLocaleString();
+const fmtDate = d => d ? new Date(d).toLocaleDateString([], { day:"numeric", month:"short", year:"numeric" }) : "–";
+let USER = null, PACK = null, QS = [], FULL = false, PROG = null, stopClock = null;
+
+/* ---------- account ---------- */
+async function loadUser(){
+  const { data:{ session } } = await sb.auth.getSession(); USER = session && session.user;
+  $("acct").innerHTML = USER ? `${esc(USER.email)} · <a href="#" id="so" style="color:#9fd8bd">Sign out</a>` : `<a href="#" id="si" style="color:#9fd8bd">Sign in</a>`;
+  if(USER) $("so").onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
+  else $("si").onclick = e => { e.preventDefault(); signInDialog(); };
+}
+function signInDialog(why){
+  modal(`<h3>Sign in</h3><p style="margin-top:6px">${esc(why || "Sign in to save your progress and unlock full practice packs.")}</p>
+    <button class="btn big line" id="g" style="width:100%;margin-top:14px">Continue with Google</button>
+    <button class="btn big line" id="m" style="width:100%;margin-top:10px">Continue with Microsoft</button>`);
+  const back = location.href.split("#")[0] + location.hash;
+  $("g").onclick = () => sb.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: back } });
+  $("m").onclick = () => sb.auth.signInWithOAuth({ provider:"azure", options:{ redirectTo: back, scopes:"email openid profile" } });
+}
+function helpDialog(topic, extra){
+  const body = `Hi QuizPadi team,\n\n(Tell us what happened here.)\n\n---\nAccount: ${USER ? USER.email : "(not signed in)"}\nPack: ${PACK ? PACK.title : "-"}\nPage: ${location.href}\n${extra ? extra + "\n" : ""}Time: ${new Date().toString()}`;
+  const sub = `QuizPadi Practice help: ${topic || "I need help"}`;
+  modal(`<h3>Need help?</h3><p style="margin-top:8px">Paid but the pack didn't unlock, can't sign in, or a question looks wrong? Email us and we'll sort it out, usually within 24 hours.</p>
+    ${extra ? `<p class="note" style="margin-top:8px;background:#f3f7f5;border-radius:10px;padding:8px 10px;white-space:pre-wrap">${esc(extra)}</p>` : ""}
+    <a class="btn big" style="width:100%;margin-top:14px" href="mailto:${HELP}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}">✉️ Email ${HELP}</a>
+    <a class="btn line" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&to=${HELP}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}">Open in Gmail</a>`);
+}
+$("helpBtn").onclick = e => { e.preventDefault(); helpDialog(); };
+
+/* ---------- payments ---------- */
+async function call(action, payload){
+  const { data:{ session } } = await sb.auth.getSession();
+  const r = await fetch(FN_URL + "?action=" + action, { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+  const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || "Something went wrong."); return j;
+}
+async function buy(pack, test){
+  if(!USER) return signInDialog(`Sign in first, so ${pack.title} is unlocked on your account after you pay.`);
+  toast("Opening secure payment…");
+  try{ const j = await call("pack_init", { pack_id: pack.id, test: !!test }); if(test) sessionStorage.setItem("qz_test_pay","1"); location.href = j.url; }
+  catch(e){ helpDialog("Payment won't start", `Pack: ${pack.title}\nError: ${QZ.friendly(e)}`); }
+}
+async function verify(ref, packId){
+  app.innerHTML = `<div class="card" style="max-width:480px;margin:10vh auto;text-align:center"><h2>Unlocking your pack…</h2><p class="note">This takes a few seconds.</p></div>`;
+  const test = sessionStorage.getItem("qz_test_pay") === "1"; sessionStorage.removeItem("qz_test_pay");
+  try{ const j = await call("pack_verify", { reference: ref, test }); QZ.sfx && QZ.sfx.play("fanfare");
+    toast(test ? "Test payment confirmed ✅ (no real money)" : `Unlocked until ${fmtDate(j.until)} 🎉`); }
+  catch(e){ helpDialog("Pack not unlocked", `Payment reference: ${ref}\nError: ${QZ.friendly(e)}`);
+    document.querySelector(".mbox h3").textContent = "We couldn't confirm your payment yet";
+    document.querySelector(".mbox p").textContent = "If money left your account, please don't pay again. Email us with the details below and we'll unlock the pack by hand."; }
+  location.hash = "#/p/" + packId;
+}
+
+/* ---------- pages ---------- */
+async function list(){
+  app.innerHTML = `<p class="note">Loading…</p>`;
+  let packs = []; try{ packs = await rpc("qz_packs_list"); }catch(e){ app.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  app.innerHTML = `<div style="max-width:760px;margin:6px 0 20px"><h2 style="font:800 clamp(24px,3.4vw,34px)/1.2 Sora">Pass your certification with confidence</h2>
+      <p class="note" style="font-size:16px;margin-top:8px">Original practice questions with clear explanations, timed mock exams and progress tracking. Try free questions before you buy.</p></div>
+    <div class="packs">${packs.length ? packs.map(p => `<div class="card pk"><div class="row"><span class="em">${esc(p.emoji||"📘")}</span>${!p.published?`<span class="pill warn">Draft (only you see this)</span>`:""}${p.my_until?`<span class="pill">Unlocked</span>`:""}</div>
+      <h3>${esc(p.title)}</h3><p class="note">${esc(p.description||"")}</p>
+      <div class="note">${p.questions} questions · ${p.free_count} free · mock: ${Math.min(p.mock_size, p.questions)} Qs in ${p.mock_minutes} min${p.best_mock!=null?` · your best mock: <b>${p.best_mock}%</b>`:""}</div>
+      <div class="row" style="margin-top:auto"><span class="price grow">${p.my_until ? `<span class="note">Until ${fmtDate(p.my_until)}</span>` : `${naira(p.price_ngn)} <span class="note" style="font:500 13px Inter">/ ${p.access_days} days</span>`}</span>
+        <a class="btn" href="#/p/${p.id}">${p.my_until ? "Practise" : "Try free"}</a></div></div>`).join("") : `<div class="card"><p>New practice packs are coming soon.</p></div>`}</div>`;
+}
+async function packHome(id){
+  if(stopClock){ stopClock(); stopClock = null; }
+  app.innerHTML = `<p class="note">Loading…</p>`;
+  try{ const d = await rpc("qz_pack_questions", { p_pack: id }); PACK = d.pack; QS = d.questions; FULL = d.full;
+    PROG = USER ? await rpc("qz_pack_progress", { p_pack: id }) : { attempts: [], latest: {} }; }
+  catch(e){ app.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p><a class="btn line" href="#/">All packs</a></div>`; return; }
+  const latest = PROG.latest || {}, ids = QS.map(q => q.id);
+  const right = ids.filter(i => latest[i] === true).length, wrong = ids.filter(i => latest[i] === false).length, unseen = ids.length - right - wrong;
+  const mocks = PROG.attempts.filter(a => a.mode === "mock"), best = mocks.length ? Math.max(...mocks.map(a => Math.round(100*a.score/a.total))) : null;
+  const pct = PACK.total ? Math.round(100*right/PACK.total) : 0;
+  app.innerHTML = `<a href="#/" class="note">← All packs</a>
+    <div class="hero" style="margin-top:10px"><div class="row"><span style="font-size:40px">${esc(PACK.emoji||"📘")}</span><div class="grow"><h2>${esc(PACK.title)}</h2>
+      <p style="color:#cfe3da;margin-top:4px">${esc(PACK.description||"")}</p></div></div>
+      <div style="margin-top:12px">${FULL ? `<span class="pill">Full access${PACK.until?` until ${fmtDate(PACK.until)}`:""}</span>`
+        : `<div class="lock" style="color:var(--txt);margin-top:4px"><b>You're using the free sample: ${QS.length} of ${PACK.total} questions.</b>
+          <div class="row" style="margin-top:10px"><span class="grow">Unlock all ${PACK.total} questions, timed mock exams and progress tracking for <b>${naira(PACK.price_ngn)}</b> (${PACK.access_days} days).</span>
+          <button class="btn" id="buy">Unlock · ${naira(PACK.price_ngn)}</button></div></div>`}</div></div>
+    <div class="stats" style="margin-top:16px"><div class="card"><b>${pct}%</b>of the bank mastered</div><div class="card"><b>${right}</b>right last time</div>
+      <div class="card"><b>${wrong}</b>to review</div><div class="card"><b>${best==null?"–":best+"%"}</b>best mock score</div></div>
+    ${USER ? "" : `<p class="note" style="margin-top:10px"><a href="#" id="si2">Sign in</a> to save your progress.</p>`}
+    <div class="card" style="margin-top:16px"><h3>Start</h3><div class="row" style="margin-top:12px;gap:10px">
+      <button class="btn big" id="pAll">📝 Practise ${unseen && unseen < QS.length ? "new questions" : "all questions"}</button>
+      ${wrong ? `<button class="btn big line" id="pWrong">🔁 Retry ${wrong} I got wrong</button>` : ""}
+      <button class="btn big dark" id="mock" ${FULL ? "" : "disabled title='Unlock the pack for timed mocks'"}>⏱ Timed mock exam</button></div>
+      <p class="note" style="margin-top:10px">Practice: see the answer and explanation after each question. Mock: ${Math.min(PACK.mock_size, PACK.total)} random questions in ${PACK.mock_minutes} minutes, scored at the end like the real exam.</p></div>
+    ${PROG.attempts.length ? `<div class="card" style="margin-top:16px"><h3 style="margin-bottom:8px">Recent attempts</h3><table class="t"><tr><th>Date</th><th>Mode</th><th>Score</th><th>Time</th></tr>
+      ${PROG.attempts.slice(0,10).map(a => `<tr><td>${new Date(a.at).toLocaleString([], {dateStyle:"medium", timeStyle:"short"})}</td><td>${a.mode==="mock"?"⏱ Mock":"📝 Practice"}</td><td><b>${Math.round(100*a.score/a.total)}%</b> <span class="note">(${a.score}/${a.total})</span></td><td>${a.duration_sec?Math.round(a.duration_sec/60)+" min":"–"}</td></tr>`).join("")}</table></div>` : ""}
+    ${PACK && !FULL && USER && USER.email === "oluwagaayomide1@gmail.com" ? `<p class="note" style="margin-top:12px"><a href="#" id="tbuy">🧪 Test checkout (admin, no real money)</a></p>` : ""}`;
+  if($("buy")) $("buy").onclick = () => buy(PACK);
+  if($("tbuy")) $("tbuy").onclick = e => { e.preventDefault(); buy(PACK, true); };
+  if($("si2")) $("si2").onclick = e => { e.preventDefault(); signInDialog(); };
+  const pool = unseen && unseen < QS.length ? QS.filter(q => latest[q.id] === undefined) : QS;
+  $("pAll").onclick = () => practice(shuffle(pool, Date.now()));
+  if($("pWrong")) $("pWrong").onclick = () => practice(shuffle(QS.filter(q => latest[q.id] === false), Date.now()));
+  $("mock").onclick = () => mock();
+}
+
+/* ---------- marking ---------- */
+const isRight = (q, r) => {
+  if(q.type === "blank") return !!r && (q.answer||[]).some(a => String(a).trim().toLowerCase() === String(r).trim().toLowerCase());
+  const a = (q.answer||[]).slice().sort().join(","), b = (r||[]).slice().sort().join(","); return !!b && a === b; };
+const optsHtml = (q, resp, reveal) => q.type === "blank"
+  ? `<input id="bl" placeholder="Type your answer" value="${esc(resp||"")}" ${reveal?"disabled":""} style="margin-top:12px;font-size:18px">${reveal?`<p style="margin-top:8px">Correct answer: <b>${esc((q.answer||[]).join(" / "))}</b></p>`:""}`
+  : q.options.map((o,k) => { const sel = (resp||[]).includes(k), ok = (q.answer||[]).includes(k);
+      return `<button class="ch ${reveal ? (ok ? "right" : sel ? "wrong" : "") : sel ? "sel" : ""}" data-k="${k}" ${reveal?"disabled":""}><span class="k">${KEYS[k]}</span><span>${esc(o)}</span></button>`; }).join("");
+const hint = q => q.type === "msq" ? `<p class="note" style="margin-top:6px">Choose ${(q.answer||[]).length}.</p>` : "";
+function bindOpts(q, get, set){
+  app.querySelectorAll(".ch[data-k]").forEach(b => b.onclick = () => { const k = +b.dataset.k; let r = get() || [];
+    r = q.type === "msq" ? (r.includes(k) ? r.filter(x => x !== k) : [...r, k]) : [k]; set(r); });
+  if($("bl")) $("bl").oninput = e => set(e.target.value, true);
+}
+
+/* ---------- practice mode ---------- */
+function practice(list){
+  if(!list.length) return toast("Nothing to practise here.");
+  let i = 0, resp = null, checked = false; const res = [], t0 = Date.now();
+  const draw = () => { const q = list[i];
+    app.innerHTML = `<div class="q"><div class="row" style="margin-bottom:12px"><a href="#/p/${PACK.id}" class="btn sm line">✕ Stop</a><span class="grow note">Question ${i+1} of ${list.length}</span>
+        <span class="pill">${res.filter(r=>r.ok).length} right</span></div>
+      <div class="card"><div class="qt">${esc(q.text)}</div>${q.image?`<img class="qimg" src="${esc(q.image)}" alt="">`:""}${hint(q)}
+        <div id="opts">${optsHtml(q, resp, checked)}</div>
+        ${checked ? `<div class="explain" style="margin-top:14px"><b>${isRight(q, resp) ? "✅ Correct." : "❌ Not quite."}</b> ${esc(q.explain||"")}</div>` : ""}
+        <div class="row" style="margin-top:16px"><span class="grow"></span>${checked ? `<button class="btn big" id="nx">${i+1 < list.length ? "Next →" : "See results"}</button>` : `<button class="btn big" id="ck">Check answer</button>`}</div></div></div>`;
+    bindOpts(q, () => resp, (r, typing) => { resp = r; if(!typing) draw(); });
+    if($("ck")) $("ck").onclick = () => { if(resp == null || (Array.isArray(resp) && !resp.length) || resp === "") return toast("Pick an answer first.");
+      checked = true; const ok = isRight(q, resp); res.push({ q: q.id, ok }); QZ.sfx && QZ.sfx.play(ok ? "correct" : "wrong"); draw(); };
+    if($("nx")) $("nx").onclick = () => { if(i+1 < list.length){ i++; resp = null; checked = false; draw(); } else finish(); };
+  };
+  const finish = async () => { const s = res.filter(r => r.ok).length, dur = Math.round((Date.now()-t0)/1000);
+    if(USER) try{ await rpc("qz_pack_save", { p_pack: PACK.id, p_mode: "practice", p_results: res, p_duration: dur }); }catch(e){}
+    summary("Practice done", s, res.length, list, null); };
+  draw();
+}
+
+/* ---------- timed mock ---------- */
+function mock(){
+  const n = Math.min(PACK.mock_size, QS.length), list = shuffle(QS, Date.now()).slice(0, n);
+  const secs = Math.round(PACK.mock_minutes * 60 * (n / Math.max(PACK.mock_size, 1)));
+  const resp = {}, flags = new Set(); let i = 0, end = Date.now() + secs*1000, t0 = Date.now(), done = false;
+  const tick = setInterval(() => { const left = Math.max(0, Math.round((end - Date.now())/1000)); const c = $("clk");
+    if(c){ c.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`; c.classList.toggle("low", left < 60); }
+    if(left <= 0) submit(true); }, 500);
+  stopClock = () => clearInterval(tick);
+  const draw = () => { const q = list[i];
+    app.innerHTML = `<div class="q"><div class="row" style="margin-bottom:12px"><span class="pill grey">⏱ Mock exam</span><span class="grow note">Question ${i+1} of ${n}</span><span class="clock" id="clk"></span></div>
+      <div class="card"><div class="qt">${esc(q.text)}</div>${q.image?`<img class="qimg" src="${esc(q.image)}" alt="">`:""}${hint(q)}
+        <div>${optsHtml(q, resp[q.id], false)}</div>
+        <div class="row" style="margin-top:16px"><button class="btn line" id="pv" ${i?"":"disabled"}>← Back</button><button class="btn line" id="fl">${flags.has(q.id)?"⚑ Unflag":"⚑ Flag for review"}</button><span class="grow"></span>
+          ${i+1 < n ? `<button class="btn" id="nx">Next →</button>` : `<button class="btn dark" id="sb">Submit exam</button>`}</div></div>
+      <div class="card" style="margin-top:12px"><div class="grid">${list.map((x,k) => `<button data-j="${k}" class="${resp[x.id]!=null && resp[x.id]!=="" && !(Array.isArray(resp[x.id])&&!resp[x.id].length)?"done":""} ${k===i?"cur":""} ${flags.has(x.id)?"flag":""}">${k+1}</button>`).join("")}</div>
+        <div class="row" style="margin-top:10px"><span class="note grow">⚑ = flagged. Dark = answered.</span><button class="btn sm dark" id="sb2">Submit exam</button></div></div></div>`;
+    bindOpts(q, () => resp[q.id], (r, typing) => { resp[q.id] = r; if(!typing) draw(); });
+    $("pv").onclick = () => { i--; draw(); }; if($("nx")) $("nx").onclick = () => { i++; draw(); };
+    $("fl").onclick = () => { flags.has(q.id) ? flags.delete(q.id) : flags.add(q.id); draw(); };
+    app.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { i = +b.dataset.j; draw(); });
+    const ask = () => { const left = list.filter(x => resp[x.id]==null || resp[x.id]==="" || (Array.isArray(resp[x.id])&&!resp[x.id].length)).length;
+      modal(`<h3>Submit your exam?</h3><p style="margin-top:8px">${left ? `You have <b>${left}</b> unanswered question(s). ` : ""}${flags.size ? `<b>${flags.size}</b> flagged for review. ` : ""}You can't change answers after submitting.</p>
+        <div class="row" style="margin-top:14px"><button class="btn line grow" onclick="QZ.closeModal()">Keep going</button><button class="btn dark grow" id="yes">Submit</button></div>`);
+      $("yes").onclick = () => { closeModal(); submit(false); }; };
+    if($("sb")) $("sb").onclick = ask; $("sb2").onclick = ask;
+    const c = $("clk"), left = Math.max(0, Math.round((end - Date.now())/1000)); c.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  };
+  const submit = async auto => { if(done) return; done = true; clearInterval(tick); stopClock = null;
+    if(auto) toast("Time's up. Your exam was submitted.");
+    const res = list.map(q => ({ q: q.id, ok: isRight(q, resp[q.id]) })), s = res.filter(r => r.ok).length;
+    if(USER) try{ await rpc("qz_pack_save", { p_pack: PACK.id, p_mode: "mock", p_results: res, p_duration: Math.round((Date.now()-t0)/1000) }); }catch(e){}
+    summary("Mock exam result", s, n, list, resp); };
+  draw();
+}
+
+/* ---------- results + review ---------- */
+function summary(title, s, n, list, resp){
+  const pct = Math.round(100*s/n), pass = pct >= 70;
+  app.innerHTML = `<div class="q"><div class="hero" style="text-align:center"><div style="font-size:15px;color:#cfe3da">${esc(title)} · ${esc(PACK.title)}</div>
+      <div style="font:800 56px Sora;color:${pass?"var(--em)":"#ffb4b6"}">${pct}%</div><div>${s} of ${n} correct</div>
+      ${resp ? `<p style="margin-top:8px;color:#cfe3da">${pass ? "🎉 Above the 70% mark. Keep it up until you're scoring 80%+ consistently." : "Below 70%. Review the explanations below, then retry the ones you missed."}</p>` : ""}
+      <div class="row" style="justify-content:center;margin-top:14px"><a class="btn" href="#/p/${PACK.id}">Back to pack</a>${USER?"":`<button class="btn line" id="si3" style="background:transparent;color:#fff">Sign in to save scores</button>`}</div></div>
+    ${resp ? `<h3 style="margin:18px 0 8px">Review</h3>${list.map((q,k) => { const ok = isRight(q, resp[q.id]);
+      return `<div class="card" style="margin-top:10px;border-left:5px solid ${ok?"var(--em)":"var(--bad)"}"><div class="note">${k+1}. ${ok?"✅ Correct":"❌ Wrong"}</div><div style="font-weight:700;margin-top:4px">${esc(q.text)}</div>
+        ${optsHtml(q, resp[q.id], true)}<div class="explain">${esc(q.explain||"")}</div></div>`; }).join("")}` : ""}</div>`;
+  if($("si3")) $("si3").onclick = () => signInDialog();
+  window.scrollTo(0,0);
+}
+
+/* ---------- router ---------- */
+async function route(){
+  if(stopClock){ stopClock(); stopClock = null; }
+  const m = location.hash.match(/^#\/p\/([0-9a-f-]{36})/);
+  if(m) return packHome(m[1]);
+  return list();
+}
+(async () => {
+  await loadUser();
+  sb.auth.onAuthStateChange((ev) => { if(ev === "SIGNED_IN" || ev === "SIGNED_OUT") loadUser(); });
+  const qs = new URLSearchParams(location.search), ref = qs.get("reference") || qs.get("trxref"), pk = qs.get("pack");
+  if(pk && !location.hash) location.hash = "#/p/" + pk;
+  if(ref && pk){ history.replaceState(null, "", location.pathname + "#/p/" + pk); await verify(ref, pk); }
+  window.addEventListener("hashchange", route); route();
+})();
+</script>
+</body>
+</html>
