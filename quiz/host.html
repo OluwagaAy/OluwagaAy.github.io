@@ -15,16 +15,36 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=6">
+<link rel="stylesheet" href="qz.css?v=7">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
 .tabsx a{color:#cfe3da;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:9px;font-size:15px}
 .tabsx a.on,.tabsx a:hover{background:#ffffff14;color:#fff}
 .lib{display:grid;gap:10px}
-.qcard{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.qcard h3{font-size:17px}
-.qcard .meta{color:var(--mute);font-size:13px}
+body.libpage .wrap{max-width:1480px!important}
+@media (max-width:640px){.libbar h2{width:100%}.libbar #qs{max-width:none!important;flex:1}}
+.libhead h2{font-size:clamp(24px,2.4vw,32px)}.libhead .note{margin-top:4px;font-size:15px}
+.starts{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0 28px}
+.start{border:0;border-radius:18px;padding:16px;text-align:left;cursor:pointer;color:#fff;display:flex;flex-direction:column;gap:2px;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 18px #0002}
+.start:hover{transform:translateY(-3px);box-shadow:0 12px 26px #0003}.start i{font-style:normal;font-size:28px}.start b{font:700 17px Sora;margin-top:4px}.start span{font-size:13px;opacity:.9;line-height:1.35}
+.s-ai{background:linear-gradient(135deg,#7c3aed,#db2777)}.s-ice{background:linear-gradient(135deg,#f59e0b,#ef4444)}.s-imp{background:linear-gradient(135deg,#2563eb,#0ea5e9)}.s-pst{background:linear-gradient(135deg,#0e7490,#10b981)}.s-new{background:linear-gradient(135deg,#0b3d2e,#16a34a)}
+.libbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.qcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.qcard:hover{transform:translateY(-3px);box-shadow:0 12px 28px #0b2a2014}
+.qcov{height:92px;position:relative;display:flex;align-items:center;justify-content:center}
+.qic{font-size:44px;filter:drop-shadow(0 4px 8px #0003);transition:transform .2s}.qcard:hover .qic{transform:scale(1.15) rotate(-6deg)}
+.qn{position:absolute;right:10px;top:10px;background:#fffffff0;color:#10201a;font:700 12px Inter;border-radius:99px;padding:3px 9px}
+.qsrc{position:absolute;left:10px;top:10px;background:#0006;color:#fff;font:600 11px Inter;border-radius:99px;padding:3px 8px}
+.qbody{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.qbody h3{font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:42px}
+.qbody .meta{color:var(--mute);font-size:13px}
+.qplay{width:100%;margin-top:auto}
+.qact{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px}.qact .btn{padding-left:4px;padding-right:4px;font-size:13px}
+.qdel{color:var(--bad)!important;border-color:#f3c5c5!important}
+@media (max-width:1100px){.starts{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.starts{grid-template-columns:1fr 1fr}.start span{display:none}.s-new{grid-column:1/-1}}
 .ed-q{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;margin-bottom:10px}
 .ed-q .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ed-q .num{font:800 15px Sora;background:var(--ink);color:#fff;border-radius:8px;padding:3px 9px}
@@ -82,7 +102,7 @@ body.live .wrap{max-width:1400px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qz.js?v=6"></script>
+<script src="qz.js?v=7"></script>
 <script>
 (function(){
 "use strict";
@@ -557,7 +577,7 @@ async function fetchAll(mk){ let out = [], i = 0;
 
 function route(){
   if(cleanup){ cleanup(); cleanup = null; }
-  document.body.classList.remove("live"); $("nav").classList.remove("hide");
+  document.body.classList.remove("live", "libpage"); $("nav").classList.remove("hide");
   const [v, id] = (location.hash.slice(1) || "library").split("/");
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.v === v || (v==="report"&&a.dataset.v==="reports")));
   window.scrollTo(0,0);
@@ -644,11 +664,21 @@ function packForm(p, quizzes){
 
 /* ================= library ================= */
 async function library(){
-  app.innerHTML = `<div class="row" style="margin-bottom:16px"><h2 class="grow">My quizzes</h2>
-    <input id="qs" placeholder="Search" style="max-width:220px">
-    <button class="btn line" id="imp">Import spreadsheet</button><button class="btn line" id="pst">Paste</button><button class="btn line" id="ai">✨ Create with AI</button><button class="btn line" id="ice" title="A ready-made set of live activities">🎉 Icebreaker</button><button class="btn" id="nw">+ New quiz</button></div>
-    <input type="file" id="fi" accept=".xlsx,.xls,.csv" class="hide" multiple><div class="lib" id="lib"><p class="note">Loading…</p></div>`;
-  if($("ice")) $("ice").onclick = async () => { const b = $("ice"); b.disabled = true; try{ const id = await createQuiz("🎉 Class icebreaker", ICEBREAKER, "manual"); toast("Icebreaker ready. Edit it or press ▶ Play."); location.hash = "#edit/" + id; }catch(e){ b.disabled = false; } };
+  document.body.classList.add("libpage");
+  const first = (USER.user_metadata && (USER.user_metadata.full_name || USER.user_metadata.name) || "").split(" ")[0];
+  const hr = new Date().getHours(), hi = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+  app.innerHTML = `<div class="libhead"><div><h2>${hi}${first?`, ${esc(first)}`:""} 👋</h2><p class="note" id="libstat">Loading your quizzes…</p></div></div>
+    <div class="starts">
+      <button class="start s-ai" id="ai"><i>✨</i><b>Create with AI</b><span>Type a topic or paste notes. Questions in seconds.</span></button>
+      <button class="start s-ice" id="ice"><i>🎉</i><b>Icebreaker</b><span>Ready-made poll, word cloud, rating and Q&amp;A.</span></button>
+      <button class="start s-imp" id="imp"><i>📥</i><b>Import</b><span>Wayground or Excel spreadsheet.</span></button>
+      <button class="start s-pst" id="pst"><i>📋</i><b>Paste</b><span>Questions from a doc or chat.</span></button>
+      <button class="start s-new" id="nw"><i>✍️</i><b>New quiz</b><span>Start from a blank quiz.</span></button>
+    </div>
+    <div class="libbar"><h2 class="grow">My quizzes</h2><input id="qs" placeholder="🔍 Search your quizzes" style="max-width:280px">
+      <select id="so" style="max-width:170px"><option value="r">Most recent</option><option value="a">A to Z</option><option value="n">Most questions</option></select></div>
+    <input type="file" id="fi" accept=".xlsx,.xls,.csv" class="hide" multiple><div class="libgrid" id="lib"><p class="note">Loading…</p></div>`;
+  $("ice").onclick = async () => { const b = $("ice"); b.disabled = true; try{ const id = await createQuiz("🎉 Class icebreaker", ICEBREAKER, "manual"); toast("Icebreaker ready. Edit it or press ▶ Play."); location.hash = "#edit/" + id; }catch(e){ b.disabled = false; } };
   $("nw").onclick = async () => { const id = await createQuiz("Untitled quiz", [], "manual"); location.hash = "#edit/"+id; };
   $("imp").onclick = () => $("fi").click();
   $("fi").onchange = e => importFiles([...e.target.files]);
@@ -656,15 +686,29 @@ async function library(){
   $("ai").onclick = () => aiDialog(null);
   const { data, error } = await sb.from("qz_quizzes").select("id,title,updated_at,source,qz_questions(count)").order("updated_at", { ascending:false });
   if(error) return $("lib").innerHTML = `<p class="err">${esc(error.message)}</p>`;
-  const draw = f => {
-    const rows = data.filter(z => !f || z.title.toLowerCase().includes(f));
-    $("lib").innerHTML = rows.length ? rows.map(z => `<div class="card qcard"><div class="grow"><h3>${esc(z.title)}</h3><div class="meta">${z.qz_questions[0].count} questions · updated ${new Date(z.updated_at).toLocaleDateString()}${z.source==="wayground"?" · from Wayground":""}</div></div>
-      <button class="btn sm" data-a="race" data-id="${z.id}">▶ Play live</button><button class="btn sm line" data-a="homework" data-id="${z.id}">Assign</button><button class="btn sm line" data-a="exam" data-id="${z.id}">Exam</button>
-      <button class="btn sm line" data-a="edit" data-id="${z.id}">Edit</button><button class="btn sm red" data-a="del" data-id="${z.id}" aria-label="Delete">🗑</button></div>`).join("")
-      : `<div class="card"><p>No quizzes yet. Make one, let AI write one for you (✨ Create with AI), or import a Wayground spreadsheet.</p></div>`;
+  const nq = z => (z.qz_questions[0]||{}).count || 0;
+  const totQ = data.reduce((a, z) => a + nq(z), 0);
+  $("libstat").innerHTML = data.length ? `You have <b>${data.length}</b> quiz${data.length===1?"":"zes"} with <b>${totQ.toLocaleString()}</b> questions. What are we playing today?` : `Let's make your first quiz. Pick a way to start 👇`;
+  const icon = t => { t = t.toLowerCase();
+    return /icebreak|🎉/.test(t) ? "🎉" : /cyber|secur|sc-|hack|threat/.test(t) ? "🛡️" : /data|analytic|excel|sql/.test(t) ? "📊" : /ab-|ai-|\bai\b|machine|gpt/.test(t) ? "🤖"
+      : /az-|azure|cloud|aws|ms-|microsoft|dp-/.test(t) ? "☁️" : /network|ccna|comptia/.test(t) ? "🌐" : /python|code|program|dev/.test(t) ? "💻" : "📘"; };
+  const GR = [["#10b981","#0e7490"],["#7c3aed","#db2777"],["#f59e0b","#ef4444"],["#2563eb","#7c3aed"],["#0ea5e9","#10b981"],["#e11d48","#f97316"],["#4f46e5","#06b6d4"],["#16a34a","#ca8a04"]];
+  const hashS = t => { let h = 0; for(const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const ago = d => { const m = (Date.now() - Date.parse(d)) / 6e4; return m < 60 ? "just now" : m < 1440 ? Math.round(m/60) + "h ago" : m < 2880 ? "yesterday" : m < 43200 ? Math.round(m/1440) + " days ago" : new Date(d).toLocaleDateString(); };
+  const draw = () => {
+    const f = $("qs").value.trim().toLowerCase(), so = $("so").value;
+    let rows = data.filter(z => !f || z.title.toLowerCase().includes(f));
+    if(so === "a") rows = rows.slice().sort((a, b) => a.title.localeCompare(b.title));
+    if(so === "n") rows = rows.slice().sort((a, b) => nq(b) - nq(a));
+    $("lib").innerHTML = rows.length ? rows.map(z => { const g = GR[hashS(z.title) % GR.length];
+      return `<div class="qcard"><div class="qcov" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span class="qic">${icon(z.title)}</span><span class="qn">${nq(z)} Qs</span>${z.source==="wayground"?`<span class="qsrc">Wayground</span>`:""}</div>
+        <div class="qbody"><h3 title="${esc(z.title)}">${esc(z.title)}</h3><div class="meta">Updated ${ago(z.updated_at)}</div>
+        <button class="btn qplay" data-a="race" data-id="${z.id}">▶ Play live</button>
+        <div class="qact"><button class="btn sm line" data-a="homework" data-id="${z.id}" title="Homework students do in their own time">📝 Assign</button><button class="btn sm line" data-a="exam" data-id="${z.id}" title="Timed, with sign-in">🎓 Exam</button><button class="btn sm line" data-a="edit" data-id="${z.id}">✏️ Edit</button><button class="btn sm line qdel" data-a="del" data-id="${z.id}" aria-label="Delete">🗑</button></div></div></div>`; }).join("")
+      : `<div class="card" style="grid-column:1/-1"><p>${f ? "No quiz matches that search." : "No quizzes yet. Pick one of the ways to start above. ✨ Create with AI is the fastest."}</p></div>`;
     $("lib").querySelectorAll("button[data-a]").forEach(b => b.onclick = () => libAction(b.dataset.a, b.dataset.id, data.find(z=>z.id===b.dataset.id)));
   };
-  draw(""); $("qs").oninput = e => draw(e.target.value.trim().toLowerCase());
+  draw(); $("qs").oninput = draw; $("so").onchange = draw;
   let seen = true; try{ seen = !!localStorage.getItem(TOUR_KEY); }catch(e){}
   if(window._qzTour || !seen){ window._qzTour = false; setTimeout(() => { if(location.hash === "#library" || location.hash === "") hostTour(); }, 500); }
 }
@@ -945,8 +989,8 @@ function startDialog(quizId, mode, title){
         <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="tm" value="q" checked style="width:20px;height:20px;margin-top:2px">A timer on each question. When it runs out the student moves on, with no points and no going back.</label>
         <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input type="radio" name="tm" value="t" style="width:20px;height:20px;margin-top:2px">One overall time limit (no timer per question). Finish all the questions within <input type="number" id="tt" value="90" min="1" style="width:80px;padding:4px 8px;display:inline-block"> minutes.</label>
         ${fbPick("explain")}${chk("rv","At the end, students can see all their answers with explanations (and download them)",true)}
-        ${chk("lb","Show the leaderboard to students",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}${masterPick()}`
-      : mode==="live" ? chk("lb","Show the leaderboard",true) + masterPick()
+        ${chk("lb","Show the leaderboard to students",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}${chk("pu","⚡ Power-ups: each student picks 50/50 or Double points in the lobby",true)}${masterPick()}`
+      : mode==="live" ? chk("lb","Show the leaderboard",true) + chk("pu","⚡ Power-ups: each student picks 50/50 or Double points in the lobby",true) + masterPick()
       : mode==="homework" ? `<label>Deadline</label><input type="datetime-local" id="dl" value="${local}">${fbPick("explain")}${chk("rv","At the end, students can see all their answers with explanations (and download them)",true)}${chk("lb","Show students their rank",true)}${chk("sq","Shuffle question order for each student",true)}${chk("so","Shuffle answer options for each student",true)}`
       : `<div class="row"><div class="grow"><label>Time limit (minutes)</label><input type="number" id="du" value="60" min="1"></div><div class="grow"><label>Pass mark (%)</label><input type="number" id="pp" value="70" min="0" max="100"></div></div>
          ${chk("st","Everyone starts together when I press Start (students wait in a lobby)",true)}${chk("sq","Shuffle question order",true)}${chk("so","Shuffle answer options",true)}${chk("rv","Show answers and explanations after submitting",false)}`;
@@ -958,6 +1002,7 @@ function startDialog(quizId, mode, title){
     const s = { notes: $("nt").value.trim() || undefined };
     if(mode==="live"){ s.leaderboard = v("lb"); }
     if($("mp") && (mode==="live"||mode==="race")) s.master_pct = Number($("mp").value);
+    if($("pu") && (mode==="live"||mode==="race")) s.powerups = v("pu");
     if(mode==="race"){ s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); const tm = (document.querySelector('input[name="tm"]:checked')||{}).value; if(tm==="t") s.total_min = Number($("tt").value)||90; s.feedback = (document.querySelector('input[name="fb"]:checked')||{}).value || "explain"; s.show_review = v("rv"); }
     if(mode==="homework"){ s.deadline = $("dl").value ? new Date($("dl").value).toISOString() : undefined; s.feedback = (document.querySelector('input[name="fb"]:checked')||{}).value || "explain"; s.instant_feedback = s.feedback !== "none"; s.show_review = v("rv"); s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); }
     if(mode==="exam"){ s.duration_min = Number($("du").value)||null; s.pass_pct = Number($("pp").value)||null; s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); s.show_review = v("rv"); s.leaderboard = false; s.require_signin = true; s.start_together = v("st"); }
@@ -997,6 +1042,12 @@ function mastersBlock(M){
     <div class="mchips">${M.list.map((m,i)=>`<span class="mchip alive" style="animation-delay:${(i*0.08).toFixed(2)}s">${QZ.avatar(m.name,34)}${esc(m.name)} <em>${m.pct}%</em></span>`).join("")}</div></div>`;
 }
 function celebrate(M){ QZ.play.confetti(140); if(M && M.list && M.list.length) setTimeout(() => QZ.play.parade(M.list), 600); }
+async function crownChamp(GM, sid){
+  if(!GM) return; const c = GM.champ(); if(!c) return;
+  try{ const r = await rpc("qz_power_grant", { p_session: sid, p_player: c.id });
+    if(r){ GM.send("champ", { pid: c.id, name: c.name, kind: r.kind }); toast(`🏆 ${c.name} won the lobby battle and gets a bonus power-up!`); } }catch(e){}
+}
+const LOBBY_HINT = `<p style="color:#9fb8ad;margin-top:12px;font-size:15px">📱 While they wait, students pick a ⚡ power-up and battle each other from their phones. The lobby champ gets a bonus power-up when you press Start.</p>`;
 function lobbyChips(players){ return players.map(p=>`<button data-k="${p.id}" title="Remove" style="display:inline-flex;align-items:center;gap:6px">${QZ.avatar(p.name,30)}${esc(p.name)}</button>`).join("") || `<span style="color:#9fb8ad">Waiting for players…</span>`; }
 
 /* ================= live host ================= */
@@ -1006,7 +1057,7 @@ async function live(sid){
   const { data:S0, error } = await sb.from("qz_sessions").select("*").eq("id", sid).single();
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { data:QS } = await sb.from("qz_questions").select("*").eq("quiz_id", S0.quiz_id).order("position").order("id");
-  let S = S0, players = [], answers = [], agg = null, offset = 0, revealing = false, alive = true, PG = null, M, partied = false;
+  let S = S0, players = [], answers = [], agg = null, offset = 0, revealing = false, alive = true, PG = null, GM = null, M, partied = false;
   const allAct = QS.length && QS.every(x => QZ.act.is(x.type));
   const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended") QZ.react.float(m.payload, true); }); chan.subscribe();
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{ t: Date.now() } });
@@ -1024,22 +1075,22 @@ async function live(sid){
     const key = [S.status, S.current_index, players.length, answers.length, agg ? JSON.stringify(agg) : ""].join("|");
     if(!force && key === lastKey) return timerOnly(); lastKey = key;
     const q = QS[S.current_index];
-    if(S.status !== "lobby" && PG){ PG.stop(); PG = null; }
+    if(S.status !== "lobby" && PG){ PG.stop(); PG = null; if(GM){ GM.stop(); GM = null; } }
     if(S.status === "lobby"){
       if(!$("pgx")){
         app.innerHTML = `<div class="lobby"><div class="joinbox"><div class="note" style="font-size:18px">Join on your phone at</div><div class="url">${JOIN_URL}</div>
             <div class="note" style="font-size:16px;margin-top:10px">with the code</div><div class="code">${S.code}</div><div id="qr"></div></div>
           <div><h1 style="font-size:clamp(28px,3.4vw,44px)">${esc(S.title)}</h1><p style="color:#9fb8ad;margin-top:8px">${QS.length} ${allAct?"activities":"questions"} · <b style="color:#fff" id="lcnt">0</b> joined</p>
-            <div class="chips" id="lchips"></div>
+            <div class="chips" id="lchips"></div>${LOBBY_HINT}
             <div class="row" style="margin-top:22px"><button class="btn big" id="st" ${QS.length?"":"disabled"}>Start game</button><a href="#library" class="btn line big" style="background:transparent;color:#fff">Exit</a></div></div></div>
           <div class="playground" id="pgx"></div>`;
         new QRCode($("qr"), { text:`https://${JOIN_URL}/?code=${S.code}`, width:170, height:170 });
-        $("st").onclick = () => act("next");
-        PG = QZ.play.create($("pgx"));
+        $("st").onclick = async () => { $("st").disabled = true; await crownChamp(GM, sid); act("next"); };
+        PG = QZ.play.create($("pgx")); GM = QZ.play.hostGame(chan, PG);
       }
       $("lcnt").textContent = players.length; $("lchips").innerHTML = lobbyChips(players);
       app.querySelectorAll("#lchips button").forEach(b => b.onclick = async () => { await sb.from("qz_players").delete().eq("id", b.dataset.k); await pull(); draw(true); ping(); });
-      if(PG) PG.sync(players);
+      if(PG) PG.sync(players); if(GM) GM.roster(players);
       return;
     }
     if((S.status === "question" || S.status === "reveal") && QZ.act.is(q.type)){
@@ -1106,7 +1157,7 @@ async function live(sid){
   await pull(); if(S.question_started_at) offset = 0; draw(true);
   const iv = setInterval(async () => { if(!alive) return; await pull(); draw(false); }, 1500);
   const tv = setInterval(() => timerOnly(), 250);
-  cleanup = () => { alive = false; clearInterval(iv); clearInterval(tv); sb.removeChannel(chan); if(PG) PG.stop(); app.dataset.sig = ""; };
+  cleanup = () => { alive = false; clearInterval(iv); clearInterval(tv); sb.removeChannel(chan); if(PG) PG.stop(); if(GM) GM.stop(); app.dataset.sig = ""; };
 }
 
 /* ================= live, self-paced (race) host dashboard ================= */
@@ -1116,7 +1167,7 @@ async function race(sid){
   const { data:S0, error } = await sb.from("qz_sessions").select("*").eq("id", sid).single();
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { count:NQ } = await sb.from("qz_questions").select("id", { count:"exact", head:true }).eq("quiz_id", S0.quiz_id);
-  let S = S0, players = [], alive = true, lastKey = "", prevRank = {}, PG = null, M, partied = false;
+  let S = S0, players = [], alive = true, lastKey = "", prevRank = {}, PG = null, GM = null, M, partied = false;
   const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended") QZ.react.float(m.payload, true); }); chan.subscribe();
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{} });
   const pull = async () => { const { data } = await sb.from("qz_players").select("id,name,score,correct_count,cur_index,finished_at,joined_at").eq("session_id", sid).order("score", { ascending:false }).order("joined_at"); players = data || []; };
@@ -1138,24 +1189,24 @@ async function race(sid){
   const draw = force => {
     const key = [S.status, players.map(p=>p.id+":"+p.score+":"+p.cur_index+":"+(p.finished_at?1:0)).join(",")].join("|");
     if(!force && key === lastKey) return; lastKey = key;
-    if(S.status !== "lobby" && PG){ PG.stop(); PG = null; }
+    if(S.status !== "lobby" && PG){ PG.stop(); PG = null; if(GM){ GM.stop(); GM = null; } }
     if(S.status === "lobby"){
       if(!$("pgx")){
         app.innerHTML = `<div class="lobby"><div class="joinbox"><div class="note" style="font-size:18px">Join on your phone at</div><div class="url">${JOIN_URL}</div>
             <div class="note" style="font-size:16px;margin-top:10px">with the code</div><div class="code">${S.code}</div><div id="qr"></div></div>
           <div><h1 style="font-size:clamp(28px,3.4vw,44px)">${esc(S.title)}</h1><p style="color:#9fb8ad;margin-top:8px">${NQ} questions · ${tot?`${tot} minutes in total`:"timer on each question"} · <b style="color:#fff" id="lcnt">0</b> joined</p>
-            <div class="chips" id="lchips"></div>
+            <div class="chips" id="lchips"></div>${LOBBY_HINT}
             <div class="row" style="margin-top:22px"><button class="btn big" id="st" ${NQ?"":"disabled"}>Start game</button><a href="#library" class="btn line big" style="background:transparent;color:#fff">Exit</a></div></div></div>
           <div class="playground" id="pgx"></div>`;
         new QRCode($("qr"), { text:`https://${JOIN_URL}/?code=${S.code}`, width:170, height:170 });
         $("st").insertAdjacentHTML("afterend", QZ.sfx.button());
-        $("st").onclick = () => { QZ.sfx.play("start"); act("start_exam"); };
-        PG = QZ.play.create($("pgx"));
+        $("st").onclick = async () => { QZ.sfx.play("start"); $("st").disabled = true; await crownChamp(GM, sid); act("start_exam"); };
+        PG = QZ.play.create($("pgx")); GM = QZ.play.hostGame(chan, PG);
       }
       QZ.sfx.music("lobby"); if(lastN >= 0 && players.length > lastN) QZ.sfx.play("join"); lastN = players.length;
       $("lcnt").textContent = players.length; $("lchips").innerHTML = lobbyChips(players);
       app.querySelectorAll("#lchips button").forEach(b => b.onclick = async () => { await sb.from("qz_players").delete().eq("id", b.dataset.k); await pull(); draw(true); });
-      if(PG) PG.sync(players);
+      if(PG) PG.sync(players); if(GM) GM.roster(players);
       return;
     }
     if(S.status === "open"){

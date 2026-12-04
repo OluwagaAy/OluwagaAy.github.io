@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=6">
+<link rel="stylesheet" href="qz.css?v=7">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#6f877d}.lfoot a{color:inherit}
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -92,7 +92,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="qz.js?v=6"></script>
+<script src="qz.js?v=7"></script>
 <script>
 (function(){
 "use strict";
@@ -203,6 +203,7 @@ function startRace(){
   chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"sync" }, () => { if(!R || R.status !== "play") raceNext(); })
     .on("broadcast", { event:"react" }, m => QZ.react.float(m.payload))
     .on("broadcast", { event:"time" }, m => { const p = m.payload || {}; if(R){ if("total_min" in p) R.total_min = p.total_min; if("extra" in p) R.extra = p.extra; } toast(p.msg || "Your teacher added more time ⏱"); }).subscribe();
+  LG.attach(chan); PW.load();
   poll = setInterval(() => { if(!R || R.status !== "play") raceNext(); }, 3500);
   tick = setInterval(raceTimer, 200);
   raceNext();
@@ -222,17 +223,19 @@ let rKey = "";
 function renderRace(){
   const k = R.status + "|" + (R.index ?? "") + "|" + (R.status!=="play" ? (R.players+"|"+(R.finished||"")+"|"+R.me.rank) : "");
   if(k === rKey) return; rKey = k;
+  if(R.status !== "lobby") LG.clear();
   if(R.status === "lobby"){
     app.innerHTML = raceHud() + `<div class="centre"><div class="pop">${QZ.avatar(R.me.name,110)}</div><div class="big pop">You're in, ${esc(R.me.name)}!</div>
       <p style="color:#a9c2b7;margin-top:10px">Look for your name on the screen. The game starts when Coach AY presses Start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d">${R.players} player(s) in · ${R.total} questions</p>
-      <p style="color:#a9c2b7;margin-top:18px;font-size:14px">While you wait, say hi to the class 👇</p>${QZ.react.bar()}</div>`;
-    QZ.react.bind(app, R.me.name, sendReact); return;
+      ${LG.panel()}<p style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
+    QZ.react.bind(app, R.me.name, sendReact); LG.mount(); return;
   }
   if(R.status === "play"){
     const q = R.q;
     const ord = R.shuffle_opts && q.type!=="poll" ? shuffle(q.options.map((_,i)=>i), ME.player+q.id) : null;
-    app.innerHTML = raceHud() + (R.total_min ? "" : `<div class="timer" id="tm"><i></i></div>`) + `<div class="panel" style="margin-top:12px" id="qp">${qBody(q, ord)}</div>`;
+    app.innerHTML = raceHud() + (R.total_min ? "" : `<div class="timer" id="tm"><i></i></div>`) + `${PW.bar(q)}<div class="panel" style="margin-top:12px" id="qp">${qBody(q, ord)}</div>`;
+    PW.bindBar(q, app);
     bindAnswer(q, async resp => {
       app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = true);
       let r;
@@ -295,6 +298,100 @@ function raceTimer(){
   }
 }
 
+/* ================= POWER-UPS ================= */
+const PW = (() => {
+  let st = null;
+  const KIND = { fifty:["✂️","50/50","Removes two wrong answers"], double:["✖️2","Double points","Doubles your points if you get that one right"] };
+  const load = async () => { try{ st = await rpc("qz_power_get", { p_player: ME.player, p_token: ME.token }); }catch(e){} return st; };
+  const chips = () => ["fifty","double"].filter(k => st[k] > 0).map(k => `<span class="pw-chip">${KIND[k][0]} ${KIND[k][1]}${st[k]>1?` ×${st[k]}`:""}</span>`).join("") || `<span style="color:#7f978d">all used</span>`;
+  async function mountPick(){
+    if(!st) await load(); const el = $("pwslot"); if(!el || !st || !st.on) return;
+    if(st.picked){ el.innerHTML = `<div class="pw-have">⚡ Your power-up${st.fifty+st.double>1?"s":""}: ${chips()}<small>Look for the button above the question when you need it.</small></div>`; return; }
+    el.innerHTML = `<div class="pw-pick"><b>⚡ Pick your power-up</b><p>Choose one to use during the quiz.</p>
+      <div class="pw-opts">${["fifty","double"].map(k => `<button data-pk="${k}"><i>${KIND[k][0]}</i><b>${KIND[k][1]}</b><span>${KIND[k][2]}</span></button>`).join("")}</div></div>`;
+    el.querySelectorAll("[data-pk]").forEach(b => b.onclick = async () => {
+      el.querySelectorAll("[data-pk]").forEach(x => x.disabled = true);
+      try{ st = await rpc("qz_power_pick", { p_player: ME.player, p_token: ME.token, p_kind: b.dataset.pk }); QZ.sfx.play("join"); toast(`${KIND[b.dataset.pk][0]} ${KIND[b.dataset.pk][1]} is yours!`); }
+      catch(e){ toast(e.message); await load(); }
+      mountPick(); });
+  }
+  function bar(q){
+    if(!st || !st.on || !q) return "";
+    const f = st.fifty > 0 && q.type === "mcq" && (q.options||[]).length >= 3, armed = st.armed === q.id, d = !armed && st.double > 0 && !QZ.act.is(q.type) && q.type !== "open";
+    if(!f && !d && !armed) return "";
+    return `<div class="pw-bar" id="pwb">${f?`<button data-pu="fifty">✂️ 50/50${st.fifty>1?` ×${st.fifty}`:""}</button>`:""}${armed?`<span class="pw-armed">✖️2 Double points armed!</span>`:d?`<button data-pu="double">✖️2 Double points${st.double>1?` ×${st.double}`:""}</button>`:""}</div>`;
+  }
+  function bindBar(q, root){
+    root.querySelectorAll("[data-pu]").forEach(b => b.onclick = async () => {
+      b.disabled = true; const k = b.dataset.pu;
+      try{ const r = await rpc("qz_power_use", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_kind: k }); st = r;
+        if(r.hide) r.hide.forEach(i => { const o = root.querySelector(`.opt[data-i="${i}"]`); if(o){ o.disabled = true; o.classList.add("cut"); } });
+        toast(k === "fifty" ? "✂️ Two wrong answers gone!" : "✖️2 Double points armed for this question!"); QZ.sfx.play("join");
+        const nb = $("pwb"); if(nb){ nb.outerHTML = bar(q) || "<span></span>"; bindBar(q, root); } }
+      catch(e){ toast(e.message); b.disabled = false; } });
+  }
+  return { load, mountPick, bar, bindBar };
+})();
+
+/* ================= LOBBY BATTLE (phones) ================= */
+const LG = (() => {
+  let roster = [], pts = 0, kind = "bonk", lastAtk = 0, starId = null, bound = null, inT = null;
+  const KINDS = [["bonk","🥊","Bonk"],["chomp","😋","Chomp"],["pillow","🪶","Pillow"],["tickle","🤣","Tickle"]];
+  const KV = Object.fromEntries(KINDS.map(k => [k[0], k]));
+  const live = () => !!$("lgp");
+  const nm = id => (roster.find(p => p.id === id) || {}).name || "Someone";
+  const send = (e, p) => { if(chan) try{ chan.send({ type:"broadcast", event:e, payload:p }); }catch(x){} };
+  const setPts = () => { const e = $("lgpts"); if(e) e.textContent = pts; };
+  function flash(t, good){ const m = $("lgmsg"); if(!m) return; m.textContent = t; m.className = "lg-msg " + (good === true ? "good" : good === false ? "bad" : ""); }
+  function closeIn(){ clearTimeout(inT); const e = $("lgin"); if(e) e.remove(); }
+  function hideStar(){ const e = $("lgstar"); if(e) e.remove(); }
+  const on = {
+    roster(p){ roster = (p && p.list) || []; draw(); },
+    atk(a){ if(!a || a.to !== ME.player || !live()) return; closeIn();
+      document.body.insertAdjacentHTML("beforeend", `<div class="lg-in" id="lgin"><p>😱 <b>${esc(nm(a.from))}</b> is coming to ${KV[a.kind]?KV[a.kind][1]+" "+KV[a.kind][2].toLowerCase():"bonk"} you!</p><button id="lgd">🛡️ DODGE!</button><i></i></div>`);
+      try{ navigator.vibrate && navigator.vibrate([80,40,80]); }catch(e){}
+      $("lgd").onclick = () => { send("dodge", { id: a.id, pid: ME.player }); $("lgd").disabled = true; $("lgd").textContent = "🛡️ Dodging…"; };
+      inT = setTimeout(closeIn, 1700); },
+    res(r){ if(!r || !live()) return;
+      if(r.pts && ME.player in r.pts){ pts = r.pts[ME.player]; setPts(); }
+      if(r.from === ME.player) flash(r.hit ? `💥 You got ${nm(r.to)}! +1` : `😤 ${nm(r.to)} dodged you!`, r.hit);
+      else if(r.to === ME.player){ closeIn(); flash(r.hit ? `😵 ${nm(r.from)} got you! Hit back 👊` : `😎 You dodged ${nm(r.from)}! +1`, !r.hit); } },
+    star(p){ if(!live() || !p) return; starId = p.id; hideStar();
+      document.body.insertAdjacentHTML("beforeend", `<button class="lg-star" id="lgstar">⭐ GRAB THE STAR!</button>`);
+      $("lgstar").onclick = () => { send("grab", { id: starId, pid: ME.player }); $("lgstar").disabled = true; $("lgstar").textContent = "⭐ Grabbing…"; }; },
+    starwon(w){ hideStar(); starId = null; if(!w || !w.pid || !live()) return;
+      if(w.pid === ME.player){ pts = w.pts; setPts(); flash("⭐ You caught the star! +3", true); QZ.play.confetti(40); }
+      else flash(`⭐ ${w.name} caught the star`); },
+    champ(c){ if(!c) return; if(c.pid === ME.player){ toast("🏆 You won the lobby battle! Bonus power-up added ⚡"); PW.load(); } }
+  };
+  function attach(c){ if(!c || bound === c) return; bound = c;
+    Object.keys(on).forEach(ev => c.on("broadcast", { event: ev }, m => on[ev](m.payload))); }
+  const panel = () => `<div class="lg-how"><b>🎮 While you wait</b><ol><li>⚡ Pick a power-up</li><li>👊 Pick a move, tap a classmate</li><li>🛡️ Attacked? Hit DODGE fast</li><li>⭐ Grab the falling stars</li></ol></div>
+    <div id="pwslot"></div>
+    <div class="lg" id="lgp"><div class="lg-h"><b>👊 Lobby battle</b><span class="lg-pts">🏆 <b id="lgpts">${pts}</b> pts</span></div>
+      <div class="lg-k">${KINDS.map(k => `<button data-k="${k[0]}" class="${k[0]===kind?"on":""}"><i>${k[1]}</i>${k[2]}</button>`).join("")}</div>
+      <div class="lg-grid" id="lgg"></div><div class="lg-msg" id="lgmsg">Watch the big screen to see your moves!</div></div>`;
+  function draw(){
+    const g = $("lgg"); if(!g) return;
+    const others = roster.filter(p => p.id !== ME.player);
+    g.innerHTML = others.length ? others.map(p => `<button data-p="${p.id}">${QZ.avatar(p.name, 44)}<br>${esc(p.name.split(" ")[0])}</button>`).join("")
+      : `<div class="empty">Waiting for classmates to join… 👀</div>`;
+    g.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+      if(Date.now() - lastAtk < 1500) return flash("😮‍💨 Catch your breath…");
+      lastAtk = Date.now(); b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit");
+      send("atk", { id: Math.random().toString(36).slice(2, 10), from: ME.player, to: b.dataset.p, kind });
+      flash(`${KV[kind][1]} Going for ${nm(b.dataset.p)}…`); });
+  }
+  function mount(){
+    const p = $("lgp"); if(!p) return;
+    p.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { kind = b.dataset.k; p.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b)); });
+    draw(); PW.mountPick();
+  }
+  function clear(){ closeIn(); hideStar(); }
+  return { attach, panel, mount, clear, on };
+})();
+window.__qzLG = LG;
+
 /* ================= LIVE GAME ================= */
 function startLive(){
   stopLive();
@@ -302,6 +399,7 @@ function startLive(){
     .on("broadcast", { event:"react" }, m => QZ.react.float(m.payload))
     .on("broadcast", { event:"sync" }, () => refresh())
     .subscribe();
+  LG.attach(chan); PW.load();
   poll = setInterval(refresh, 2500);
   tick = setInterval(drawTimer, 200);
   refresh();
@@ -365,13 +463,14 @@ function renderAct(s){
 }
 function renderLive(){
   const s = ST;
+  if(s.status !== "lobby") LG.clear();
   if((s.status === "question" || s.status === "reveal") && s.q && QZ.act.is(s.q.type)) return renderAct(s);
   if(s.status === "lobby"){
     app.innerHTML = hud() + `<div class="centre"><div class="pop"><button id="meav" class="alive" title="Tap me!" style="background:none;border:0;cursor:pointer;padding:0">${QZ.avatar(s.me.name,110)}</button></div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
       <p style="color:#a9c2b7;margin-top:10px">See your name on the screen? Wait for Coach AY to start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p>
-      <p style="color:#a9c2b7;margin-top:18px;font-size:14px">While you wait, say hi to the class 👇</p>${QZ.react.bar()}</div>`;
-    QZ.react.bind(app, s.me.name, sendReact);
+      ${LG.panel()}<p style="color:#a9c2b7;margin-top:18px;font-size:14px">Say hi to the class 👇</p>${QZ.react.bar()}</div>`;
+    QZ.react.bind(app, s.me.name, sendReact); LG.mount();
     const tr = QZ.play.SOLO; $("meav").onclick = () => { const t = tr[Math.floor(Math.random()*tr.length)]; QZ.play.trick($("meav"), t[0], 1600); };
     return;
   }
@@ -381,8 +480,8 @@ function renderLive(){
       return;
     }
     picked = [];
-    app.innerHTML = hud() + `<div class="timer" id="tm"><i></i></div><div class="panel" style="margin-top:12px">${qBody(s.q)}</div>`;
-    bindAnswer(s.q, resp => submitLive(s.q, resp));
+    app.innerHTML = hud() + `<div class="timer" id="tm"><i></i></div>${PW.bar(s.q)}<div class="panel" style="margin-top:12px">${qBody(s.q)}</div>`;
+    bindAnswer(s.q, resp => submitLive(s.q, resp)); PW.bindBar(s.q, app);
     drawTimer();
     return;
   }

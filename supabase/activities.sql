@@ -200,3 +200,7 @@ begin
 end $function$;
 grant execute on function public.qz_host_masters(uuid) to authenticated;
 -- qz_state's ended branch adds: 'masters', public.qz_masters_calc(s.id)
+
+-- Power-ups (50/50, Double points) + lobby-battle champion bonus: see migration quizpadi_powerups
+-- qz_players.powers jsonb; RPCs qz_power_get / qz_power_pick / qz_power_use (players), qz_power_grant (teacher);
+-- qz_answer and qz_race_answer double the score when powers.double_q matches the question.

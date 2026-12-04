@@ -262,7 +262,7 @@ const PLAY = (() => {
   const SOLO = [["t-dance","💃"],["t-laugh","😂"],["t-jump","🎉"],["t-spin","🌀"],["t-sleep","💤"],["t-dance","🕺"],["t-laugh","🤣"],["t-jump","🔥"]];
   function create(stage, opts){
     opts = opts || {};
-    const pets = new Map(); let timer = null;
+    const pets = new Map(); let timer = null, lastReal = 0;
     const W = () => Math.max(stage.clientWidth - 86, 10), H = () => Math.max(stage.clientHeight - 100, 10);
     const place = (p, x, y) => { p.x = clamp(x, 0, W()); p.y = clamp(y, 0, H()); p.el.style.transform = `translate(${p.x}px,${p.y}px)`; p.el.classList.toggle("flip", p.dir < 0); };
     const say = (p, txt) => { const b = document.createElement("div"); b.className = "pet-say"; b.textContent = txt; p.el.appendChild(b); setTimeout(() => b.remove(), 1900); };
@@ -281,8 +281,40 @@ const PLAY = (() => {
         setTimeout(() => say(p, rnd(["Hi! 👋","I'm here! 🙌","Let's gooo 🚀","Hello class 😄"])), 400);
       });
     }
+    const burst = (p, emo) => { for(let i = 0; i < 7; i++){ const e = document.createElement("span"); e.className = "pg-burst"; e.textContent = emo;
+        e.style.left = (p.x + 40) + "px"; e.style.top = (p.y + 30) + "px"; e.style.setProperty("--dx", (Math.random()*140-70) + "px"); e.style.setProperty("--dy", (-40-Math.random()*80) + "px");
+        stage.appendChild(e); setTimeout(() => e.remove(), 1200); } };
+    /* real moves sent from students' phones */
+    function fight(fromId, toId, kind){
+      const a = pets.get(fromId), b = pets.get(toId); if(!a || !b) return; lastReal = Date.now();
+      a.dir = b.x >= a.x ? 1 : -1; a.el.style.transitionDuration = ".8s"; a.el.style.zIndex = 5;
+      place(a, b.x - 64 * a.dir, b.y); setTimeout(() => { a.el.style.transitionDuration = ""; a.el.style.zIndex = ""; }, 900);
+      say(a, { bonk:"🥊 Here I come!", chomp:"😋 Yum yum…", pillow:"🪶 Pillow fight!", tickle:"🤣 Tickle time!" }[kind] || "👊");
+      setTimeout(() => say(b, "😱"), 500);
+    }
+    function resolve(fromId, toId, kind, hit){
+      const a = pets.get(fromId), b = pets.get(toId); if(!a || !b) return; lastReal = Date.now();
+      if(!hit){ trick(b, "t-jump"); say(b, "😎 Dodged!"); trick(a, "t-spin"); setTimeout(() => say(a, "😤 Missed!"), 300);
+        b.dir = -a.dir; place(b, b.x + 90 * a.dir, b.y + (Math.random() - .5) * 60); return; }
+      if(kind === "chomp"){ trick(a, "t-chomp", 1200); say(a, "😋 CHOMP!"); trick(b, "t-eaten", 2000); setTimeout(() => say(b, "😱 Hey!"), 250); }
+      else if(kind === "tickle"){ trick(a, "t-dance"); trick(b, "t-laugh", 1600); say(b, "🤣🤣 Stop it!"); }
+      else if(kind === "pillow"){ trick(a, "t-punch", 700); say(a, "🪶 FLUMP!"); trick(b, "t-bonked", 1400); burst(b, "🪶"); }
+      else { trick(a, "t-punch", 700); say(a, "💥 POW!"); trick(b, "t-bonked", 1400); burst(b, "💥"); setTimeout(() => say(b, "😵‍💫"), 350); }
+    }
+    let starEl = null;
+    function star(){ starGone(); starEl = document.createElement("div"); starEl.className = "pg-star";
+      starEl.style.left = (20 + Math.random() * Math.max(W() - 220, 40)) + "px"; starEl.style.top = (30 + Math.random() * Math.max(H() - 60, 20)) + "px";
+      starEl.innerHTML = "⭐<small>Grab it on your phone!</small>"; stage.appendChild(starEl); }
+    function starTo(pid){ const p = pets.get(pid), el = starEl; starEl = null; if(!el) return;
+      if(p){ el.classList.add("got"); el.style.left = (p.x + 20) + "px"; el.style.top = (p.y - 20) + "px"; setTimeout(() => { trick(p, "t-jump"); say(p, "⭐ +3!"); burst(p, "✨"); }, 600); }
+      setTimeout(() => el.remove(), 900); }
+    function starGone(){ if(starEl){ const el = starEl; starEl = null; el.classList.add("gone"); setTimeout(() => el.remove(), 500); } }
+    function board(list){ let b = stage.querySelector(".pg-board"); if(!list.length){ if(b) b.remove(); return; }
+      if(!b){ b = document.createElement("div"); b.className = "pg-board"; stage.appendChild(b); }
+      b.innerHTML = `<b>🏆 Lobby champs</b>` + list.map((x, i) => `<div>${["🥇","🥈","🥉"][i]} ${avatar(x.name, 22)} <span>${esc(x.name)}</span> <em>${x.pts}</em></div>`).join(""); }
     function step(){
       const list = [...pets.values()]; if(!list.length) return;
+      if(Date.now() - lastReal < 6000){ list.forEach(p => { if(Math.random() < .25) place(p, p.x + (Math.random() - .5) * 120, p.y + (Math.random() - .5) * 60); }); return; }
       list.forEach(p => { if(Math.random() < .5){ const dx = (Math.random() - .5) * 260; p.dir = dx < 0 ? -1 : 1; place(p, p.x + dx, p.y + (Math.random() - .5) * 140); } });
       const a = rnd(list);
       if(list.length >= 2 && Math.random() < .5){
@@ -298,7 +330,7 @@ const PLAY = (() => {
       } else { const t = rnd(SOLO); trick(a, t[0], 1700); say(a, t[1]); }
     }
     if(!calm()) timer = setInterval(() => { if(!document.hidden) step(); }, opts.every || 2300);
-    return { sync, stop(){ clearInterval(timer); }, count: () => pets.size };
+    return { sync, stop(){ clearInterval(timer); starGone(); }, count: () => pets.size, has: id => pets.has(id), fight, resolve, star, starTo, starGone, board };
   }
   /* Names (with avatars) parading across the screen: the Masters list. */
   function parade(names, ms){
@@ -323,7 +355,41 @@ const PLAY = (() => {
       c.style.animationDuration = 2.4 + Math.random() * 2 + "s"; c.style.setProperty("--x", (Math.random() * 200 - 100) + "px");
       document.body.appendChild(c); setTimeout(() => c.remove(), 5000); }
   }
-  return { create, parade, confetti, trick: trickEl, SOLO };
+  /* Lobby battle referee (runs on the teacher's screen). Phones send moves over the game channel. */
+  function hostGame(chan, pg){
+    let on = true, roster = [], star = null, sT = null, dT = null;
+    const pts = {}, pend = new Map(), last = {};
+    const name = id => (roster.find(p => p.id === id) || {}).name || "";
+    const send = (event, payload) => { if(on) try{ chan.send({ type:"broadcast", event, payload }); }catch(e){} };
+    const add = (id, n) => { pts[id] = (pts[id] || 0) + n; };
+    const drawBoard = () => pg.board(Object.entries(pts).filter(([id, v]) => v > 0 && name(id)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, v]) => ({ name: name(id), pts: v })));
+    const atk = a => {
+      if(!on || !a || !a.id || !pg.has(a.from) || !pg.has(a.to) || a.from === a.to) return;
+      const now = Date.now(); if(now - (last[a.from] || 0) < 1200) return; last[a.from] = now;
+      const kind = ["bonk","chomp","pillow","tickle"].includes(a.kind) ? a.kind : "bonk";
+      pg.fight(a.from, a.to, kind); pend.set(a.id, { a, dodged: false });
+      setTimeout(() => { const p = pend.get(a.id); pend.delete(a.id); if(!on || !p) return;
+        const hit = !p.dodged; add(hit ? a.from : a.to, 1); pg.resolve(a.from, a.to, kind, hit); drawBoard();
+        send("res", { id: a.id, from: a.from, to: a.to, hit, kind, pts: { [a.from]: pts[a.from] || 0, [a.to]: pts[a.to] || 0 } }); }, 2000);
+    };
+    const dodge = d => { const p = d && pend.get(d.id); if(p && p.a.to === d.pid) p.dodged = true; };
+    const grab = g => { if(!on || !star || !g || g.id !== star.id || !pg.has(g.pid)) return;
+      star = null; clearTimeout(sT); add(g.pid, 3); pg.starTo(g.pid); drawBoard();
+      send("starwon", { id: g.id, pid: g.pid, name: name(g.pid), pts: pts[g.pid] }); schedule(); };
+    function drop(){ if(!on) return; if(roster.length < 2) return schedule();
+      star = { id: Math.random().toString(36).slice(2, 9) }; pg.star(); send("star", { id: star.id });
+      sT = setTimeout(() => { if(star){ const id = star.id; star = null; pg.starGone(); send("starwon", { id, pid: null }); } schedule(); }, 7000); }
+    function schedule(){ clearTimeout(dT); dT = setTimeout(drop, 11000 + Math.random() * 9000); }
+    chan.on("broadcast", { event:"atk" }, m => atk(m.payload))
+        .on("broadcast", { event:"dodge" }, m => dodge(m.payload))
+        .on("broadcast", { event:"grab" }, m => grab(m.payload));
+    const hb = setInterval(() => { if(roster.length) send("roster", { list: roster }); }, 5000);
+    let sig = ""; schedule();
+    return { send, champ(){ const top = Object.entries(pts).filter(([id, v]) => v > 0 && name(id)).sort((a, b) => b[1] - a[1])[0]; return top ? { id: top[0], name: name(top[0]) } : null; },
+      roster(list){ roster = list.map(p => ({ id: p.id, name: p.name })); const s = roster.map(p => p.id).join(","); if(s !== sig){ sig = s; send("roster", { list: roster }); } },
+      stop(){ on = false; clearTimeout(dT); clearTimeout(sT); clearInterval(hb); pg.starGone(); }, _test: { atk, dodge, grab, drop } };
+  }
+  return { create, parade, confetti, trick: trickEl, SOLO, hostGame };
 })();
 
 const LOGO = `<svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>`;
