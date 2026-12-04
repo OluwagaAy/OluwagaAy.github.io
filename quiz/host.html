@@ -607,12 +607,16 @@ async function packsAdmin(){
       ${D.packs.map(p => `<tr><td><b>${esc(p.emoji||"")} ${esc(p.title)}</b><div class="note">from quiz: ${esc(p.quiz_title)}</div></td><td>${p.questions}</td><td>${naira(p.price_ngn)}<div class="note">${p.access_days} days</div></td>
         <td>${p.free_count} free<div class="note">${p.mock_size} Qs / ${p.mock_minutes} min</div></td><td>${p.active_buyers}</td><td>${naira(p.revenue)}</td>
         <td>${p.published ? `<span class="pill">Live</span>` : `<span class="pill warn">Draft</span>`}</td>
-        <td style="white-space:nowrap"><button class="btn sm line" data-e="${p.id}">Edit</button> <button class="btn sm line" data-g="${p.id}">Give access</button> <a class="btn sm line" href="practice#/p/${p.id}" target="_blank">View</a></td></tr>`).join("") || `<tr><td colspan="8" class="note">No packs yet.</td></tr>`}</table></div>
+        <td style="white-space:nowrap">${p.published ? `<button class="btn sm line" data-pub="${p.id}">Unpublish</button>` : `<button class="btn sm" data-pub="${p.id}">🚀 Publish</button>`} <button class="btn sm line" data-e="${p.id}">Edit</button> <button class="btn sm line" data-g="${p.id}">Give access</button> <a class="btn sm line" href="practice#/p/${p.id}" target="_blank">View</a></td></tr>`).join("") || `<tr><td colspan="8" class="note">No packs yet.</td></tr>`}</table></div>
     <h3 style="margin:22px 0 10px">Pack sales</h3>
     <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Student</th><th>Pack</th><th>Amount</th><th>Access until</th><th>Reference</th></tr>
       ${D.sales.map(x => `<tr><td>${new Date(x.paid_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</td><td>${esc(x.email)}</td><td>${esc(x.title||"–")}</td><td>${x.currency==="NGN"?naira(x.amount):x.currency==="TEST"?"🧪 "+naira(x.amount)+" test":x.amount}</td><td>${fmtDate(x.period_end)}</td><td class="note">${esc(x.reference)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">No sales yet.</td></tr>`}</table></div>`;
   $("pnew").onclick = () => packForm(null, D.quizzes);
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => packForm(D.packs.find(p => p.id === b.dataset.e), D.quizzes));
+  app.querySelectorAll("[data-pub]").forEach(b => b.onclick = async () => { const p = D.packs.find(x => x.id === b.dataset.pub); b.disabled = true;
+    try{ await rpc("qz_admin_pack_save", { p: { id: p.id, quiz_id: p.quiz_id, title: p.title, description: p.description || "", emoji: p.emoji || "", price_ngn: p.price_ngn,
+      access_days: p.access_days, free_count: p.free_count, mock_size: p.mock_size, mock_minutes: p.mock_minutes, published: !p.published } });
+      toast(p.published ? "Pack hidden from the shop" : "🎉 Pack is live in the shop"); packsAdmin(); }catch(e){ b.disabled = false; toast(e.message); } });
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const p = D.packs.find(x => x.id === b.dataset.g);
     modal(`<h3>Give access: ${esc(p.title)}</h3><p class="note" style="margin-top:6px">For someone who paid you directly (e.g. bank transfer), or a scholarship. Use 0 days to remove access.</p>
       <label>Student email</label><input id="ge" type="email" placeholder="student@gmail.com"><label>Days</label><input id="gd" type="number" value="${p.access_days}">
