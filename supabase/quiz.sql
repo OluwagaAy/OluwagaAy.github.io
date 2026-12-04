@@ -162,7 +162,7 @@ begin
     tries := tries + 1; if tries > 50 then raise exception 'Could not make a code'; end if;
   end loop;
   insert into public.qz_sessions(quiz_id, owner_email, code, title, mode, status, settings)
-  values (z.id, z.owner_email, c, z.title, p_mode, case when p_mode='live' then 'lobby' else 'open' end, coalesce(p_settings,'{}'::jsonb))
+  values (z.id, z.owner_email, c, z.title, p_mode, case when p_mode='live' or (p_mode='exam' and coalesce((p_settings->>'start_together')::boolean,false)) then 'lobby' else 'open' end, coalesce(p_settings,'{}'::jsonb))
   returning * into s;
   return s;
 end $$;
@@ -186,6 +186,8 @@ begin
     update public.qz_sessions set status='reveal' where id=s.id returning * into s;
   elsif p_action = 'end' then
     update public.qz_sessions set status='ended', ended_at=now() where id=s.id returning * into s;
+  elsif p_action = 'start_exam' then
+    update public.qz_sessions set status='open', question_started_at=now() where id=s.id and s.mode <> 'live' returning * into s;
   elsif p_action = 'reopen' then
     update public.qz_sessions set status=case when s.mode='live' then 'lobby' else 'open' end, ended_at=null where id=s.id returning * into s;
   else raise exception 'Unknown action'; end if;
@@ -255,7 +257,14 @@ begin
   select * into s from public.qz_sessions where id = p.session_id;
   if s.mode = 'live' then raise exception 'This is a live game.'; end if;
   if s.status = 'ended' and p.finished_at is null then raise exception 'This quiz has been closed by the teacher.'; end if;
-  if p.started_at is null then update public.qz_players set started_at = now() where id = p.id returning * into p; end if;
+  if s.status = 'lobby' then
+    return jsonb_build_object('waiting', true, 'title', s.title, 'mode', s.mode, 'settings', s.settings - 'notes', 'name', p.name,
+      'players', (select count(*) from public.qz_players where session_id = s.id));
+  end if;
+  if p.started_at is null then
+    update public.qz_players set started_at = case when coalesce((s.settings->>'start_together')::boolean,false) and s.question_started_at is not null
+      then s.question_started_at else now() end where id = p.id returning * into p;
+  end if;
   return jsonb_build_object('title', s.title, 'mode', s.mode, 'settings', s.settings - 'notes', 'now', now(),
     'started', p.started_at, 'finished', p.finished_at is not null, 'name', p.name,
     'questions', (select coalesce(jsonb_agg(public.qz_public_q(q) order by q.position, q.id), '[]'::jsonb) from public.qz_questions q where q.quiz_id = s.quiz_id),
@@ -277,11 +286,12 @@ begin
     if el > q.time_sec + 3 then raise exception 'Time is up for this question.'; end if;
   else
     if s.status = 'ended' then raise exception 'This quiz has been closed by the teacher.'; end if;
+    if s.status = 'lobby' then raise exception 'The exam has not started yet. Wait for your teacher.'; end if;
     if p.finished_at is not null then raise exception 'You already submitted.'; end if;
     if s.mode = 'homework' and (s.settings->>'deadline') is not null and now() > (s.settings->>'deadline')::timestamptz + interval '2 minutes' then
       raise exception 'The deadline has passed.'; end if;
     dur := nullif(s.settings->>'duration_min','')::numeric;
-    if dur is not null and p.started_at is not null and now() > p.started_at + make_interval(secs => dur*60 + 30) then
+    if dur is not null and p.started_at is not null and now() > p.started_at + make_interval(secs => dur*60 + 120) then
       raise exception 'Your exam time is up.'; end if;
     el := null;
   end if;
@@ -338,6 +348,25 @@ begin
   p := public.qz_player(p_player, p_token);
   update public.qz_players set tab_switches = tab_switches + 1 where id = p.id;
 end $$;
+
+-- Teacher tools for one student: extra time, let them back in after submitting, or clear their attempt.
+create or replace function public.qz_admin_player(p_player uuid, p_action text, p_minutes int default 0)
+returns void language plpgsql security definer set search_path=public as $$
+declare p public.qz_players;
+begin
+  select pl.* into p from public.qz_players pl join public.qz_sessions s on s.id = pl.session_id
+   where pl.id = p_player and s.owner_email = public.qz_me();
+  if p.id is null then raise exception 'Student not found'; end if;
+  if p_action = 'extend' then
+    update public.qz_players set started_at = coalesce(started_at, now()) + make_interval(mins => p_minutes), finished_at = null where id = p.id;
+  elsif p_action = 'unsubmit' then
+    update public.qz_players set finished_at = null where id = p.id;
+  elsif p_action = 'reset' then
+    delete from public.qz_players where id = p.id;
+  else raise exception 'Unknown action'; end if;
+end $$;
+revoke all on function public.qz_admin_player(uuid,text,int) from public, anon;
+grant execute on function public.qz_admin_player(uuid,text,int) to authenticated;
 
 revoke all on function public.qz_create_session(uuid,text,jsonb), public.qz_host(uuid,text,int) from public, anon;
 grant execute on function public.qz_create_session(uuid,text,jsonb), public.qz_host(uuid,text,int) to authenticated;

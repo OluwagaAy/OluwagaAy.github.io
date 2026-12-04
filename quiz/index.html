@@ -142,7 +142,7 @@ function startLive(){
   tick = setInterval(drawTimer, 200);
   refresh();
 }
-function stopLive(){ if(chan){ sb.removeChannel(chan); chan = null; } clearInterval(poll); clearInterval(tick); }
+function stopLive(){ if(chan){ sb.removeChannel(chan); chan = null; } clearInterval(poll); clearInterval(tick); poll = null; }
 
 let busy = false;
 async function refresh(){
@@ -260,11 +260,22 @@ function correctText(q, ans){
 /* ================= HOMEWORK & EXAM ================= */
 let P = null, ORDER = [], OPTORD = {}, cur = 0, clockT = null, finishing = false;
 
+let paperBusy = false;
 async function startPaper(){
-  stopLive();
-  app.innerHTML = `<div class="centre"><div class="wait"></div></div>`;
+  if(paperBusy) return; paperBusy = true;
+  if(!P || !P.waiting) app.innerHTML = `<div class="centre"><div class="wait"></div></div>`;
   try{ P = await rpc("qz_paper", { p_player: ME.player, p_token: ME.token }); }
-  catch(e){ store.del(ME.code); return showJoin(e.message); }
+  catch(e){ paperBusy = false;
+    if(/Network/.test(e.message)) return offlineScreen(startPaper);
+    store.del(ME.code); stopLive(); return showJoin(e.message); }
+  paperBusy = false;
+  if(P.waiting){   // exam waits for the teacher to press Start
+    if(!poll){ chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"sync" }, () => startPaper()).subscribe(); poll = setInterval(startPaper, 4000); }
+    app.innerHTML = `<div class="centre"><div class="big pop">You're in, ${esc(P.name.split(" ")[0])}!</div><p style="color:#a9c2b7;margin-top:10px">${esc(P.title)}${P.settings.duration_min?` · ${P.settings.duration_min} minutes`:""}${P.settings.pass_pct?` · pass mark ${P.settings.pass_pct}%`:""}</p>
+      <div class="wait"></div><p style="color:#a9c2b7">The exam starts when your teacher presses Start. Keep this page open.</p><p class="note" style="color:#7f978d">${P.players} student(s) ready</p></div>`;
+    return;
+  }
+  stopLive();
   if(P.finished) return finish();
   offset = Date.parse(P.now) - Date.now();
   const S = P.settings || {};
@@ -274,7 +285,8 @@ async function startPaper(){
     cur = 0;
     document.addEventListener("visibilitychange", onHide);
     if(S.duration_min) clockT = setInterval(drawClock, 500);
-    examIntro();
+    flushT = setInterval(flush, 5000); window.addEventListener("online", flush);
+    S.start_together ? exam() : examIntro();
   } else {
     cur = ORDER.findIndex(q => !(q.id in P.answered)); if(cur < 0) return finish();
     homework();
@@ -333,10 +345,10 @@ function exam(){
       <button class="btn red sm" id="sb" style="margin-top:14px">Submit exam</button></div>`;
   drawClock();
   const save = async resp => {
-    try{ await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); P.answered[q.id] = resp;
-      const nb = app.querySelector(`.nav button[data-i="${cur}"]`); if(nb) nb.classList.add("done");
-      const ac = $("acnt"); if(ac) ac.textContent = ORDER.filter(x => x.id in P.answered).length; }
-    catch(e){ toast(e.message); if(/time is up|closed|submitted/i.test(e.message)) finish(); }
+    P.answered[q.id] = resp; PENDING[q.id] = resp;
+    const nb = app.querySelector(`.nav button[data-i="${cur}"]`); if(nb) nb.classList.add("done");
+    const ac = $("acnt"); if(ac) ac.textContent = ORDER.filter(x => x.id in P.answered).length;
+    await flush();
   };
   bindAnswer(q, async resp => { await save(resp); if(q.type!=="msq" && q.type!=="mcq" && q.type!=="poll") toast("Saved"); }, { keep:true, auto:true, chosen: Array.isArray(chosen)?chosen:[] });
   if(q.type==="blank"||q.type==="open"){ const sb3 = app.querySelector("button.sub"); if(sb3) sb3.textContent = "Save answer"; }
@@ -348,6 +360,30 @@ function exam(){
       <div class="row" style="margin-top:16px"><button class="btn line" onclick="QZ.closeModal()">Keep working</button><button class="btn" id="yes">Submit</button></div>`);
     $("yes").onclick = () => { closeModal(); finish(); }; };
   $("sb").onclick = ask; if($("sb2")) $("sb2").onclick = ask;
+  if(Object.keys(PENDING).length) flush();
+}
+/* answers are kept on the phone and sent again until the server has them (bad network) */
+let PENDING = {}, flushT = null, flushing = false;
+async function flush(){
+  if(flushing) return true; flushing = true;
+  let ok = true;
+  for(const id of Object.keys(PENDING)){
+    try{ await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: id, p_response: PENDING[id] }); delete PENDING[id]; }
+    catch(e){
+      if(/Network/.test(e.message)){ ok = false; break; }
+      delete PENDING[id]; toast(e.message); if(/time is up|closed|submitted/i.test(e.message)){ flushing = false; finish(); return false; }
+    }
+  }
+  flushing = false;
+  const n = Object.keys(PENDING).length, b = $("offl");
+  if(n){ if(!b) app.insertAdjacentHTML("afterbegin", `<div id="offl" class="pill warn" style="display:block;margin-bottom:10px;padding:8px 12px">You're offline. ${n} answer(s) are saved on this phone and will be sent when you're back online. Don't close this page.</div>`);
+    else b.innerHTML = `You're offline. ${n} answer(s) are saved on this phone and will be sent when you're back online. Don't close this page.`; }
+  else if(b) b.remove();
+  return ok && !n;
+}
+function offlineScreen(retry){
+  app.innerHTML = `<div class="centre"><div class="big">Connection lost</div><p style="color:#a9c2b7;margin-top:10px">Your answers are safe. We'll carry on as soon as you're back online.</p><div class="wait"></div></div>`;
+  setTimeout(retry, 4000);
 }
 function drawClock(){
   const c = $("clk"), S = P && P.settings || {}; if(!S.duration_min || !P) return;
@@ -359,11 +395,14 @@ async function onHide(){ if(document.hidden && P && !finishing){ try{ await rpc(
 
 /* results */
 async function finish(){
-  if(finishing && !P) return; finishing = true;
+  finishing = true;
   clearInterval(clockT); document.removeEventListener("visibilitychange", onHide); closeModal();
   app.innerHTML = `<div class="centre"><div class="wait"></div></div>`;
+  if(Object.keys(PENDING).length && !(await flush())) return offlineScreen(finish);   // send saved answers first
+  clearInterval(flushT);
   let r;
-  try{ r = await rpc("qz_finish", { p_player: ME.player, p_token: ME.token }); }catch(e){ return showJoin(e.message); }
+  try{ r = await rpc("qz_finish", { p_player: ME.player, p_token: ME.token }); }
+  catch(e){ if(/Network/.test(e.message)) return offlineScreen(finish); return showJoin(e.message); }
   const pass = r.passed === true ? `<p class="pill" style="font-size:16px;margin-top:10px">PASSED</p>` : r.passed === false ? `<p class="pill bad" style="font-size:16px;margin-top:10px">Not passed yet (pass mark ${r.pass_pct}%)</p>` : "";
   app.innerHTML = `<div class="res ${r.passed===false?"neutral":"good"} pop" style="margin-top:4vh"><div style="font-weight:600">${esc(r.title)}</div>
       <div class="pts" style="font-size:56px">${r.pct==null?"Done":r.pct+"%"}</div>

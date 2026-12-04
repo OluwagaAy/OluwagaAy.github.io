@@ -322,7 +322,7 @@ function startDialog(quizId, mode, title){
     $("ms").innerHTML = mode==="live" ? chk("lb","Show the leaderboard",true)
       : mode==="homework" ? `<label>Deadline</label><input type="datetime-local" id="dl" value="${local}">${chk("fb","Show the correct answer after each question",true)}${chk("rv","Show the full review at the end",true)}${chk("lb","Show students their rank",true)}${chk("sq","Shuffle question order",false)}${chk("so","Shuffle answer options",false)}`
       : `<div class="row"><div class="grow"><label>Time limit (minutes)</label><input type="number" id="du" value="60" min="1"></div><div class="grow"><label>Pass mark (%)</label><input type="number" id="pp" value="70" min="0" max="100"></div></div>
-         ${chk("sq","Shuffle question order",true)}${chk("so","Shuffle answer options",true)}${chk("rv","Show answers and explanations after submitting",false)}`;
+         ${chk("st","Everyone starts together when I press Start (students wait in a lobby)",true)}${chk("sq","Shuffle question order",true)}${chk("so","Shuffle answer options",true)}${chk("rv","Show answers and explanations after submitting",false)}`;
   };
   $("mt").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
   draw();
@@ -331,7 +331,7 @@ function startDialog(quizId, mode, title){
     const s = { notes: $("nt").value.trim() || undefined };
     if(mode==="live"){ s.leaderboard = v("lb"); }
     if(mode==="homework"){ s.deadline = $("dl").value ? new Date($("dl").value).toISOString() : undefined; s.instant_feedback = v("fb"); s.show_review = v("rv"); s.leaderboard = v("lb"); s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); }
-    if(mode==="exam"){ s.duration_min = Number($("du").value)||null; s.pass_pct = Number($("pp").value)||null; s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); s.show_review = v("rv"); s.leaderboard = false; s.require_signin = true; }
+    if(mode==="exam"){ s.duration_min = Number($("du").value)||null; s.pass_pct = Number($("pp").value)||null; s.shuffle_q = v("sq"); s.shuffle_opts = v("so"); s.show_review = v("rv"); s.leaderboard = false; s.require_signin = true; s.start_together = v("st"); }
     $("go").disabled = true;
     try{
       const ses = await rpc("qz_create_session", { p_quiz: quizId, p_mode: mode, p_settings: s });
@@ -436,8 +436,11 @@ async function reports(){
   $("rl").querySelectorAll("tr[data-id]").forEach(r => r.onclick = () => location.hash = "#report/"+r.dataset.id);
 }
 
-async function report(sid){
-  app.innerHTML = `<p class="note">Loading…</p>`;
+let RPT = { timer:null, chan:null, code:null };
+function stopReport(){ clearInterval(RPT.timer); RPT.timer = null; if(RPT.chan){ sb.removeChannel(RPT.chan); RPT.chan = null; } }
+async function report(sid, silent){
+  if(!silent){ stopReport(); app.innerHTML = `<p class="note">Loading…</p>`; }
+  const keepY = window.scrollY;
   const { data:S, error } = await sb.from("qz_sessions").select("*").eq("id", sid).single();
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const [{ data:QS }, { data:PL }, { data:AN }] = await Promise.all([
@@ -454,21 +457,29 @@ async function report(sid){
   const barc = v => v==null?"":v>=70?"":v>=40?"mid":"low";
   const pass = S.settings && S.settings.pass_pct;
   const link = `https://${JOIN_URL}/?code=${S.code}`;
-  app.innerHTML = `<div class="row" style="margin-bottom:14px"><a href="#reports" class="btn sm line">← Reports</a><h2 class="grow">${esc(S.title)}</h2>
+  const dur = S.settings.duration_min;
+  const leftOf = p => { if(!dur || !p.started_at || p.finished_at) return null; return Math.max(0, Math.round((Date.parse(p.started_at) + dur*60000 - Date.now())/60000)); };
+  const liveNow = S.status !== "ended" && S.mode !== "live";
+  app.innerHTML = `${S.status==="lobby" && S.mode==="exam" ? `<div class="card" style="background:var(--ink);color:#fff;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div class="grow"><div style="font:800 34px Sora">${PL.length} student(s) waiting</div><div style="color:#9fb8ad">They join at ${JOIN_URL} with code <b style="color:#fff">${S.code}</b>. Everyone's ${dur?dur+"-minute ":""}clock starts when you press Start.</div>
+      <div class="chips" style="margin-top:10px">${PL.map(p=>`<span class="pill" style="background:#ffffff16;color:#fff">${esc(p.name)}</span>`).join("")}</div></div>
+      <button class="btn big" id="sx" ${PL.length?"":"disabled"}>Start exam for everyone</button></div>` : ""}
+    <div class="row" style="margin-bottom:14px"><a href="#reports" class="btn sm line">← Reports</a><h2 class="grow">${esc(S.title)}</h2>
       ${S.status!=="ended" && S.mode!=="live"?`<button class="btn sm line" id="sh">Share link</button><button class="btn sm red" id="cl">Close quiz</button>`:""}
       ${S.status==="ended" && S.mode!=="live"?`<button class="btn sm line" id="ro">Reopen</button>`:""}
-      <button class="btn sm" id="xl">Download Excel</button><button class="btn sm red" id="dl" title="Delete this report">🗑</button></div>
+      ${liveNow?`<span class="pill" title="This page refreshes itself">● Live, updates every 5 s</span>`:""}<button class="btn sm" id="xl">Download Excel</button><button class="btn sm red" id="dl" title="Delete this report">🗑</button></div>
     <p class="note" style="margin-bottom:12px">${{live:"Live game",homework:"Homework",exam:"Exam"}[S.mode]} · ${new Date(S.created_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}${S.status!=="ended"?` · open with code <b>${S.code}</b>`:""}${S.settings.deadline?` · deadline ${new Date(S.settings.deadline).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}`:""}${S.settings.notes?` · ${esc(S.settings.notes)}`:""}</p>
     <div class="stat"><div class="card"><b>${PL.length}</b>players</div><div class="card"><b>${avg==null?"–":avg+"%"}</b>average accuracy</div>
       <div class="card"><b>${PL.filter(p=>p.finished_at || S.mode==="live").length}</b>${S.mode==="live"?"took part":"submitted"}</div>
       ${pass?`<div class="card"><b>${PL.filter(p=>pct(p)>=pass).length}</b>passed (${pass}%)</div>`:""}
       <div class="card"><b>${qstat.filter(x=>x.acc!=null&&x.acc<50).length}</b>questions under 50%</div></div>
     <h3 style="margin:22px 0 10px">Students</h3>
-    <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table class="t"><tr><th>#</th><th>Name</th><th>Accuracy</th><th>Marks</th><th>Points</th><th>Answered</th>${S.mode!=="live"?"<th>Status</th>":""}${S.mode==="exam"?"<th>Tab switches</th>":""}</tr>
+    <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table class="t"><tr><th>#</th><th>Name</th><th>Accuracy</th><th>Marks</th><th>Points</th><th>Answered</th>${S.mode!=="live"?"<th>Status</th>":""}${S.mode==="exam"&&dur?"<th>Time left</th>":""}${S.mode==="exam"?"<th>Tab switches</th>":""}</tr>
       ${PL.map((p,i)=>{ const v = pct(p), n = Object.keys(by[p.id]||{}).length;
         return `<tr class="click" data-p="${p.id}"><td>${i+1}</td><td><b>${esc(p.name)}</b>${p.email?`<div class="note">${esc(p.email)}</div>`:""}</td>
         <td><div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(v)} grow"><i style="width:${v||0}%"></i></div><span>${v==null?"–":v+"%"}</span></div></td><td>${Number(p.marks)}/${total}</td><td>${p.score}</td><td>${n}/${QS.length}</td>
-        ${S.mode!=="live"?`<td>${p.finished_at?`<span class="pill">Submitted</span>`:`<span class="pill grey">In progress</span>`}${pass&&p.finished_at?` ${v>=pass?'<span class="pill">Pass</span>':'<span class="pill bad">Fail</span>'}`:""}</td>`:""}
+        ${S.mode!=="live"?`<td>${p.finished_at?`<span class="pill">Submitted</span>`:!p.started_at?`<span class="pill grey">Waiting</span>`:`<span class="pill warn">In progress</span>`}${pass&&p.finished_at?` ${v>=pass?'<span class="pill">Pass</span>':'<span class="pill bad">Fail</span>'}`:""}</td>`:""}
+        ${S.mode==="exam"&&dur?`<td>${leftOf(p)==null?"–":leftOf(p)===0?`<span class="pill bad">Time up</span>`:leftOf(p)+" min"}</td>`:""}
         ${S.mode==="exam"?`<td>${p.tab_switches?`<span class="pill ${p.tab_switches>2?"bad":"warn"}">${p.tab_switches}</span>`:"0"}</td>`:""}</tr>`; }).join("") || `<tr><td colspan="8">Nobody has joined yet.</td></tr>`}</table></div>
     <h3 style="margin:22px 0 10px">Questions <span class="note" style="font-weight:500">(hardest first)</span></h3>
     <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>#</th><th>Question</th><th>Correct</th><th>Answered</th></tr>
@@ -476,13 +487,30 @@ async function report(sid){
   app.querySelectorAll("tr[data-p]").forEach(r => r.onclick = () => { const p = PL.find(x=>x.id===r.dataset.p);
     modal(`<h3>${esc(p.name)}</h3><p class="note">${Number(p.marks)}/${total} marks · ${pct(p)??"–"}%${p.tab_switches?` · left the page ${p.tab_switches} time(s)`:""}</p>${QS.map((q,i)=>{ const a = (by[p.id]||{})[q.id];
       const show = !a ? `<span class="note">No answer</span>` : Array.isArray(a.response) && q.type!=="blank" ? a.response.map(k=>esc(q.options[k])).join("; ") : esc(Array.isArray(a.response)?a.response[0]:a.response);
-      return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${i+1}. ${a?(a.correct===true?"✅":a.correct===false?"❌":"•"):"–"}</b> ${esc(q.text.slice(0,200))}<div class="note" style="margin-top:3px">Answer given: ${show}</div></div>`; }).join("")}`); });
+      return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${i+1}. ${a?(a.correct===true?"✅":a.correct===false?"❌":"•"):"–"}</b> ${esc(q.text.slice(0,200))}<div class="note" style="margin-top:3px">Answer given: ${show}</div></div>`; }).join("")}`);
+    if(S.mode !== "live" && S.status !== "ended"){
+      $("qzModal").querySelector("h3").insertAdjacentHTML("afterend", `<div class="row" style="margin:10px 0">
+        ${S.mode==="exam"&&dur?`<button class="btn sm line" data-x="extend">+10 minutes</button>`:""}
+        ${p.finished_at?`<button class="btn sm line" data-x="unsubmit">Let them back in</button>`:""}
+        <button class="btn sm red" data-x="reset">Clear their attempt</button></div>
+        <p class="note">Use these for network problems: extra time if they lost minutes, "let them back in" if they submitted by mistake, or clear the attempt so they can start again from zero.</p>`);
+      $("qzModal").querySelectorAll("[data-x]").forEach(b => b.onclick = async () => {
+        const a = b.dataset.x;
+        if(a==="reset" && !confirm(`Delete ${p.name}'s answers so they can start again?`)) return;
+        try{ await rpc("qz_admin_player", { p_player: p.id, p_action: a, p_minutes: 10 }); closeModal(); toast(a==="extend"?"Added 10 minutes":a==="unsubmit"?"They can continue now":"Attempt cleared"); report(sid, true); }
+        catch(e){ toast(e.message); } });
+    } });
   app.querySelectorAll("tr[data-q]").forEach(r => r.onclick = () => { const q = QS.find(x=>x.id===r.dataset.q), a = AN.filter(x=>x.question_id===q.id);
     modal(`<h3 style="white-space:pre-wrap;font-size:18px">${esc(q.text)}</h3>${q.options.map((o,k)=>{ const n = a.filter(x=>Array.isArray(x.response)&&x.response.includes(k)).length;
       return `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><span style="width:20px">${(q.answer||[]).includes(k)?"✅":""}</span><span class="grow">${esc(o)}</span><b>${n}</b></div>`; }).join("")}
       ${q.type==="blank"||q.type==="open"?a.map(x=>`<div style="border-top:1px solid var(--line);padding:6px 0">${x.correct===true?"✅":x.correct===false?"❌":"•"} ${esc(Array.isArray(x.response)?x.response[0]:x.response)}</div>`).join(""):""}
       ${q.explain?`<div class="explain">${esc(q.explain)}</div>`:""}`); });
-  const setStatus = async a => { try{ await rpc("qz_host", { p_session: sid, p_action: a }); report(sid); }catch(e){ toast(e.message); } };
+  const setStatus = async a => { try{ await rpc("qz_host", { p_session: sid, p_action: a }); report(sid, true); }catch(e){ toast(e.message); } };
+  if(liveNow && !RPT.chan){ RPT.chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }); RPT.chan.subscribe(); }
+  const ping = () => { if(RPT.chan) RPT.chan.send({ type:"broadcast", event:"sync", payload:{} }); };
+  if($("sx")) $("sx").onclick = async () => { $("sx").disabled = true; await setStatus("start_exam"); ping(); setTimeout(ping, 1000); setTimeout(ping, 3000); toast("Exam started. Clocks are running."); };
+  if(liveNow && !RPT.timer){ RPT.timer = setInterval(() => { if(!$("qzModal") && !document.hidden && location.hash === "#report/"+sid) report(sid, true); }, 5000); cleanup = stopReport; }
+  if(silent) window.scrollTo(0, keepY);
   if($("cl")) $("cl").onclick = () => { if(confirm("Close this quiz? Students won't be able to answer any more.")) setStatus("end"); };
   if($("ro")) $("ro").onclick = () => setStatus("reopen");
   if($("sh")) $("sh").onclick = () => shareBox(S);
