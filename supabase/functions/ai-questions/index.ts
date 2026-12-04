@@ -4,11 +4,19 @@
 // Secrets (set by the account owner in Supabase > Edge Functions > Secrets):
 //   GEMINI_API_KEY  — from Google AI Studio (aistudio.google.com/apikey)
 //   GEMINI_MODEL    — optional; defaults to gemini-3.8-flash, falls back to gemini-3.5-flash-lite
+//   GROQ_API_KEY    — optional backup (free tier, console.groq.com): Qwen and other open models, very fast
+//   OPENROUTER_API_KEY — optional backup (openrouter.ai): free Qwen / DeepSeek models (IDs ending in :free)
+//   GROQ_MODELS / OPENROUTER_MODELS — optional comma lists to override the backup models
+// Order: Gemini → Groq → OpenRouter. A provider without a key is skipped.
 // Who can use it: MAPELEAD staff, free accounts and paying trainers. Free-trial trainers are asked to subscribe.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 const MODELS = [Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const OR_KEY = Deno.env.get("OPENROUTER_API_KEY") ?? "";
+const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") || "qwen/qwen3.8-27b,qwen/qwen3-32b,openai/gpt-oss-120b,llama-3.3-70b-versatile").split(",").map((x) => x.trim()).filter(Boolean);
+const OR_MODELS = (Deno.env.get("OPENROUTER_MODELS") || "qwen/qwen3-next-80b-a3b-instruct:free,deepseek/deepseek-chat-v3.1:free,deepseek/deepseek-r1:free,openai/gpt-oss-120b:free").split(",").map((x) => x.trim()).filter(Boolean);
 const DAILY_LIMIT = 40;        // AI requests per trainer per day
 const MAX_PER_CALL = 30;       // questions per request
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -101,46 +109,85 @@ function clean(raw: any, allowed: string[]) {
   return out;
 }
 
-// Tries the main model, retries briefly when Google is busy, then falls back to lighter models.
-async function gemini(text: string) {
+// Gemini: the main model, then lighter Gemini models when Google is busy.
+async function geminiTry(text: string) {
+  if (!KEY) throw new Error("no gemini key");
   let last = "";
   const models = [...new Set([...MODELS, "gemini-flash-lite-latest", "gemini-flash-latest"])];
   const started = Date.now();
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   for (const model of models) {
-    for (let attempt = 0; attempt < 1; attempt++) {
-      if (Date.now() - started > 100000) break; // stay well inside the function's time limit
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text }] }],
-          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.7 },
-        }),
-        signal: AbortSignal.timeout(45000),
-      }).catch(() => null);
-      if (!r) { last = "Google AI took too long to answer (high demand)."; console.error(model, "timeout"); break; }
-      const j = await r.json().catch(() => ({}));
-      if (r.ok) {
-        const out = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
-        try { return { model, data: JSON.parse(out) }; } catch { last = "The AI reply was not in the expected format."; break; }
-      }
-      last = j?.error?.message ?? `Gemini error ${r.status}`;
-      console.error(model, r.status, last);
-      if ([429, 500, 503, 504].includes(r.status)) { await sleep(500); break; }                                // busy: go straight to the next model
-      if ([400, 404].includes(r.status) && /model|not found|not supported/i.test(last)) break;                 // model unavailable: next model
-      if (r.status === 401 || r.status === 403) throw new Error("The Google AI key was rejected. Check GEMINI_API_KEY in Supabase.");
-      throw new Error(last);
+    if (Date.now() - started > ((GROQ_KEY || OR_KEY) ? 50000 : 100000)) break; // leave time for the backup providers
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text }] }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.7 },
+      }),
+      signal: AbortSignal.timeout((GROQ_KEY || OR_KEY) ? 35000 : 45000),
+    }).catch(() => null);
+    if (!r) { last = "Google AI took too long to answer (high demand)."; console.error(model, "timeout"); continue; }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const out = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+      try { return { model, data: JSON.parse(out) }; } catch { last = "The AI reply was not in the expected format."; continue; }
     }
+    last = j?.error?.message ?? `Gemini error ${r.status}`;
+    console.error(model, r.status, last);
+    if ([429, 500, 503, 504].includes(r.status)) { await sleep(500); continue; }                          // busy: next model
+    if ([400, 404].includes(r.status) && /model|not found|not supported/i.test(last)) continue;           // model unavailable: next model
+    if (r.status === 401 || r.status === 403) throw new Error("The Google AI key was rejected. Check GEMINI_API_KEY in Supabase.");
+    throw new Error(last);
   }
-  throw new Error(/high demand|overloaded|unavailable|quota|exhausted|too long/i.test(last)
-    ? "Google's AI is very busy right now. Please try again in a minute, or ask for fewer questions."
-    : (last || "The AI could not write questions right now."));
+  throw new Error(last || "The AI could not write questions right now.");
+}
+
+// OpenAI-style chat APIs (Groq, OpenRouter). Asks for JSON and reads it back even if the model adds extra text.
+const JSON_SHAPE = `Reply with ONLY a JSON object, no prose, in this exact shape:
+{"questions":[{"type":"mcq|msq|blank|open","text":"...","options":["..."],"correct":[0],"accepted_answers":["..."],"explanation":"...","seconds":30}]}`;
+function parseLoose(t: string) {
+  t = t.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+  try { return JSON.parse(t); } catch { /* fall through */ }
+  const i = t.indexOf("{"), j = t.lastIndexOf("}");
+  if (i >= 0 && j > i) return JSON.parse(t.slice(i, j + 1));
+  throw new Error("bad json");
+}
+async function chatTry(name: string, url: string, key: string, models: string[], text: string, started: number) {
+  let last = "";
+  for (const model of models) {
+    if (Date.now() - started > 110000) break;
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "HTTP-Referer": "https://quizpadi.com", "X-Title": "QuizPadi" },
+      body: JSON.stringify({ model, temperature: 0.7, response_format: { type: "json_object" },
+        messages: [{ role: "system", content: JSON_SHAPE }, { role: "user", content: text }] }),
+      signal: AbortSignal.timeout(40000),
+    }).catch(() => null);
+    if (!r) { last = `${name} took too long`; console.error(name, model, "timeout"); continue; }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      try { return { model: `${name}:${model}`, data: parseLoose(String(j?.choices?.[0]?.message?.content ?? "")) }; }
+      catch { last = `${name} reply was not valid JSON`; console.error(name, model, "bad json"); continue; }
+    }
+    last = j?.error?.message ?? `${name} error ${r.status}`;
+    console.error(name, model, r.status, last);
+    if (r.status === 401 || r.status === 403) break;   // bad key: skip this provider
+  }
+  throw new Error(last || `${name} unavailable`);
+}
+async function gemini(text: string) {
+  const started = Date.now(); const errs: string[] = [];
+  if (KEY) { try { return await geminiTry(text); } catch (e) { errs.push((e as Error).message); } }
+  if (GROQ_KEY) { try { return await chatTry("groq", "https://api.groq.com/openai/v1/chat/completions", GROQ_KEY, GROQ_MODELS, text, started); } catch (e) { errs.push((e as Error).message); } }
+  if (OR_KEY) { try { return await chatTry("openrouter", "https://openrouter.ai/api/v1/chat/completions", OR_KEY, OR_MODELS, text, started); } catch (e) { errs.push((e as Error).message); } }
+  console.error("all providers failed", errs);
+  throw new Error("Our AI helpers are all very busy right now. Please try again in a minute, or ask for fewer questions.");
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "POST only." }, 405);
-  if (!KEY) return json(req, { error: "AI questions are being switched on. Please try again later." }, 503);
+  if (!KEY && !GROQ_KEY && !OR_KEY) return json(req, { error: "AI questions are being switched on. Please try again later." }, 503);
 
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: u } = await db.auth.getUser(jwt);

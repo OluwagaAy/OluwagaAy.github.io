@@ -22,10 +22,36 @@
 <style>
 body{background:var(--ink);color:#fff;min-height:100vh}
 .stage{max-width:880px;margin:0 auto;padding:18px max(4vw,14px) 40px}
-.join{max-width:420px;margin:7vh auto 0;text-align:center}
+.join{max-width:440px;margin:4vh auto 0;text-align:center;position:relative;z-index:1}
+.jbg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;background:radial-gradient(900px 500px at 10% -10%,#1d6b4c66,transparent 60%),radial-gradient(700px 500px at 110% 110%,#19c37d33,transparent 60%)}
+.jbg span{position:absolute;bottom:-50px;font-size:28px;opacity:.9;animation:fUp linear forwards}
+@keyframes fUp{to{transform:translateY(-110vh) rotate(30deg);opacity:0}}
+.mascot{width:96px;height:96px;animation:mBob 3s ease-in-out infinite;filter:drop-shadow(0 16px 26px rgba(25,195,125,.3));cursor:pointer}
+.mascot .eyes{transform-box:fill-box;transform-origin:center;animation:mLook 7s ease-in-out infinite}
+.mascot .lids{transform-box:fill-box;transform-origin:center;animation:pdBlink 4.5s infinite}
+.mascot .tail{transform-box:view-box;transform-origin:62px 70px;animation:mWag 2.4s ease-in-out infinite}
+.mascot.happy{animation:mJump .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes mBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+@keyframes mLook{0%,30%,100%{transform:translateX(0)}38%,52%{transform:translateX(-5px)}60%,74%{transform:translateX(5px)}}
+@keyframes mWag{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+@keyframes mJump{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-8deg)}100%{transform:scale(1)}}
+@keyframes pdBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.say{display:inline-block;background:#fff;color:#06130f;font:700 14px Inter;border-radius:14px;padding:7px 12px;margin-top:6px;position:relative;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.say::before{content:"";position:absolute;top:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}
+.join .card{border-radius:22px;box-shadow:0 30px 70px #0007;padding:22px}
+.avbox{display:flex;gap:12px;align-items:center;background:#f3f7f5;border-radius:16px;padding:10px 12px;margin-top:6px}
+.avbox #jav{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.avbox #jav.pop{transform:scale(1.25) rotate(-8deg)}
+.jlinks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.jlinks a{display:flex;gap:10px;align-items:center;background:#ffffff10;border:1px solid #ffffff1f;border-radius:16px;padding:12px;color:#e3efe9;text-decoration:none;text-align:left;font-size:14px;transition:background .2s}
+.jlinks a:hover{background:#ffffff1c}.jlinks a b{display:block;color:#fff}.jlinks a i{font-style:normal;font-size:24px}
+.confetti{position:fixed;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:99;animation:cf 1.1s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (max-width:520px){.jlinks{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.mascot,.mascot *,.jbg span{animation:none!important}}
 .join h1{font-size:clamp(30px,6vw,44px)}
 .join .card{color:var(--txt);margin-top:22px;text-align:left}
-.join input.code{font:800 30px Sora;text-align:center;letter-spacing:.25em}
+.join input.code{font:800 34px Sora;text-align:center;letter-spacing:.35em;background:#f3f7f5;border:2px dashed #bfe9d6;border-radius:16px;height:66px}
+.join input.code:focus{border-style:solid;border-color:var(--em);background:#fff}
 .panel{background:#fff;color:var(--txt);border-radius:18px;padding:18px}
 .hud{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:600;color:#cfe3da;font-size:14px;flex-wrap:wrap}
 .hud .sc{margin-left:auto;background:#ffffff14;border-radius:99px;padding:4px 12px;color:#fff}
@@ -86,18 +112,36 @@ const lastName = () => { try{ return localStorage.getItem("qz_name")||""; }catch
 function showJoin(err){
   stopLive();
   const code = (params.get("code")||"").replace(/\D/g,"").slice(0,6);
-  app.innerHTML = `<div class="join">
-    <h1>Join the quiz</h1><p style="color:#a9c2b7;margin-top:8px">Type the code your teacher shows you.</p>
+  app.innerHTML = `<div class="jbg" id="jbg"></div><div class="join">
+    <svg class="mascot" id="padi" viewBox="0 0 100 100" role="img" aria-label="Padi, the QuizPadi mascot"><rect width="100" height="100" rx="26" fill="#0b1f19" stroke="#ffffff22"/><g transform="translate(4 4) scale(.92)"><circle cx="48" cy="48" r="28" fill="none" stroke="#fff" stroke-width="10"/><g class="eyes"><g class="lids"><circle cx="39" cy="42" r="4.5" fill="#19c37d"/><circle cx="57" cy="42" r="4.5" fill="#19c37d"/></g></g><path class="tail" d="M38 56 Q48 65 58 56 L82 82" fill="none" stroke="#19c37d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <div><span class="say" id="say">Ready to play? 🎮</span></div>
+    <h1 style="margin-top:12px">Join the quiz</h1><p style="color:#a9c2b7;margin-top:6px">Type the code your teacher shows you.</p>
     <form class="card" id="jf" autocomplete="off">
-      <label for="jc">Game code</label><input id="jc" class="code" inputmode="numeric" maxlength="6" placeholder="000000" value="${esc(code)}" required>
-      <label for="jn">Your name or nickname</label><div style="display:flex;gap:10px;align-items:center"><span id="jav" title="Your character">${QZ.avatar(lastName()||"?",48)}</span><input id="jn" maxlength="24" placeholder="This shows on the leaderboard" value="${esc(lastName())}" style="flex:1"></div><p class="note" style="color:#7f978d;margin:6px 0 0;font-size:13px">Your cartoon character comes from your nickname. Try another nickname to get a different one.</p>
-      <button class="btn big" style="width:100%;margin-top:16px" id="jb">Join</button>
+      <label for="jc">Game code</label><input id="jc" class="code" inputmode="numeric" maxlength="6" placeholder="••••••" value="${esc(code)}" required>
+      <label for="jn">Your name or nickname</label>
+      <div class="avbox"><span id="jav" title="Your character">${QZ.avatar(lastName()||"?",52)}</span><input id="jn" maxlength="24" placeholder="This shows on the leaderboard" value="${esc(lastName())}" style="flex:1;background:#fff"></div>
+      <p class="note" style="color:#7f978d;margin:6px 0 0;font-size:13px">🎭 Your cartoon character comes from your nickname. Try another nickname to get a different one.</p>
+      <button class="btn big" style="width:100%;margin-top:16px" id="jb">Let's go! 🚀</button>
       <div class="err" id="je">${esc(err||"")}</div>
     </form>
-    <p class="foot">No account needed. <a href="host.html">Teacher? Host a quiz</a></p></div>`;
+    <div class="jlinks"><a href="practice.html"><i>📚</i><span><b>Practice for exams</b>Certification questions with explanations</span></a>
+      <a href="host.html"><i>🧑‍🏫</i><span><b>Are you a teacher?</b>Host your own quiz, free trial</span></a></div>
+    <p class="foot">No account needed to join a game.</p></div>`;
   $(code ? "jn" : "jc").focus();
-  $("jn").oninput = () => { $("jav").innerHTML = QZ.avatar($("jn").value.trim()||"?",48); };
-  $("jf").onsubmit = async e => { e.preventDefault(); await join($("jc").value.replace(/\D/g,""), $("jn").value.trim()); };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, E = ["🎉","🔥","👏","💯","🧠","⭐","🏆","✅","🎯","😄"];
+  const lines = ["Ready to play? 🎮","You've got this! 💪","Type the code 👆","Pick a fun nickname 😄","Let's gooo! 🚀"]; let li = 0;
+  const t1 = reduce ? 0 : setInterval(() => { const b = $("jbg"); if(!b || document.hidden) return; const f = document.createElement("span"); f.textContent = E[Math.floor(Math.random()*E.length)];
+    f.style.left = (Math.random()*96) + "%"; f.style.animationDuration = (7 + Math.random()*5) + "s"; b.appendChild(f); setTimeout(() => f.remove(), 12500); }, 1100);
+  const t2 = setInterval(() => { const s = $("say"); if(!s) return; li = (li+1) % lines.length; s.textContent = lines[li]; s.style.animation = "none"; void s.offsetWidth; s.style.animation = ""; }, 3500);
+  const stopFx = () => { clearInterval(t1); clearInterval(t2); };
+  window.addEventListener("hashchange", stopFx, { once:true });
+  $("padi").onclick = () => { const m = $("padi"); m.classList.remove("happy"); void m.getBoundingClientRect(); m.classList.add("happy"); $("say").textContent = ["Hehe 😄","Yay! 🎉","Boop! 👆"][Math.floor(Math.random()*3)]; };
+  let tav; $("jn").oninput = () => { const a = $("jav"); a.innerHTML = QZ.avatar($("jn").value.trim()||"?",52); a.classList.add("pop"); clearTimeout(tav); tav = setTimeout(() => a.classList.remove("pop"), 250); };
+  const party = el => { const r = el.getBoundingClientRect(); for(let i=0;i<30;i++){ const c = document.createElement("i"); c.className = "confetti";
+      c.style.left = (r.left + r.width/2) + "px"; c.style.top = (r.top + r.height/2) + "px"; c.style.background = ["#19c37d","#ffd43b","#ff6b6b","#4dabf7","#fff"][i%5];
+      c.style.setProperty("--dx", (Math.random()*360-180)+"px"); c.style.setProperty("--dy", (Math.random()*-260-40)+"px"); c.style.setProperty("--r", (Math.random()*720)+"deg");
+      document.body.appendChild(c); setTimeout(() => c.remove(), 1200); } };
+  $("jf").onsubmit = async e => { e.preventDefault(); if(!reduce) party($("jb")); stopFx(); await join($("jc").value.replace(/\D/g,""), $("jn").value.trim()); };
 }
 
 async function join(code, name){

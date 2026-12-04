@@ -1,6 +1,6 @@
 /* Coach AY Quiz app: keeps the app shell on the phone so it opens fast and survives a weak network.
    Always tries the network first, so updates show up straight away. Never caches the database. */
-const CACHE = "ayquiz-v9";
+const CACHE = "ayquiz-v10";
 const SHELL = ["/quiz/", "/quiz/index.html", "/quiz/host.html", "/quiz/qz.css?v=3", "/quiz/qz.js?v=2", "/quiz/icons/icon-192.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
