@@ -58,7 +58,7 @@ body.live .wrap{max-width:1400px}
 <body>
 <header class="top"><div class="in"><a class="brand" href="host.html#library"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz host</small></a>
   <nav class="tabsx" id="nav"><a href="#library" data-v="library">My quizzes</a><a href="#reports" data-v="reports">Reports</a></nav>
-  <span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
+  <a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px;white-space:nowrap">❓ Help</a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
 <div id="planbar"></div>
 <main class="wrap" id="app"><p class="note">Loading…</p></main>
 
@@ -85,6 +85,23 @@ const fmtDate = d => d ? new Date(d).toLocaleDateString([], { day:"numeric", mon
 function deviceId(){ try{ let d = localStorage.getItem("qz_dev"); if(!d){ d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)+Date.now()); localStorage.setItem("qz_dev", d); }
   document.cookie = "qz_dev="+d+";max-age=63072000;path=/;SameSite=Lax"; return d; }catch(e){ return ""; } }
 const isTrialUser = () => TR && !TR.staff && TR.status !== "free" && TR.state !== "paid";
+
+/* ---------- help: email support with the details we need already filled in ---------- */
+const HELP_EMAIL = "hello@quizpadi.com";
+function helpDialog(topic, extra){
+  const who = USER ? USER.email : "", plan = TR ? `${TR.state}${TR.paid_until?` (until ${fmtDate(TR.paid_until)})`:""}` : "";
+  const subject = `QuizPadi help: ${topic || "I need help"}`;
+  const body = `Hi QuizPadi team,\n\n(Tell us what happened here.)\n\n\n---\nAccount: ${who || "(not signed in)"}\nPlan: ${plan || "-"}\nPage: ${location.href}\n${extra ? extra + "\n" : ""}Browser: ${navigator.userAgent}\nTime: ${new Date().toString()}`;
+  const mail = `mailto:${HELP_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${HELP_EMAIL}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  modal(`<h3>Need help?</h3><p style="margin-top:8px">Payment didn't go through, can't sign in, or something looks wrong? Email us and we'll sort it out, usually within 24 hours.</p>
+    ${extra ? `<p class="note" style="margin-top:8px;background:#f3f7f5;border-radius:10px;padding:8px 10px;white-space:pre-wrap">${esc(extra)}</p>` : ""}
+    <a class="btn big" href="${mail}" style="width:100%;margin-top:14px">✉️ Email ${HELP_EMAIL}</a>
+    <div class="row" style="margin-top:10px;gap:8px"><a class="btn line grow" href="${gmail}" target="_blank" rel="noopener">Open in Gmail</a><button class="btn line grow" id="hcp">Copy email address</button></div>
+    <p class="note" style="margin-top:10px">Your account email and the page you're on are added to the message for you. If you were charged, include the payment reference from your Paystack receipt.</p>`);
+  $("hcp").onclick = async () => { try{ await navigator.clipboard.writeText(HELP_EMAIL); toast("Copied " + HELP_EMAIL); }catch(e){ toast(HELP_EMAIL); } };
+}
+document.getElementById("helpBtn").onclick = e => { e.preventDefault(); helpDialog(); };
 
 async function gate(){
   const { data:{ session } } = await sb.auth.getSession();
@@ -170,21 +187,27 @@ function planBar(){
     : TR.state === "blocked" ? bar("#fde8e8", `Your trainer account is paused. Please contact Coach AY.`)
     : TR.state === "paid" && daysLeft <= 5 ? bar("#fff6e3", `Your plan ends in ${daysLeft} day(s), on ${fmtDate(TR.paid_until)}.${btn("Renew")}`) : "";
 }
-async function pay(period){
+async function pay(period, test){
   toast("Opening secure payment…");
   try{ const { data:{ session } } = await sb.auth.getSession();
-    const r = await fetch(FN_URL + "?action=init", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ period: period === "year" ? "year" : "month" }) });
+    const r = await fetch(FN_URL + "?action=init", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ period: period === "year" ? "year" : "month", test: !!test }) });
     const j = await r.json(); if(!r.ok || !j.url) throw new Error(j.error || "Could not start the payment.");
-    location.href = j.url; }
-  catch(e){ toast(QZ.friendly(e)); }
+    if(test) sessionStorage.setItem("qz_test_pay", "1"); location.href = j.url; }
+  catch(e){ helpDialog("Payment won't start", `Plan: ${period === "year" ? "yearly" : "monthly"}\nError: ${QZ.friendly(e)}`); document.querySelector(".mbox h3").textContent = "The payment page didn't open"; }
 }
 async function verifyPay(ref){
   app.innerHTML = `<div class="card" style="max-width:480px;margin:10vh auto;text-align:center"><h2>Confirming your payment…</h2><p class="note">This takes a few seconds.</p></div>`;
+  const test = sessionStorage.getItem("qz_test_pay") === "1"; sessionStorage.removeItem("qz_test_pay");
   try{ const { data:{ session } } = await sb.auth.getSession();
-    const r = await fetch(FN_URL + "?action=verify", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ reference: ref }) });
+    const r = await fetch(FN_URL + "?action=verify", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ reference: ref, test }) });
     const j = await r.json(); if(!r.ok || !j.ok) throw new Error(j.error || "We couldn't confirm the payment yet.");
-    QZ.sfx.play("fanfare"); toast("Payment confirmed. Thank you! 🎉"); }
-  catch(e){ toast(QZ.friendly(e) + " If you were charged, it will update shortly."); }
+    QZ.sfx.play("fanfare"); toast(test ? "Test payment confirmed ✅ (no real money)" : "Payment confirmed. Thank you! 🎉"); }
+  catch(e){
+    await loadTR().catch(()=>{});
+    helpDialog("Payment not confirmed", `Payment reference: ${ref}\nError: ${QZ.friendly(e)}`);
+    document.querySelector(".mbox h3").textContent = "We couldn't confirm your payment yet";
+    document.querySelector(".mbox p").textContent = "If money left your account, don't pay again. Email us with the details below and we'll add your days by hand. Paystack also reverses failed charges automatically.";
+  }
 }
 async function billing(){
   await loadTR(); const pr = TR.price;
@@ -199,9 +222,10 @@ async function billing(){
           <button class="btn big" id="payY" style="width:100%;flex-direction:column;gap:2px;white-space:normal">${TR.state === "paid" ? "Add a year" : "Pay yearly"}<span style="font-size:14px;font-weight:600;opacity:.85">${naira(pr.yearly)} · save ${naira(pr.amount*12 - pr.yearly)}</span></button></div>
         <p style="color:#9fb8ad;font-size:13px;margin-top:10px">Secure checkout by Paystack: card, bank transfer or USSD. Monthly adds 30 days, yearly adds 365 days, on top of any time you have left.</p>`)}
       <div class="card"><h3 style="margin-bottom:10px">Payment history</h3>
-        ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
+        ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):p.currency==="TEST"?"🧪 "+naira(p.amount)+" test":"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
           : `<p class="note">No payments yet.</p>`}
-        <p class="note" style="margin-top:12px">Need an invoice or help? Message Coach AY.</p></div></div>`;
+        <p class="note" style="margin-top:12px">Paying from outside Nigeria, need an invoice, or had a payment problem? <a href="#" id="bhelp">Get help</a> or email <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a>.</p></div></div>`;
+  $("bhelp").onclick = e => { e.preventDefault(); helpDialog("Payment or plan question"); };
   $("pay").onclick = () => pay("month"); $("payY").onclick = () => pay("year");
 }
 
@@ -217,6 +241,9 @@ async function admin(){
   app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">Admin</h2><span class="note">${pr.deal?`${esc(pr.deal_name)} live: ${naira(pr.amount)} (was ${naira(pr.regular)})`:`Price ${naira(pr.amount)}/month`}</span></div>
     <div class="stat"><div class="card"><b>${T.trainers}</b>trainers</div><div class="card"><b>${T.paying}</b>paying now</div><div class="card"><b>${T.trials}</b>on trial</div>
       <div class="card"><b>${naira(T.revenue_month)}</b>this month</div><div class="card"><b>${naira(T.revenue_all)}</b>all time</div><div class="card"><b>${T.sessions_week}</b>sessions this week</div></div>
+    <div class="card" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff8e6;border-color:#f3dfa8">
+      <div class="grow"><b>🧪 Test checkout</b> <span class="note">Runs the real payment flow in Paystack test mode. No real money; use Paystack's test card. Test payments don't count as revenue.</span></div>
+      <button class="btn sm line" id="tpm">Test monthly</button><button class="btn sm line" id="tpy">Test yearly</button></div>
     <div class="row" style="margin:22px 0 10px"><h3 class="grow">Trainers</h3><input id="aq" placeholder="Search email or name" style="width:220px"><form id="aadd" class="row" style="gap:6px"><input id="aem" type="email" placeholder="Add trainer email" style="width:220px"><button class="btn sm">Give 30 days</button></form></div>
     <div class="card" style="padding:0;overflow:auto"><table class="t" id="atab"><tr><th>Trainer</th><th>Status</th><th>Sign-in</th><th>Last login</th><th>Quizzes</th><th>Sessions</th><th>Students</th><th>Paid</th><th></th></tr>
       ${D.trainers.map(t=>`<tr data-e="${esc(t.email)}" data-s="${esc((t.email+" "+(t.name||"")).toLowerCase())}"><td><b>${esc(t.name||t.email.split("@")[0])}</b><div class="note">${esc(t.email)}</div>${t.dup_of||t.same_device?`<div class="pill warn" style="font-size:11px;margin-top:4px" title="${esc(t.dup_of?"Same device as "+t.dup_of:"Shares a device with another trainer")}">⚠ possible duplicate${t.dup_of?": "+esc(t.dup_of):""}</div>`:""}</td>
@@ -224,7 +251,8 @@ async function admin(){
         <td style="white-space:nowrap"><select data-a style="width:auto;padding:5px 8px"><option value="">Action…</option><option value="extend">+30 days</option><option value="extend7">+7 days</option><option value="free">Make free</option><option value="unfree">Remove free</option><option value="reset_trial">Reset trial</option><option value="end_access">End paid access</option><option value="${t.status==="blocked"?"unblock":"block"}">${t.status==="blocked"?"Unblock":"Block"}</option></select></td></tr>`).join("") || `<tr><td colspan="9" class="note">No trainers yet.</td></tr>`}</table></div>
     <h3 style="margin:22px 0 10px">Payments</h3>
     <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Trainer</th><th>Amount</th><th>Channel</th><th>Covers until</th><th>Reference</th></tr>
-      ${D.payments.map(p=>`<tr><td>${new Date(p.paid_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</td><td>${esc(p.email)}</td><td>${p.currency==="NGN"?naira(p.amount):"$"+p.amount}</td><td>${esc(p.channel||"")}</td><td>${fmtDate(p.period_end)}</td><td class="note">${esc(p.reference)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">No payments yet.</td></tr>`}</table></div>`;
+      ${D.payments.map(p=>`<tr><td>${new Date(p.paid_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</td><td>${esc(p.email)}</td><td>${p.currency==="NGN"?naira(p.amount):p.currency==="TEST"?"🧪 "+naira(p.amount)+" test":"$"+p.amount}</td><td>${esc(p.channel||"")}</td><td>${fmtDate(p.period_end)}</td><td class="note">${esc(p.reference)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">No payments yet.</td></tr>`}</table></div>`;
+  $("tpm").onclick = () => pay("month", true); $("tpy").onclick = () => pay("year", true);
   $("aq").oninput = e => { const q = e.target.value.toLowerCase(); $("atab").querySelectorAll("tr[data-e]").forEach(r => r.style.display = r.dataset.s.includes(q) ? "" : "none"); };
   $("aadd").onsubmit = async e => { e.preventDefault(); const em = $("aem").value.trim(); if(!em) return;
     try{ await rpc("qz_admin_trainer", { p_email: em, p_action: "extend", p_days: 30 }); toast("Added with 30 days"); admin(); }catch(err){ toast(err.message); } };

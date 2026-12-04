@@ -2,10 +2,12 @@
 //   POST ?action=init     (signed-in trainer) → Paystack checkout link at today's price
 //   POST ?action=verify   {reference}        → confirms a payment and adds 30 days (monthly) or 365 days (yearly)
 //   POST ?action=webhook  (Paystack)          → same, signed with the secret key
-// Secret needed (set by the account owner in Supabase): PAYSTACK_SECRET_KEY
+// Secrets (set by the account owner in Supabase): PAYSTACK_SECRET_KEY, and optionally PAYSTACK_TEST_SECRET_KEY
+// (sk_test_...) so the admin can run the whole checkout in Paystack test mode with no real money.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SK = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
+const SKT = Deno.env.get("PAYSTACK_TEST_SECRET_KEY") ?? "";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ALLOWED = ["https://quizpadi.com", "https://www.quizpadi.com", "https://coachay.ng", "https://www.coachay.ng", "http://localhost:8765"];
 const PURPOSE = "coachay_quiz_trainer";
@@ -23,14 +25,14 @@ function backTo(req: Request) {
 }
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
-async function paystack(path: string, init?: RequestInit) {
-  const r = await fetch("https://api.paystack.co" + path, { ...init, headers: { Authorization: `Bearer ${SK}`, "Content-Type": "application/json" } });
+async function paystack(path: string, init?: RequestInit, key = SK) {
+  const r = await fetch("https://api.paystack.co" + path, { ...init, headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" } });
   return await r.json();
 }
 
 // Check a transaction with Paystack and, if it is a genuine trainer payment, add 30 or 365 days.
-async function settle(reference: string) {
-  const v = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
+async function settle(reference: string, test = false) {
+  const v = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`, undefined, test ? SKT : SK);
   const d = v?.data;
   if (!v?.status || !d) return { ok: false, error: "Payment not found." };
   if (d.status !== "success") return { ok: false, error: `Payment ${d.status ?? "not completed"}.` };
@@ -38,7 +40,7 @@ async function settle(reference: string) {
   if (m.purpose !== PURPOSE || !m.email) return { ok: false, error: "Not a QuizPadi payment." };
   if (Number(d.amount) !== Number(m.expected)) return { ok: false, error: "Amount does not match." };
   const { data, error } = await db.rpc("qz_apply_payment", { p_email: m.email, p_ref: d.reference, p_amount: Number(d.amount) / 100,
-    p_currency: d.currency ?? "NGN", p_channel: d.channel ?? null, p_raw: { id: d.id, paid_at: d.paid_at, customer: d.customer?.email, gateway_response: d.gateway_response, period: m.period ?? "month" },
+    p_currency: test ? "TEST" : (d.currency ?? "NGN"), p_channel: d.channel ?? null, p_raw: { id: d.id, paid_at: d.paid_at, customer: d.customer?.email, gateway_response: d.gateway_response, period: m.period ?? "month" },
     p_days: Number(m.days) === 365 ? 365 : 30 });
   if (error) return { ok: false, error: error.message };
   return data;
@@ -68,9 +70,17 @@ Deno.serve(async (req) => {
   const { data: u } = await db.auth.getUser(jwt);
   const email = u?.user?.email?.toLowerCase();
   if (!email) return json(req, { error: "Please sign in again." }, 401);
+  const body = await req.json().catch(() => ({}));
+  // Test mode: admin only, needs the Paystack test key. Uses Paystack's test cards, so no real money moves.
+  let test = false;
+  if (body?.test) {
+    const { data: st } = await db.rpc("qz_trainer_state", { e: email });
+    if (!st?.admin) return json(req, { error: "Test checkout is for the QuizPadi admin only." }, 403);
+    if (!SKT) return json(req, { error: "Add PAYSTACK_TEST_SECRET_KEY (sk_test_...) in Supabase secrets to use test checkout." }, 503);
+    test = true;
+  }
 
   if (action === "init") {
-    const body = await req.json().catch(() => ({}));
     const yearly = body?.period === "year";
     const { data: price } = await db.rpc("qz_price");
     const naira = Number(yearly ? price.yearly : price.amount);
@@ -79,16 +89,16 @@ Deno.serve(async (req) => {
     const label = `${yearly ? "Yearly" : "Monthly"}${price.deal ? " · December Bonus Deal" : ""}`;
     const r = await paystack("/transaction/initialize", { method: "POST", body: JSON.stringify({
       email, amount: kobo, currency: "NGN", callback_url: backTo(req),
-      metadata: { purpose: PURPOSE, email, expected: kobo, days, period: yearly ? "year" : "month", plan: label,
-        custom_fields: [{ display_name: "Plan", variable_name: "plan", value: `QuizPadi trainer · ${label} · ${days} days · ₦${naira.toLocaleString()}` }] } }) });
+      metadata: { purpose: PURPOSE, email, expected: kobo, days, period: yearly ? "year" : "month", plan: label, test,
+        custom_fields: [{ display_name: "Plan", variable_name: "plan", value: `QuizPadi trainer · ${label} · ${days} days · ₦${naira.toLocaleString()}` }] } }) }, test ? SKT : SK);
     if (!r?.status) return json(req, { error: r?.message ?? "Could not start the payment." }, 502);
     return json(req, { url: r.data.authorization_url, reference: r.data.reference });
   }
 
   if (action === "verify") {
-    const { reference } = await req.json().catch(() => ({}));
+    const reference = body?.reference;
     if (!reference) return json(req, { error: "Missing reference." }, 400);
-    const out = await settle(String(reference));
+    const out = await settle(String(reference), test);
     return json(req, out, (out as { ok?: boolean }).ok ? 200 : 400);
   }
   return json(req, { error: "Unknown action." }, 400);
