@@ -127,11 +127,45 @@ const SFX = (() => {
   return { play, music, stopMusic, button, toggle, get on(){ return on; } };
 })();
 
+/* Lobby fun: emoji reactions and quick cheers that float up on everyone's screen (never in exams) */
+const REACT = (() => {
+  const EMO = ["👋","😂","🔥","👏","😎","💪","🎉","❤️","🤯","😅","🙏","🚀"];
+  const CHEERS = ["Let's go! 🚀","I'm ready 💪","Good luck all 🍀","Bring it on 🔥","Hi everyone 👋","Coach AY 🙌"];
+  let last = 0;
+  function css(){ if(document.getElementById("qzReactCss")) return; const st = document.createElement("style"); st.id = "qzReactCss";
+    st.textContent = `.qz-float{position:fixed;bottom:-60px;z-index:80;pointer-events:none;text-align:center;animation:qzUp var(--d,3.6s) cubic-bezier(.2,.7,.3,1) forwards}
+.qz-float .e{display:block;font-size:var(--s,40px);line-height:1;animation:qzWob 1.2s ease-in-out infinite alternate}
+.qz-float .t{display:inline-block;margin-top:4px;font:600 12px/1.2 Inter,system-ui,sans-serif;color:#fff;background:#0b1f18cc;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.qz-float.msg .e{font-size:calc(var(--s,40px)*.5);background:#fff;color:#10201a;border-radius:16px;padding:8px 12px;font-weight:700;font-family:Inter,system-ui,sans-serif;box-shadow:0 8px 24px #0005}
+@keyframes qzUp{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1;transform:translateY(-12vh) scale(1.05)}80%{opacity:1}100%{transform:translateY(-92vh) scale(1);opacity:0}}
+@keyframes qzWob{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.qz-rbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px auto 0;max-width:460px}
+.qz-rbar button{border:0;background:#ffffff16;border-radius:14px;font-size:26px;width:48px;height:48px;cursor:pointer;transition:transform .12s}
+.qz-rbar button:active{transform:scale(1.3)}
+.qz-rbar .ch{font:600 13px Inter,system-ui,sans-serif;color:#fff;width:auto;height:auto;padding:8px 12px;border-radius:999px}
+@media (prefers-reduced-motion:reduce){.qz-float,.qz-float .e{animation-duration:.01s}}`;
+    document.head.appendChild(st); }
+  function float(m, big){ if(!m || !m.e) return; css();
+    if(document.querySelectorAll(".qz-float").length > 40) return;
+    const d = document.createElement("div"), isMsg = m.e.length > 4; d.className = "qz-float" + (isMsg ? " msg" : "");
+    d.style.left = (6 + Math.random()*82) + "vw"; d.style.setProperty("--d", (3.2 + Math.random()*1.4) + "s"); d.style.setProperty("--s", (big ? 64 : 40) + "px");
+    const e = document.createElement("span"); e.className = "e"; e.textContent = m.e; d.appendChild(e);
+    if(m.n){ const t = document.createElement("span"); t.className = "t"; t.textContent = String(m.n).slice(0,24); d.appendChild(document.createElement("br")); d.appendChild(t); }
+    document.body.appendChild(d); setTimeout(() => d.remove(), 5200); }
+  // Buttons for the lobby. send(payload) broadcasts it; we also show it on our own screen.
+  function bar(){ css(); return `<div class="qz-rbar" id="qzRbar">${EMO.map(x=>`<button type="button" data-r="${x}" aria-label="Send ${x}">${x}</button>`).join("")}</div>
+    <div class="qz-rbar" style="margin-top:10px">${CHEERS.map(x=>`<button type="button" class="ch" data-r="${x}">${x}</button>`).join("")}</div>`; }
+  function bind(root, name, send){ (root||document).querySelectorAll(".qz-rbar button").forEach(b => b.onclick = () => {
+      const now = Date.now(); if(now - last < 700) return; last = now;
+      const m = { e: b.dataset.r, n: name }; float(m); try{ send(m); }catch(e){} SFX.play("join"); }); }
+  return { float, bar, bind };
+})();
+
 const LOGO = `<svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>`;
 
 const TYPE_LABEL = { mcq:"Multiple choice", msq:"Checkbox (more than one)", blank:"Type the answer", open:"Open-ended", poll:"Poll" };
 
-window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL, avatar, sfx: SFX };
+window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL, avatar, sfx: SFX, react: REACT };
 })();
 
 /* Install as an app (phones and computers) */

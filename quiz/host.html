@@ -379,7 +379,7 @@ async function live(sid){
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { data:QS } = await sb.from("qz_questions").select("*").eq("quiz_id", S0.quiz_id).order("position").order("id");
   let S = S0, players = [], answers = [], offset = 0, revealing = false, alive = true;
-  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }); chan.subscribe();
+  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended") QZ.react.float(m.payload, true); }); chan.subscribe();
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{ t: Date.now() } });
   const pull = async () => {
     const [p, a] = await Promise.all([
@@ -451,7 +451,7 @@ async function race(sid){
   if(error) return app.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const { count:NQ } = await sb.from("qz_questions").select("id", { count:"exact", head:true }).eq("quiz_id", S0.quiz_id);
   let S = S0, players = [], alive = true, lastKey = "", prevRank = {};
-  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }); chan.subscribe();
+  const chan = sb.channel("qz-"+S.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"react" }, m => { if(S.status !== "ended") QZ.react.float(m.payload, true); }); chan.subscribe();
   const ping = () => chan.send({ type:"broadcast", event:"sync", payload:{} });
   const pull = async () => { const { data } = await sb.from("qz_players").select("id,name,score,correct_count,cur_index,finished_at,joined_at").eq("session_id", sid).order("score", { ascending:false }).order("joined_at"); players = data || []; };
   const act = async a => { try{ S = await rpc("qz_host", { p_session: sid, p_action: a }); await pull(); draw(true); ping(); setTimeout(ping, 1000); setTimeout(ping, 3000); }catch(e){ toast(e.message); } };

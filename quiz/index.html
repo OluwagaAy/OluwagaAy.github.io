@@ -141,11 +141,13 @@ function start(){
   if(ME.mode === "live") startLive(); else if(ME.mode === "race") startRace(); else startPaper();
 }
 
+const sendReact = m => { if(chan) chan.send({ type:"broadcast", event:"react", payload:m }); };
 /* ================= SELF-PACED LIVE GAME ================= */
 let R = null, rBusy = false, rTimer = null, rClock = null;
 function startRace(){
   stopLive();
   chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } }).on("broadcast", { event:"sync" }, () => { if(!R || R.status !== "play") raceNext(); })
+    .on("broadcast", { event:"react" }, m => QZ.react.float(m.payload))
     .on("broadcast", { event:"time" }, m => { const p = m.payload || {}; if(R){ if("total_min" in p) R.total_min = p.total_min; if("extra" in p) R.extra = p.extra; } toast(p.msg || "Your teacher added more time ⏱"); }).subscribe();
   poll = setInterval(() => { if(!R || R.status !== "play") raceNext(); }, 3500);
   tick = setInterval(raceTimer, 200);
@@ -169,7 +171,9 @@ function renderRace(){
   if(R.status === "lobby"){
     app.innerHTML = raceHud() + `<div class="centre"><div class="pop">${QZ.avatar(R.me.name,110)}</div><div class="big pop">You're in, ${esc(R.me.name)}!</div>
       <p style="color:#a9c2b7;margin-top:10px">Look for your name on the screen. The game starts when Coach AY presses Start.</p><div class="wait"></div>
-      <p class="note" style="color:#7f978d">${R.players} player(s) in · ${R.total} questions</p></div>`; return;
+      <p class="note" style="color:#7f978d">${R.players} player(s) in · ${R.total} questions</p>
+      <p style="color:#a9c2b7;margin-top:18px;font-size:14px">While you wait, say hi to the class 👇</p>${QZ.react.bar()}</div>`;
+    QZ.react.bind(app, R.me.name, sendReact); return;
   }
   if(R.status === "play"){
     const q = R.q;
@@ -213,6 +217,7 @@ function renderRace(){
     ${R.show_lb && R.leaders ? `<div class="panel" style="text-align:left;max-width:420px;margin:18px auto 0"><ol class="lb">${R.leaders.map((l,i)=>`<li class="${l.name===R.me.name?"me":""}"><b>${i+1}</b>${QZ.avatar(l.name,28)}<span>${esc(l.name)}</span><em>${l.score}</em></li>`).join("")}</ol></div>`:""}
     <div class="row" style="justify-content:center;gap:10px;margin-top:22px"><button class="btn" id="smr">📋 See my answers</button></div>
     <p class="foot">Want more practice? <a href="/cv/">Tailor your CV for tech jobs</a> · <a href="/">coachay.ng</a></p></div>`;
+  if(!ended){ $("smr").parentElement.insertAdjacentHTML("afterend", QZ.react.bar()); QZ.react.bind(app, R.me.name, sendReact); }
   const me = { p: ME.player, t: ME.token };
   $("smr").onclick = () => { stopLive(); openResult(me.p, me.t); };
   if(ended){ store.del(ME.code); stopLive(); }
@@ -240,6 +245,7 @@ function raceTimer(){
 function startLive(){
   stopLive();
   chan = sb.channel("qz-"+ME.code, { config:{ broadcast:{ self:false } } })
+    .on("broadcast", { event:"react" }, m => QZ.react.float(m.payload))
     .on("broadcast", { event:"sync" }, () => refresh())
     .subscribe();
   poll = setInterval(refresh, 2500);
@@ -270,7 +276,9 @@ function renderLive(){
   if(s.status === "lobby"){
     app.innerHTML = hud() + `<div class="centre"><div class="pop">${QZ.avatar(s.me.name,110)}</div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
       <p style="color:#a9c2b7;margin-top:10px">See your name on the screen? Wait for Coach AY to start.</p><div class="wait"></div>
-      <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p></div>`;
+      <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p>
+      <p style="color:#a9c2b7;margin-top:18px;font-size:14px">While you wait, say hi to the class 👇</p>${QZ.react.bar()}</div>`;
+    QZ.react.bind(app, s.me.name, sendReact);
     return;
   }
   if(s.status === "question"){
