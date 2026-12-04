@@ -37,6 +37,25 @@ body.libpage .wrap{max-width:1480px!important}
 .start{border:0;border-radius:18px;padding:16px;text-align:left;cursor:pointer;color:#fff;display:flex;flex-direction:column;gap:2px;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 18px #0002}
 .start:hover{transform:translateY(-3px);box-shadow:0 12px 26px #0003}.start i{font-style:normal;font-size:28px}.start b{font:700 17px Sora;margin-top:4px}.start span{font-size:13px;opacity:.9;line-height:1.35}
 .s-ai{background:linear-gradient(135deg,#7c3aed,#db2777)}.s-ice{background:linear-gradient(135deg,#f59e0b,#ef4444)}.s-imp{background:linear-gradient(135deg,#2563eb,#0ea5e9)}.s-pst{background:linear-gradient(135deg,#0e7490,#10b981)}.s-new{background:linear-gradient(135deg,#0b3d2e,#16a34a)}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.fchip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font:600 14px Inter;color:var(--txt);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.fchip i{font-style:normal;background:var(--em-l);color:var(--em-d);border-radius:99px;padding:1px 8px;font-size:12px}
+.fchip:hover{border-color:var(--em)}.fchip.on{background:var(--ink2);color:#fff;border-color:var(--ink2)}.fchip.on i{background:#ffffff22;color:#fff}
+.fchip.add{border-style:dashed;color:var(--em-d)}.fchip.auto{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:0}
+.fchip.drop,body.dragging .fchip[data-fd]:not([data-fd="*"]){outline:2px dashed var(--em);outline-offset:2px}.fchip.drop{background:var(--em-l)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:30px}
+.ftile{position:relative;border:0;border-radius:20px;padding:18px 18px 16px;text-align:left;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));display:flex;flex-direction:column;gap:4px;min-height:150px;box-shadow:0 8px 22px #0b2a2022;transition:transform .15s,box-shadow .15s;overflow:hidden}
+.ftile::before{content:"";position:absolute;left:18px;top:-10px;width:70px;height:22px;border-radius:8px;background:#ffffff33}
+.ftile:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 16px 30px #0b2a2033}
+.ft-ic{font-size:38px;line-height:1;filter:drop-shadow(0 4px 8px #0003);margin-bottom:4px}.ftile b{font:700 19px Sora}.ft-n{font-size:13px;opacity:.95;font-weight:600}
+.ftile small{font-size:12px;opacity:.85;margin-top:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ftile.drop{outline:3px dashed #fff;outline-offset:-6px}
+.fsec{margin-bottom:28px}.fsec-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0 0 10px;margin-bottom:12px;border-bottom:2px solid var(--line);cursor:pointer;font:700 20px Sora;color:var(--txt);text-align:left}
+.fsec-h i{font:700 13px Inter;font-style:normal;background:var(--em-l);color:var(--em-d);border-radius:99px;padding:2px 10px}.fsec-h em{margin-left:auto;font:600 14px Inter;font-style:normal;color:var(--em-d)}
+.qact{grid-template-columns:1fr 1fr 1fr auto auto!important}
+.mvlist{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:40vh;overflow:auto}.mvlist .btn{justify-content:flex-start;text-align:left}
+.pickq{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px}
+.pickq label{display:flex;gap:8px;align-items:center;font-weight:500;padding:5px 4px;margin:0}.pickq input{width:18px;height:18px}.ash{margin-top:8px;padding:4px}
 .libbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .qcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
@@ -685,14 +704,15 @@ async function library(){
     </div>
     <div class="libbar"><h2 class="grow">My quizzes</h2><input id="qs" placeholder="🔍 Search your quizzes" style="max-width:280px">
       <select id="so" style="max-width:170px"><option value="r">Most recent</option><option value="a">A to Z</option><option value="n">Most questions</option></select></div>
-    <input type="file" id="fi" accept=".xlsx,.xls,.csv" class="hide" multiple><div class="libgrid" id="lib"><p class="note">Loading…</p></div>`;
+    <div class="fbar" id="fbar"></div>
+    <input type="file" id="fi" accept=".xlsx,.xls,.csv" class="hide" multiple><div id="lib"><p class="note">Loading…</p></div>`;
   $("ice").onclick = async () => { const b = $("ice"); b.disabled = true; try{ const id = await createQuiz("🎉 Class icebreaker", ICEBREAKER, "manual"); toast("Icebreaker ready. Edit it or press ▶ Play."); location.hash = "#edit/" + id; }catch(e){ b.disabled = false; } };
   $("nw").onclick = async () => { const id = await createQuiz("Untitled quiz", [], "manual"); location.hash = "#edit/"+id; };
   $("imp").onclick = () => $("fi").click();
   $("fi").onchange = e => importFiles([...e.target.files]);
   $("pst").onclick = pasteDialog;
   $("ai").onclick = () => aiDialog(null);
-  const { data, error } = await sb.from("qz_quizzes").select("id,title,updated_at,source,qz_questions(count)").order("updated_at", { ascending:false });
+  const { data, error } = await sb.from("qz_quizzes").select("id,title,updated_at,source,folder,qz_questions(count)").order("updated_at", { ascending:false });
   if(error) return $("lib").innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const nq = z => (z.qz_questions[0]||{}).count || 0;
   const totQ = data.reduce((a, z) => a + nq(z), 0);
@@ -703,18 +723,92 @@ async function library(){
   const GR = [["#10b981","#0e7490"],["#7c3aed","#db2777"],["#f59e0b","#ef4444"],["#2563eb","#7c3aed"],["#0ea5e9","#10b981"],["#e11d48","#f97316"],["#4f46e5","#06b6d4"],["#16a34a","#ca8a04"]];
   const hashS = t => { let h = 0; for(const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   const ago = d => { const m = (Date.now() - Date.parse(d)) / 6e4; return m < 60 ? "just now" : m < 1440 ? Math.round(m/60) + "h ago" : m < 2880 ? "yesterday" : m < 43200 ? Math.round(m/1440) + " days ago" : new Date(d).toLocaleDateString(); };
+  let cur = (() => { try{ return localStorage.getItem("qz_folder") || "*"; }catch(e){ return "*"; } })();
+  const UNS = "__none";
+  const folders = () => [...new Set(data.map(z => z.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const card = z => { const g = GR[hashS(z.folder || z.title) % GR.length];
+    return `<div class="qcard" draggable="true" data-q="${z.id}"><div class="qcov" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span class="qic">${icon(z.title + " " + (z.folder||""))}</span><span class="qn">${nq(z)} Qs</span>${z.folder?`<span class="qsrc">📁 ${esc(z.folder)}</span>`:z.source==="wayground"?`<span class="qsrc">Wayground</span>`:""}</div>
+      <div class="qbody"><h3 title="${esc(z.title)}">${esc(z.title)}</h3><div class="meta">Updated ${ago(z.updated_at)}</div>
+      <button class="btn qplay" data-a="race" data-id="${z.id}">▶ Play live</button>
+      <div class="qact"><button class="btn sm line" data-a="homework" data-id="${z.id}" title="Homework students do in their own time">📝 Assign</button><button class="btn sm line" data-a="exam" data-id="${z.id}" title="Timed, with sign-in">🎓 Exam</button><button class="btn sm line" data-a="edit" data-id="${z.id}">✏️ Edit</button><button class="btn sm line" data-mv="${z.id}" title="Move to a folder" aria-label="Move to a folder">📁</button><button class="btn sm line qdel" data-a="del" data-id="${z.id}" aria-label="Delete">🗑</button></div></div></div>`; };
+  const setFolder = async (ids, folder) => {
+    folder = folder ? folder.trim().slice(0, 40) : null;
+    const { error } = await sb.from("qz_quizzes").update({ folder }).in("id", ids);
+    if(error) return toast(error.message);
+    data.forEach(z => { if(ids.includes(z.id)) z.folder = folder; });
+    toast(folder ? `📁 Moved ${ids.length===1?"it":ids.length+" quizzes"} to ${folder}` : "Removed from the folder"); draw();
+  };
+  const moveDialog = id => { const z = data.find(x => x.id === id), fs = folders();
+    modal(`<h3>📁 Move "${esc(z.title)}"</h3><div class="mvlist">${fs.map(f => `<button class="btn line ${f===z.folder?"":""}" data-to="${esc(f)}">📁 ${esc(f)}${f===z.folder?" ✓":""}</button>`).join("")}
+      ${z.folder?`<button class="btn line" data-to="">🚫 No folder</button>`:""}</div>
+      <label style="margin-top:12px">Or a new folder</label><div class="row"><input id="nf" maxlength="40" placeholder="e.g. MAPELEAD Cohort 5" class="grow"><button class="btn" id="nfb">Move</button></div>`);
+    document.querySelectorAll("[data-to]").forEach(b => b.onclick = () => { closeModal(); setFolder([id], b.dataset.to); });
+    $("nfb").onclick = () => { const v = $("nf").value.trim(); if(!v) return $("nf").focus(); closeModal(); setFolder([id], v); };
+    $("nf").onkeydown = e => { if(e.key === "Enter") $("nfb").click(); }; };
+  const newFolder = () => {
+    modal(`<h3>📁 New folder</h3><input id="nf" maxlength="40" placeholder="Folder name, e.g. CGEIT" style="margin-top:10px">
+      <label style="margin-top:12px">Tick the quizzes to put in it</label><div class="pickq">${data.map(z => `<label><input type="checkbox" value="${z.id}"> ${esc(z.title)} <span class="note">${z.folder?"📁 "+esc(z.folder):""}</span></label>`).join("")}</div>
+      <button class="btn big" id="nfb" style="width:100%;margin-top:14px">Create folder</button>`);
+    $("nf").focus();
+    $("nfb").onclick = () => { const v = $("nf").value.trim(); if(!v) return $("nf").focus(); const ids = [...document.querySelectorAll(".pickq input:checked")].map(x => x.value);
+      if(!ids.length) return toast("Tick at least one quiz to put in the folder."); closeModal(); cur = v; setFolder(ids, v); };
+  };
+  const RULES = [[/mapelead/i,"MAPELEAD"],[/cgeit/i,"CGEIT"],[/\b(ab|sc|az|dp|ai|pl|ms|md|sy)[- ]?(\d{3})\b/i, m => (m[1]+"-"+m[2]).toUpperCase()],
+    [/security\+|sy0|comptia/i,"CompTIA"],[/csean/i,"CSEAN"],[/\bnpa\b/i,"NPA"],[/icebreak/i,"Icebreakers"],[/data analytic|excel|power bi|\bsql\b/i,"Data Analytics"],
+    [/\bday\s?\d+|pre[- ]?session|post[- ]?quiz|pre[- ]?quiz|cumulative/i,"Daily class quizzes"],[/cloud/i,"Cloud Computing"],[/cyber|soc\b|network/i,"Cybersecurity"]];
+  const guess = t => { for(const [re, f] of RULES){ const m = t.match(re); if(m) return typeof f === "function" ? f(m) : f; } return null; };
+  const autoSort = () => {
+    const plan = {}; data.filter(z => !z.folder).forEach(z => { const g = guess(z.title); if(g) (plan[g] = plan[g] || []).push(z); });
+    const keys = Object.keys(plan).sort();
+    if(!keys.length) return toast("Nothing to sort. All quizzes are already in folders, or I couldn't guess a folder from their titles.");
+    modal(`<h3>✨ Auto-sort into folders</h3><p class="note" style="margin-top:6px">Based on your quiz titles. Untick anything you don't want moved.</p>
+      <div class="pickq" style="max-height:52vh">${keys.map(k => `<div class="ash"><b>📁 ${esc(k)}</b> <span class="note">${plan[k].length}</span></div>${plan[k].map(z => `<label><input type="checkbox" checked value="${z.id}" data-f="${esc(k)}"> ${esc(z.title)}</label>`).join("")}`).join("")}</div>
+      <button class="btn big" id="asb" style="width:100%;margin-top:14px">Sort them</button>`);
+    $("asb").onclick = async () => { $("asb").disabled = true; const by = {};
+      document.querySelectorAll(".pickq input:checked").forEach(x => (by[x.dataset.f] = by[x.dataset.f] || []).push(x.value));
+      for(const [f, ids] of Object.entries(by)){ const { error } = await sb.from("qz_quizzes").update({ folder: f }).in("id", ids); if(error){ toast(error.message); break; } data.forEach(z => { if(ids.includes(z.id)) z.folder = f; }); }
+      closeModal(); toast("✨ Sorted into folders"); draw(); };
+  };
+  const renameFolder = f => {
+    modal(`<h3>Folder: ${esc(f)}</h3><label style="margin-top:10px">Rename</label><input id="rn" maxlength="40" value="${esc(f)}">
+      <div class="row" style="margin-top:14px"><button class="btn line red" id="rmf">Remove folder (keeps the quizzes)</button><span class="grow"></span><button class="btn" id="rnb">Save</button></div>`);
+    $("rnb").onclick = async () => { const v = $("rn").value.trim(); if(!v) return; const ids = data.filter(z => z.folder === f).map(z => z.id); closeModal(); cur = v; await setFolder(ids, v); };
+    $("rmf").onclick = async () => { const ids = data.filter(z => z.folder === f).map(z => z.id); closeModal(); cur = "*"; await setFolder(ids, null); };
+  };
   const draw = () => {
-    const f = $("qs").value.trim().toLowerCase(), so = $("so").value;
-    let rows = data.filter(z => !f || z.title.toLowerCase().includes(f));
+    const f = $("qs").value.trim().toLowerCase(), so = $("so").value, fs = folders();
+    if(cur !== "*" && cur !== UNS && !fs.includes(cur)) cur = "*";
+    try{ localStorage.setItem("qz_folder", cur); }catch(e){}
+    const cnt = k => data.filter(z => k === UNS ? !z.folder : z.folder === k).length, uns = cnt(UNS);
+    $("fbar").innerHTML = `<button class="fchip ${cur==="*"?"on":""}" data-fd="*">🗂 All <i>${data.length}</i></button>`
+      + fs.map(k => `<button class="fchip ${cur===k?"on":""}" data-fd="${esc(k)}" title="Double-click to rename">📁 ${esc(k)} <i>${cnt(k)}</i></button>`).join("")
+      + (fs.length && uns ? `<button class="fchip ${cur===UNS?"on":""}" data-fd="${UNS}">📄 Not in a folder <i>${uns}</i></button>` : "")
+      + `<button class="fchip add" id="nfd">+ New folder</button>${uns && data.length > 3 ? `<button class="fchip auto" id="aso">✨ Auto-sort</button>` : ""}`;
+    let rows = data.filter(z => !f || z.title.toLowerCase().includes(f) || (z.folder||"").toLowerCase().includes(f));
+    if(cur === UNS) rows = rows.filter(z => !z.folder); else if(cur !== "*") rows = rows.filter(z => z.folder === cur);
     if(so === "a") rows = rows.slice().sort((a, b) => a.title.localeCompare(b.title));
     if(so === "n") rows = rows.slice().sort((a, b) => nq(b) - nq(a));
-    $("lib").innerHTML = rows.length ? rows.map(z => { const g = GR[hashS(z.title) % GR.length];
-      return `<div class="qcard"><div class="qcov" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span class="qic">${icon(z.title)}</span><span class="qn">${nq(z)} Qs</span>${z.source==="wayground"?`<span class="qsrc">Wayground</span>`:""}</div>
-        <div class="qbody"><h3 title="${esc(z.title)}">${esc(z.title)}</h3><div class="meta">Updated ${ago(z.updated_at)}</div>
-        <button class="btn qplay" data-a="race" data-id="${z.id}">▶ Play live</button>
-        <div class="qact"><button class="btn sm line" data-a="homework" data-id="${z.id}" title="Homework students do in their own time">📝 Assign</button><button class="btn sm line" data-a="exam" data-id="${z.id}" title="Timed, with sign-in">🎓 Exam</button><button class="btn sm line" data-a="edit" data-id="${z.id}">✏️ Edit</button><button class="btn sm line qdel" data-a="del" data-id="${z.id}" aria-label="Delete">🗑</button></div></div></div>`; }).join("")
-      : `<div class="card" style="grid-column:1/-1"><p>${f ? "No quiz matches that search." : "No quizzes yet. Pick one of the ways to start above. ✨ Create with AI is the fastest."}</p></div>`;
+    const grid = list => `<div class="libgrid">${list.map(card).join("")}</div>`;
+    if(!rows.length) $("lib").innerHTML = `<div class="card"><p>${f ? "No quiz matches that search." : cur !== "*" ? "This folder is empty." : "No quizzes yet. Pick one of the ways to start above. ✨ Create with AI is the fastest."}</p></div>`;
+    else if(cur === "*" && fs.length && !f){
+      const loose = rows.filter(z => !z.folder);
+      $("lib").innerHTML = `<div class="fgrid">${fs.map(k => { const list = data.filter(z => z.folder === k), g = GR[hashS(k) % GR.length];
+          return `<button class="ftile" data-open="${esc(k)}" data-fd="${esc(k)}" style="--g1:${g[0]};--g2:${g[1]}"><span class="ft-ic">${icon(k + " " + list.map(z=>z.title).join(" "))}</span>
+            <b>📁 ${esc(k)}</b><span class="ft-n">${list.length} quiz${list.length===1?"":"zes"} · ${list.reduce((a,z)=>a+nq(z),0)} questions</span>
+            <small>${list.slice(0,3).map(z=>esc(z.title)).join(" · ")}${list.length>3?" …":""}</small></button>`; }).join("")}</div>`
+        + (loose.length ? `<section class="fsec"><div class="fsec-h"><span>📄 Not in a folder</span><i>${loose.length}</i></div>${grid(loose)}</section>` : "");
+    } else $("lib").innerHTML = grid(rows);
     $("lib").querySelectorAll("button[data-a]").forEach(b => b.onclick = () => libAction(b.dataset.a, b.dataset.id, data.find(z=>z.id===b.dataset.id)));
+    $("lib").querySelectorAll("[data-mv]").forEach(b => b.onclick = () => moveDialog(b.dataset.mv));
+    $("lib").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { cur = b.dataset.open; draw(); window.scrollTo({ top: $("fbar").offsetTop - 80, behavior: "smooth" }); });
+    document.querySelectorAll("#fbar [data-fd], #lib .ftile").forEach(b => {
+      b.onclick = () => { cur = b.dataset.fd; draw(); window.scrollTo({ top: $("fbar").offsetTop - 80, behavior: "smooth" }); };
+      if(b.dataset.fd !== "*" && b.dataset.fd !== UNS) b.ondblclick = () => renameFolder(b.dataset.fd);
+      b.ondragover = e => { e.preventDefault(); b.classList.add("drop"); }; b.ondragleave = () => b.classList.remove("drop");
+      b.ondrop = e => { e.preventDefault(); b.classList.remove("drop"); const id = e.dataTransfer.getData("text/qz"); if(!id) return;
+        const t = b.dataset.fd; if(t === "*") return; setFolder([id], t === UNS ? null : t); }; });
+    $("lib").querySelectorAll(".qcard[draggable]").forEach(c => { c.ondragstart = e => { e.dataTransfer.setData("text/qz", c.dataset.q); document.body.classList.add("dragging"); }; c.ondragend = () => document.body.classList.remove("dragging"); });
+    $("nfd").onclick = newFolder; if($("aso")) $("aso").onclick = autoSort;
   };
   draw(); $("qs").oninput = draw; $("so").onchange = draw;
   let seen = true; try{ seen = !!localStorage.getItem(TOUR_KEY); }catch(e){}
