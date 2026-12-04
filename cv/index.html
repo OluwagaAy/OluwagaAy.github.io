@@ -551,9 +551,19 @@ function parseDrop(md,file){
 }
 async function loadJobs(){
   try{
-    const list=await (await fetch(`https://api.github.com/repos/${REPO}/contents/jobs`)).json();
-    if(!Array.isArray(list)) throw new Error("list");
-    const files=list.map(f=>f.name).filter(n=>/^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort().reverse().slice(0,14);
+    let files=[];
+    try{ // GitHub's API allows only 60 calls an hour per network, so it often runs out on shared mobile/Starlink networks
+      const list=await (await fetch(`https://api.github.com/repos/${REPO}/contents/jobs`)).json();
+      if(Array.isArray(list)) files=list.map(f=>f.name).filter(n=>/^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort().reverse().slice(0,14);
+    }catch(e){}
+    if(!files.length){ // fallback: try the last 21 days' drops directly (no limit on raw files)
+      const days=[...Array(21)].map((_,i)=>{ const d=new Date(Date.now()-i*864e5); return d.toISOString().slice(0,10)+".md"; });
+      const got=await Promise.all(days.map(fn=>fetch(`https://raw.githubusercontent.com/${REPO}/main/jobs/${fn}`).then(r=>r.ok?r.text():null).catch(()=>null)));
+      days.forEach((fn,i)=>{ if(got[i]){ files.push(fn); JOBS.push(...parseDrop(got[i],fn)); } });
+      files=files.slice(0,14);
+      if(!files.length) throw new Error("none");
+      renderJobs(files); return;
+    }
     for(const fn of files){
       const md=await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/jobs/${fn}`)).text();
       JOBS.push(...parseDrop(md,fn));
