@@ -159,7 +159,7 @@ async function refresh(){
   }finally{ busy = false; }
 }
 
-function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total?`<span>· Q${Math.max(s.index+1,0)}/${s.total}</span>`:""}<span class="sc">${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
+function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total && s.index>=0?`<span>· Q${s.index+1}/${s.total}</span>`:""}<span class="sc">${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
 
 function renderLive(){
   const s = ST;
@@ -325,7 +325,7 @@ function exam(){
   const prev = P.answered[q.id];
   const chosen = Array.isArray(prev) ? (q.type==="blank" ? prev[0] : prev) : prev;
   const done = ORDER.filter(x => x.id in P.answered).length;
-  app.innerHTML = `<div class="hud"><span>${esc(P.title)}</span><span>· ${done}/${ORDER.length} answered</span>${S.duration_min?`<span class="clock" id="clk" style="margin-left:auto"></span>`:""}</div>
+  app.innerHTML = `<div class="hud"><span>${esc(P.title)}</span><span>· <span id="acnt">${done}</span>/${ORDER.length} answered</span>${S.duration_min?`<span class="clock" id="clk" style="margin-left:auto"></span>`:""}</div>
     <div class="panel" id="qp"><p class="note" style="margin:0 0 6px">Question ${cur+1} of ${ORDER.length}</p>${qBody(q, OPTORD[q.id], chosen)}
       <div class="row" style="margin-top:14px"><button class="btn line" id="pv" ${cur?"":"disabled"}>← Back</button><span class="grow"></span>
       ${cur+1<ORDER.length?`<button class="btn dark" id="nx">Next →</button>`:`<button class="btn" id="sb2">Submit exam</button>`}</div>
@@ -334,7 +334,8 @@ function exam(){
   drawClock();
   const save = async resp => {
     try{ await rpc("qz_answer", { p_player: ME.player, p_token: ME.token, p_question: q.id, p_response: resp }); P.answered[q.id] = resp;
-      const nb = app.querySelector(`.nav button[data-i="${cur}"]`); if(nb) nb.classList.add("done"); }
+      const nb = app.querySelector(`.nav button[data-i="${cur}"]`); if(nb) nb.classList.add("done");
+      const ac = $("acnt"); if(ac) ac.textContent = ORDER.filter(x => x.id in P.answered).length; }
     catch(e){ toast(e.message); if(/time is up|closed|submitted/i.test(e.message)) finish(); }
   };
   bindAnswer(q, async resp => { await save(resp); if(q.type!=="msq" && q.type!=="mcq" && q.type!=="poll") toast("Saved"); }, { keep:true, auto:true, chosen: Array.isArray(chosen)?chosen:[] });

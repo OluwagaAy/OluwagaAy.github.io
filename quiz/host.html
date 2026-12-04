@@ -444,7 +444,8 @@ async function report(sid){
     sb.from("qz_questions").select("*").eq("quiz_id", S.quiz_id).order("position").order("id"),
     sb.from("qz_players").select("*").eq("session_id", sid).order("score", { ascending:false }),
     sb.from("qz_answers").select("player_id,question_id,response,correct,marks,score,time_ms").eq("session_id", sid).limit(20000) ]);
-  const graded = QS.filter(q => (q.type==="mcq"||q.type==="msq"||q.type==="blank") && q.answer);
+  const asked = new Set(AN.map(a => a.question_id));
+  const graded = QS.filter(q => (q.type==="mcq"||q.type==="msq"||q.type==="blank") && q.answer && (S.mode!=="live" || asked.has(q.id)));
   const total = graded.reduce((a,q)=>a+Number(q.points),0);
   const by = {}; AN.forEach(a => (by[a.player_id] = by[a.player_id] || {})[a.question_id] = a);
   const pct = p => total ? Math.round(100*Number(p.marks)/total) : null;
@@ -471,7 +472,7 @@ async function report(sid){
         ${S.mode==="exam"?`<td>${p.tab_switches?`<span class="pill ${p.tab_switches>2?"bad":"warn"}">${p.tab_switches}</span>`:"0"}</td>`:""}</tr>`; }).join("") || `<tr><td colspan="8">Nobody has joined yet.</td></tr>`}</table></div>
     <h3 style="margin:22px 0 10px">Questions <span class="note" style="font-weight:500">(hardest first)</span></h3>
     <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>#</th><th>Question</th><th>Correct</th><th>Answered</th></tr>
-      ${qstat.slice().sort((a,b)=>(a.acc??101)-(b.acc??101)).map(x=>`<tr class="click" data-q="${x.q.id}"><td>${QS.indexOf(x.q)+1}</td><td>${esc(x.q.text.slice(0,160))}</td><td style="min-width:140px">${x.acc==null?`<span class="note">${TYPE_LABEL[x.q.type]}</span>`:`<div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(x.acc)} grow"><i style="width:${x.acc}%"></i></div><span>${x.acc}%</span></div>`}</td><td>${x.n}</td></tr>`).join("")}</table></div>`;
+      ${qstat.slice().sort((a,b)=>(a.acc??101)-(b.acc??101)).map(x=>`<tr class="click" data-q="${x.q.id}"><td>${QS.indexOf(x.q)+1}</td><td>${esc(x.q.text.slice(0,160))}</td><td style="min-width:140px">${x.acc==null?`<span class="note">${x.n===0?(S.mode==="live"?"Not played":"No answers yet"):TYPE_LABEL[x.q.type]}</span>`:`<div class="row" style="flex-wrap:nowrap"><div class="bar ${barc(x.acc)} grow"><i style="width:${x.acc}%"></i></div><span>${x.acc}%</span></div>`}</td><td>${x.n}</td></tr>`).join("")}</table></div>`;
   app.querySelectorAll("tr[data-p]").forEach(r => r.onclick = () => { const p = PL.find(x=>x.id===r.dataset.p);
     modal(`<h3>${esc(p.name)}</h3><p class="note">${Number(p.marks)}/${total} marks · ${pct(p)??"–"}%${p.tab_switches?` · left the page ${p.tab_switches} time(s)`:""}</p>${QS.map((q,i)=>{ const a = (by[p.id]||{})[q.id];
       const show = !a ? `<span class="note">No answer</span>` : Array.isArray(a.response) && q.type!=="blank" ? a.response.map(k=>esc(q.options[k])).join("; ") : esc(Array.isArray(a.response)?a.response[0]:a.response);
