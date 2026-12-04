@@ -61,12 +61,20 @@ body.live .wrap{max-width:1400px}
 @keyframes mWag{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
 @keyframes pdBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}}
+@media (max-width:700px){.top .in{flex-wrap:wrap;row-gap:4px}.top .in > #nav{order:5;width:100%;overflow-x:auto;white-space:nowrap}.top .brand small{display:none}#acct .em,.top .lbl{display:none}}
+.tour{position:fixed;inset:0;z-index:300}
+.tour-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(6,19,15,.68);transition:all .35s cubic-bezier(.3,1.2,.4,1);pointer-events:none;outline:3px solid #19c37d;outline-offset:2px}
+.tour-card{position:fixed;background:#fff;color:var(--txt);border-radius:18px;padding:16px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);width:min(360px,calc(100vw - 24px));transition:top .35s,left .35s;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.tour-card.mid{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px))}
+.tour-card b.t{font:800 18px Sora;display:block}.tour-card p{margin-top:4px;font-size:15px;color:#3d5249}
+.tour .mascot{width:54px;height:54px;flex:none}
+.tour-dots{display:flex;gap:5px}.tour-dots i{width:7px;height:7px;border-radius:50%;background:#dfe8e3}.tour-dots i.on{background:#19c37d;width:18px;border-radius:9px}
 </style>
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="host#library"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz host</small></a>
   <nav class="tabsx" id="nav"><a href="#library" data-v="library">My quizzes</a><a href="#reports" data-v="reports">Reports</a></nav>
-  <a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px;white-space:nowrap">❓ Help</a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
+  <a href="#" id="tourBtn" class="note" style="color:#9fd8bd;margin-right:12px;white-space:nowrap">🧭<span class="lbl"> Tour</span></a><a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px;white-space:nowrap">❓<span class="lbl"> Help</span></a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
 <div id="planbar"></div>
 <main class="wrap" id="app"><p class="note">Loading…</p></main>
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
@@ -111,12 +119,82 @@ function helpDialog(topic, extra){
   $("hcp").onclick = async () => { try{ await navigator.clipboard.writeText(HELP_EMAIL); toast("Copied " + HELP_EMAIL); }catch(e){ toast(HELP_EMAIL); } };
 }
 document.getElementById("helpBtn").onclick = e => { e.preventDefault(); helpDialog(); };
+document.getElementById("tourBtn").onclick = e => { e.preventDefault(); if(!USER) return toast("Sign in first, then take the tour."); if(location.hash !== "#library" && location.hash !== ""){ window._qzTour = true; location.hash = "#library"; } else hostTour(); };
+
+/* ---------- first-visit guided tour ---------- */
+const TOUR_KEY = "qz_tour_v1";
+const MASCOT_SVG = `<svg class="mascot" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#06130f"/><g transform="translate(4 4) scale(.92)"><circle cx="48" cy="48" r="28" fill="none" stroke="#fff" stroke-width="10"/><g class="eyes"><g class="lids"><circle cx="39" cy="42" r="4.5" fill="#19c37d"/><circle cx="57" cy="42" r="4.5" fill="#19c37d"/></g></g><path class="tail" d="M38 56 Q48 65 58 56 L82 82" fill="none" stroke="#19c37d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+const SAMPLE_QUIZ = [
+  { type:"mcq", text:"What is the capital of Nigeria?", options:["Lagos","Abuja","Ibadan","Kano"], answer:[1], explain:"Abuja became Nigeria's capital in 1991, taking over from Lagos.", time_sec:20, points:1, image:null },
+  { type:"mcq", text:"Which planet is known as the Red Planet?", options:["Venus","Jupiter","Mars","Mercury"], answer:[2], explain:"Iron oxide (rust) on its surface gives Mars its red colour.", time_sec:20, points:1, image:null },
+  { type:"msq", text:"Which of these are programming languages? Pick all that apply.", options:["Python","Jollof","JavaScript","Excel"], answer:[0,2], explain:"Python and JavaScript are programming languages. Jollof is delicious, and Excel is a spreadsheet app.", time_sec:30, points:1, image:null },
+  { type:"blank", text:"The Nigerian currency is called the ____.", options:[], answer:["naira","Naira"], explain:"The naira (₦) has been Nigeria's currency since 1973.", time_sec:25, points:1, image:null },
+  { type:"mcq", text:"What does CPU stand for?", options:["Central Processing Unit","Computer Power Unit","Central Program Utility","Core Processing Unit"], answer:[0], explain:"The CPU is the 'brain' of a computer that runs instructions.", time_sec:25, points:1, image:null },
+];
+function runTour(steps, key){
+  document.querySelector(".tour")?.remove();
+  let i = 0; const ov = document.createElement("div"); ov.className = "tour";
+  ov.innerHTML = `<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`; document.body.appendChild(ov);
+  const hole = ov.firstChild, card = ov.lastChild;
+  const done = () => { try{ localStorage.setItem(key, "1"); }catch(e){} };
+  const end = () => { ov.remove(); removeEventListener("resize", place); removeEventListener("hashchange", end); done(); };
+  function place(){
+    const st = steps[i]; const el = typeof st.el === "function" ? st.el() : st.el ? document.querySelector(st.el) : null;
+    const last = i === steps.length - 1;
+    card.innerHTML = `<div class="row" style="gap:12px;align-items:flex-start">${MASCOT_SVG}<div class="grow"><b class="t">${st.title}</b><p>${st.text}</p></div></div>${st.extra || ""}
+      <div class="row" style="margin-top:14px;gap:8px"><span class="tour-dots grow">${steps.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</span>
+      ${i ? `<button class="btn sm line" data-t="back">Back</button>` : `<button class="btn sm line" data-t="skip">Skip</button>`}
+      <button class="btn sm" data-t="next">${last ? "Let's go! 🚀" : "Next →"}</button></div>`;
+    if(el && el.getClientRects().length){
+      el.scrollIntoView({ block:"center" });
+      const r = el.getBoundingClientRect(), pad = 6;
+      hole.style.cssText = `left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+2*pad}px;height:${r.height+2*pad}px`;
+      card.classList.remove("mid");
+      const cw = card.offsetWidth, ch = card.offsetHeight;
+      let left = Math.min(Math.max(12, r.left + r.width/2 - cw/2), innerWidth - cw - 12), top = r.bottom + 16;
+      if(top + ch > innerHeight - 12) top = Math.max(12, r.top - ch - 16);
+      card.style.left = left + "px"; card.style.top = top + "px";
+    } else {
+      hole.style.cssText = `left:50%;top:50%;width:0;height:0;outline:none`; card.classList.add("mid");
+    }
+    card.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+      const t = b.dataset.t;
+      if(t === "skip") return end();
+      if(t === "back"){ i--; return place(); }
+      if(last){ end(); return; }
+      i++; place();
+    });
+    st.onShow && st.onShow(card, end);
+  }
+  addEventListener("resize", place); addEventListener("hashchange", end);
+  place();
+}
+function hostTour(){
+  const name = (USER?.user_metadata?.full_name || USER?.user_metadata?.name || "").split(" ")[0];
+  const steps = [
+    { title:`Welcome to QuizPadi${name ? ", " + esc(name) : ""}! 👋`, text:"I'm Padi. Let me show you around. It takes 30 seconds, and you can skip any time." },
+    { el:"#ai", title:"✨ Create with AI", text:"The fastest start: type a topic or paste your notes, and AI writes the questions for you in seconds. You check them and save." },
+    { el:"#nw", title:"+ New quiz", text:"Prefer to write your own? Build a quiz from scratch: multiple choice, checkboxes, fill-in-the-blank, open questions and images." },
+    { el:"#imp", title:"Bring your old quizzes", text:"Coming from Wayground or Excel? Import your spreadsheet and your questions come straight in." },
+    { el:() => document.querySelector('#lib [data-a="race"]') ? document.querySelector('#lib .qcard') : document.querySelector("#lib"), title:"Three ways to play", text:"<b>▶ Play live</b>: a fun game on your screen with a leaderboard. <b>Assign</b>: homework students do in their own time. <b>Exam</b>: timed, with sign-in, so results are saved to each student." },
+    { el:'#nav [data-v="reports"]', title:"📊 Reports", text:"After every game you see who played, each student's score, and the questions they found hardest. You can download it all to Excel." },
+    { el:"#helpBtn", title:"Stuck? We're here", text:"Tap <b>❓ Help</b> any time to email us. Tap <b>🧭 Tour</b> to see this again." },
+    { title:"Ready to try it? 🎉", text:"Students join at <b>" + esc(JOIN_URL) + "</b> with the game code you show them. No app, no account.",
+      extra: `<button class="btn big" id="tsample" style="width:100%;margin-top:14px">🎁 Add a demo quiz to play with</button>`,
+      onShow: (card, end) => { const b = card.querySelector("#tsample"); if(!b) return; b.onclick = async () => {
+        b.disabled = true; b.textContent = "Adding…";
+        try{ await createQuiz("🎉 QuizPadi demo quiz", SAMPLE_QUIZ, "manual"); end(); toast("Demo quiz added. Press ▶ Play live to try it!"); library(); }
+        catch(e){ b.disabled = false; b.textContent = "🎁 Add a demo quiz to play with"; }
+      }; } },
+  ];
+  runTour(steps, TOUR_KEY);
+}
 
 async function gate(){
   const { data:{ session } } = await sb.auth.getSession();
   USER = session && session.user;
   if(!USER) return signIn();
-  $("acct").innerHTML = `${esc(USER.email)} · <a href="#" id="so" style="color:#9fd8bd">Sign out</a>`;
+  $("acct").innerHTML = `<span class="em">${esc(USER.email)} · </span><a href="#" id="so" style="color:#9fd8bd">Sign out</a>`;
   $("so").onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
   const ref = new URLSearchParams(location.search).get("reference");
   if(ref){ history.replaceState(null, "", location.pathname + "#billing"); await verifyPay(ref); }
@@ -582,6 +660,8 @@ async function library(){
     $("lib").querySelectorAll("button[data-a]").forEach(b => b.onclick = () => libAction(b.dataset.a, b.dataset.id, data.find(z=>z.id===b.dataset.id)));
   };
   draw(""); $("qs").oninput = e => draw(e.target.value.trim().toLowerCase());
+  let seen = true; try{ seen = !!localStorage.getItem(TOUR_KEY); }catch(e){}
+  if(window._qzTour || !seen){ window._qzTour = false; setTimeout(() => { if(location.hash === "#library" || location.hash === "") hostTour(); }, 500); }
 }
 async function libAction(a, id, z){
   if(a === "edit") return location.hash = "#edit/"+id;
