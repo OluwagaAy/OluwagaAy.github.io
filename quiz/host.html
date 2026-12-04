@@ -59,6 +59,7 @@ body.live .wrap{max-width:1400px}
 <header class="top"><div class="in"><a class="brand" href="host.html#library"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz host</small></a>
   <nav class="tabsx" id="nav"><a href="#library" data-v="library">My quizzes</a><a href="#reports" data-v="reports">Reports</a></nav>
   <span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
+<div id="planbar"></div>
 <main class="wrap" id="app"><p class="note">Loading…</p></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -75,30 +76,160 @@ const JOIN_URL = "coachay.ng/quiz";
 let USER = null;
 
 /* ================= auth ================= */
+const FN_URL = "https://fxxnqdrmankpogtuiuqe.supabase.co/functions/v1/paystack";
+const PUB_KEY = "sb_publishable_gQV1yRqkXvhnqIzQOS8srQ_vHF7bGYS";
+let TR = null;
+const naira = n => "₦" + Number(n||0).toLocaleString("en-NG");
+const fmtDate = d => d ? new Date(d).toLocaleDateString([], { day:"numeric", month:"short", year:"numeric" }) : "–";
+function deviceId(){ try{ let d = localStorage.getItem("qz_dev"); if(!d){ d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)+Date.now()); localStorage.setItem("qz_dev", d); }
+  document.cookie = "qz_dev="+d+";max-age=63072000;path=/;SameSite=Lax"; return d; }catch(e){ return ""; } }
+const isTrialUser = () => TR && !TR.staff && TR.status !== "free" && TR.state !== "paid";
+
 async function gate(){
   const { data:{ session } } = await sb.auth.getSession();
   USER = session && session.user;
   if(!USER) return signIn();
-  let ok = false; try{ ok = await rpc("qz_is_teacher"); }catch(e){}
   $("acct").innerHTML = `${esc(USER.email)} · <a href="#" id="so" style="color:#9fd8bd">Sign out</a>`;
   $("so").onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
-  if(!ok){ app.innerHTML = `<div class="card" style="max-width:560px;margin:8vh auto"><h2>Teacher access needed</h2><p style="margin-top:8px">You're signed in as <b>${esc(USER.email)}</b>, which isn't on the teacher list. Students don't need to sign in: they join at <a href="index.html">${JOIN_URL}</a> with a code.</p></div>`; return; }
+  const ref = new URLSearchParams(location.search).get("reference");
+  if(ref){ history.replaceState(null, "", location.pathname + "#billing"); await verifyPay(ref); }
+  await loadTR();
+  if(!TR){ app.innerHTML = `<p class="err">Couldn't load your account. Refresh the page.</p>`; return; }
+  if(TR.state === "new") return welcome();
   window.addEventListener("hashchange", route); route();
+}
+async function loadTR(){
+  try{ TR = await rpc("qz_trainer_me", { p_device: deviceId() }); }catch(e){ TR = null; return; }
+  const nav = $("nav");
+  if(!TR.staff && TR.status !== "free" && !nav.querySelector('[data-v="billing"]')) nav.insertAdjacentHTML("beforeend", `<a href="#billing" data-v="billing">My plan</a>`);
+  if(TR.admin && !nav.querySelector('[data-v="admin"]')) nav.insertAdjacentHTML("beforeend", `<a href="#admin" data-v="admin">Admin</a>`);
+  planBar();
+}
+function dealCard(pr, cta){
+  const deal = pr.deal;
+  return `<div style="background:linear-gradient(135deg,#06130f,#0f3b2a);color:#fff;border-radius:18px;padding:22px 22px 20px;position:relative;overflow:hidden">
+    ${deal?`<div style="display:inline-block;background:#ffd43b;color:#10201a;font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 10px;border-radius:99px">🎄 ${esc(pr.deal_name.toUpperCase())}</div>`:""}
+    <div style="font:800 22px Sora;margin-top:10px">Coach AY Quiz for trainers</div>
+    <div style="display:flex;align-items:baseline;gap:12px;margin-top:10px;flex-wrap:wrap">
+      ${deal?`<span style="font-size:20px;color:#9fb8ad;text-decoration:line-through">${naira(pr.regular)}</span>`:""}
+      <span style="font:800 40px Sora;color:#19c37d">${naira(pr.amount)}</span><span style="color:#cfe3da">/ month</span>
+      <span style="color:#9fb8ad;font-size:13px">(about $${Number(pr.usd).toFixed(Number(pr.usd)%1?2:0)})</span></div>
+    ${deal?`<p style="color:#ffd43b;margin-top:6px;font-weight:600">Save ${naira(pr.regular - pr.amount)} a month. Offer ends 31 December. Renewals from 1 January are ${naira(pr.regular)}/month.</p>`:""}
+    <ul style="margin:14px 0 0;padding-left:18px;color:#e3efe9;line-height:1.7">
+      <li>Unlimited live games, homework and exams</li><li>Self-paced leaderboards, sounds, avatars and emoji reactions</li>
+      <li>Exam mode with sign-in, timer, projector view and anti-cheat</li><li>Reports by most-missed question, Excel export, result links for students</li>
+      <li>Free trial: ${pr.trial_sessions} sessions, up to ${pr.trial_players} students each</li></ul>
+    ${cta||""}</div>`;
 }
 function signIn(){
   $("nav").classList.add("hide");
-  app.innerHTML = `<div class="card" style="max-width:440px;margin:8vh auto"><h2>Host sign in</h2><p class="note" style="margin-top:6px">For Coach AY and invited trainers. Students join at <a href="index.html">${JOIN_URL}</a> without an account.</p>
-    <button class="btn line" style="width:100%;margin-top:16px" id="gIn">Continue with Google</button>
-    <p class="note" style="text-align:center;margin:12px 0">or a sign-in link by email</p>
-    <form id="mf" class="row"><input id="me" type="email" required placeholder="you@email.com" class="grow"><button class="btn dark">Send link</button></form><div id="mm"></div></div>`;
+  app.innerHTML = `<div style="max-width:980px;margin:5vh auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start">
+    <div class="card"><h2>Trainer sign in</h2><p class="note" style="margin-top:6px">Students don't need an account: they join at <a href="index.html">${JOIN_URL}</a> with a code.</p>
+      <button class="btn line" style="width:100%;margin-top:16px;display:flex;gap:10px;justify-content:center;align-items:center" id="gIn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <button class="btn line" style="width:100%;margin-top:10px;display:flex;gap:10px;justify-content:center;align-items:center" id="msIn"><svg width="18" height="18" viewBox="0 0 23 23"><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>Continue with Microsoft</button>
+      <details style="margin-top:16px"><summary class="note" style="cursor:pointer">MAPELEAD staff: sign-in link by email</summary>
+        <form id="mf" class="row" style="margin-top:10px"><input id="me" type="email" required placeholder="you@email.com" class="grow"><button class="btn dark">Send link</button></form><div id="mm"></div></details></div>
+    <div id="dealbox"></div></div>`;
+  rpc("qz_price").then(pr => { $("dealbox").innerHTML = dealCard(pr, `<p style="margin-top:14px;color:#cfe3da">Sign in with Google or Microsoft to start your free trial.</p>`); }).catch(()=>{});
   const back = location.origin + location.pathname;
   $("gIn").onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: back } }); if(error) toast(error.message); };
+  $("msIn").onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider:"azure", options:{ redirectTo: back, scopes:"email openid profile" } });
+    if(error) toast(/not enabled|Unsupported provider/i.test(error.message) ? "Microsoft sign-in is being set up. Please use Google for now." : error.message); };
   $("mf").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.signInWithOtp({ email: $("me").value.trim(), options:{ emailRedirectTo: back } });
     $("mm").className = error ? "err" : "ok"; $("mm").textContent = error ? QZ.friendly(error) : "Check your inbox for the sign-in link."; };
+}
+function welcome(){
+  $("nav").classList.add("hide");
+  const pr = TR.price, nm = (USER.user_metadata && (USER.user_metadata.full_name || USER.user_metadata.name)) || "";
+  app.innerHTML = `<div style="max-width:620px;margin:4vh auto"><h2 style="margin-bottom:6px">Welcome${nm?`, ${esc(nm.split(" ")[0])}`:""} 👋</h2>
+    <p class="note" style="margin-bottom:16px">Run Wayground-style quizzes, homework and exams for your students, with live leaderboards and reports.</p>
+    ${dealCard(pr, `<div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap"><button class="btn big" id="trial">Start my free trial</button><button class="btn big line" id="buy" style="background:transparent;color:#fff">Subscribe now · ${naira(pr.amount)}</button></div>`)}
+    <p class="note" style="margin-top:12px">One free trial per trainer. No card needed for the trial.</p><div class="err" id="werr"></div></div>`;
+  $("trial").onclick = async () => { $("trial").disabled = true;
+    try{ TR = await rpc("qz_trainer_signup", { p_device: deviceId(), p_name: nm }); $("nav").classList.remove("hide"); await loadTR();
+      if(TR.trial_left === 0) toast("This device has already used a free trial. Subscribe to start hosting.");
+      else toast("Your free trial has started 🎉"); location.hash = TR.trial_left === 0 ? "#billing" : "#library"; window.addEventListener("hashchange", route); route(); }
+    catch(e){ $("werr").textContent = e.message; $("trial").disabled = false; } };
+  $("buy").onclick = async () => { try{ await rpc("qz_trainer_signup", { p_device: deviceId(), p_name: nm }); }catch(e){} pay(); };
+}
+function planBar(){
+  const el = $("planbar"); if(!el || !TR) return;
+  const pr = TR.price, bar = (bg, html) => `<div style="background:${bg};color:#10201a;padding:9px 16px;font-size:14px;text-align:center">${html}</div>`;
+  const btn = t => ` <a href="#billing" class="btn sm" style="margin-left:8px;padding:4px 12px">${t}</a>`;
+  const daysLeft = TR.paid_until ? Math.ceil((Date.parse(TR.paid_until) - Date.now()) / 864e5) : 0;
+  el.innerHTML = TR.state === "trial" ? bar("#fff6e3", `🎁 Free trial: <b>${TR.trial_left} of ${pr.trial_sessions}</b> sessions left (up to ${pr.trial_players} students each).${pr.deal?` December Bonus Deal: <b>${naira(pr.amount)}</b>/month <s>${naira(pr.regular)}</s>`:""}${btn("Subscribe")}`)
+    : TR.state === "trial_over" ? bar("#fde8e8", `Your free trial is over. You can still edit your quizzes; subscribe to host again.${btn("Subscribe · "+naira(pr.amount))}`)
+    : TR.state === "expired" ? bar("#fde8e8", `Your plan ended on ${fmtDate(TR.paid_until)}. Renew to keep hosting.${btn("Renew · "+naira(pr.amount))}`)
+    : TR.state === "blocked" ? bar("#fde8e8", `Your trainer account is paused. Please contact Coach AY.`)
+    : TR.state === "paid" && daysLeft <= 5 ? bar("#fff6e3", `Your plan ends in ${daysLeft} day(s), on ${fmtDate(TR.paid_until)}.${btn("Renew")}`) : "";
+}
+async function pay(){
+  toast("Opening secure payment…");
+  try{ const { data:{ session } } = await sb.auth.getSession();
+    const r = await fetch(FN_URL + "?action=init", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body:"{}" });
+    const j = await r.json(); if(!r.ok || !j.url) throw new Error(j.error || "Could not start the payment.");
+    location.href = j.url; }
+  catch(e){ toast(QZ.friendly(e)); }
+}
+async function verifyPay(ref){
+  app.innerHTML = `<div class="card" style="max-width:480px;margin:10vh auto;text-align:center"><h2>Confirming your payment…</h2><p class="note">This takes a few seconds.</p></div>`;
+  try{ const { data:{ session } } = await sb.auth.getSession();
+    const r = await fetch(FN_URL + "?action=verify", { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ reference: ref }) });
+    const j = await r.json(); if(!r.ok || !j.ok) throw new Error(j.error || "We couldn't confirm the payment yet.");
+    QZ.sfx.play("fanfare"); toast("Payment confirmed. Thank you! 🎉"); }
+  catch(e){ toast(QZ.friendly(e) + " If you were charged, it will update shortly."); }
+}
+async function billing(){
+  await loadTR(); const pr = TR.price;
+  const status = TR.staff || TR.status === "free" ? `<span class="pill">Free access (MAPELEAD)</span>`
+    : TR.state === "paid" ? `<span class="pill">Active until ${fmtDate(TR.paid_until)}</span>`
+    : TR.state === "trial" ? `<span class="pill warn">Free trial · ${TR.trial_left} session(s) left</span>`
+    : TR.state === "blocked" ? `<span class="pill bad">Paused</span>` : `<span class="pill bad">${TR.state === "expired" ? "Ended " + fmtDate(TR.paid_until) : "Trial used"}</span>`;
+  app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">My plan</h2>${status}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start">
+      ${dealCard(pr, `<button class="btn big" id="pay" style="margin-top:18px;width:100%">${TR.state === "paid" ? "Add 30 more days" : "Pay"} · ${naira(pr.amount)}</button>
+        <p style="color:#9fb8ad;font-size:13px;margin-top:10px">Secure checkout by Paystack: card, bank transfer or USSD. Each payment adds 30 days.</p>`)}
+      <div class="card"><h3 style="margin-bottom:10px">Payment history</h3>
+        ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
+          : `<p class="note">No payments yet.</p>`}
+        <p class="note" style="margin-top:12px">Need an invoice or help? Message Coach AY.</p></div></div>`;
+  $("pay").onclick = pay;
+}
+
+/* ================= admin ================= */
+async function admin(){
+  if(!TR || !TR.admin){ location.hash = "#library"; return; }
+  app.innerHTML = `<p class="note">Loading…</p>`;
+  let D; try{ D = await rpc("qz_admin_overview"); }catch(e){ app.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const T = D.totals, pr = D.price;
+  const pill = t => t.staff || t.status==="free" ? `<span class="pill">Free</span>` : t.status==="blocked" ? `<span class="pill bad">Blocked</span>`
+    : t.paid_until && Date.parse(t.paid_until) > Date.now() ? `<span class="pill">Paid · ${fmtDate(t.paid_until)}</span>`
+    : t.paid_until ? `<span class="pill bad">Expired ${fmtDate(t.paid_until)}</span>` : `<span class="pill warn">Trial ${t.trial_used}/${pr.trial_sessions}</span>`;
+  app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">Admin</h2><span class="note">${pr.deal?`${esc(pr.deal_name)} live: ${naira(pr.amount)} (was ${naira(pr.regular)})`:`Price ${naira(pr.amount)}/month`}</span></div>
+    <div class="stat"><div class="card"><b>${T.trainers}</b>trainers</div><div class="card"><b>${T.paying}</b>paying now</div><div class="card"><b>${T.trials}</b>on trial</div>
+      <div class="card"><b>${naira(T.revenue_month)}</b>this month</div><div class="card"><b>${naira(T.revenue_all)}</b>all time</div><div class="card"><b>${T.sessions_week}</b>sessions this week</div></div>
+    <div class="row" style="margin:22px 0 10px"><h3 class="grow">Trainers</h3><input id="aq" placeholder="Search email or name" style="width:220px"><form id="aadd" class="row" style="gap:6px"><input id="aem" type="email" placeholder="Add trainer email" style="width:220px"><button class="btn sm">Give 30 days</button></form></div>
+    <div class="card" style="padding:0;overflow:auto"><table class="t" id="atab"><tr><th>Trainer</th><th>Status</th><th>Sign-in</th><th>Last login</th><th>Quizzes</th><th>Sessions</th><th>Students</th><th>Paid</th><th></th></tr>
+      ${D.trainers.map(t=>`<tr data-e="${esc(t.email)}" data-s="${esc((t.email+" "+(t.name||"")).toLowerCase())}"><td><b>${esc(t.name||t.email.split("@")[0])}</b><div class="note">${esc(t.email)}</div>${t.dup_of||t.same_device?`<div class="pill warn" style="font-size:11px;margin-top:4px" title="${esc(t.dup_of?"Same device as "+t.dup_of:"Shares a device with another trainer")}">⚠ possible duplicate${t.dup_of?": "+esc(t.dup_of):""}</div>`:""}</td>
+        <td>${pill(t)}</td><td>${esc({google:"Google",azure:"Microsoft",email:"Email link"}[t.provider]||t.provider||"–")}</td><td>${fmtDate(t.last_login)}<div class="note">${t.logins} login(s)</div></td><td>${t.quizzes}</td><td>${t.sessions}${t.last_session?`<div class="note">last ${fmtDate(t.last_session)}</div>`:""}</td><td>${t.students}</td><td>${naira(t.paid_ngn)}</td>
+        <td style="white-space:nowrap"><select data-a style="width:auto;padding:5px 8px"><option value="">Action…</option><option value="extend">+30 days</option><option value="extend7">+7 days</option><option value="free">Make free</option><option value="unfree">Remove free</option><option value="reset_trial">Reset trial</option><option value="end_access">End paid access</option><option value="${t.status==="blocked"?"unblock":"block"}">${t.status==="blocked"?"Unblock":"Block"}</option></select></td></tr>`).join("") || `<tr><td colspan="9" class="note">No trainers yet.</td></tr>`}</table></div>
+    <h3 style="margin:22px 0 10px">Payments</h3>
+    <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Trainer</th><th>Amount</th><th>Channel</th><th>Covers until</th><th>Reference</th></tr>
+      ${D.payments.map(p=>`<tr><td>${new Date(p.paid_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</td><td>${esc(p.email)}</td><td>${p.currency==="NGN"?naira(p.amount):"$"+p.amount}</td><td>${esc(p.channel||"")}</td><td>${fmtDate(p.period_end)}</td><td class="note">${esc(p.reference)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">No payments yet.</td></tr>`}</table></div>`;
+  $("aq").oninput = e => { const q = e.target.value.toLowerCase(); $("atab").querySelectorAll("tr[data-e]").forEach(r => r.style.display = r.dataset.s.includes(q) ? "" : "none"); };
+  $("aadd").onsubmit = async e => { e.preventDefault(); const em = $("aem").value.trim(); if(!em) return;
+    try{ await rpc("qz_admin_trainer", { p_email: em, p_action: "extend", p_days: 30 }); toast("Added with 30 days"); admin(); }catch(err){ toast(err.message); } };
+  app.querySelectorAll("select[data-a]").forEach(sel => sel.onchange = async () => { const a = sel.value; if(!a) return; const em = sel.closest("tr").dataset.e;
+    if((a==="block"||a==="end_access") && !confirm(`${a==="block"?"Block":"End paid access for"} ${em}?`)){ sel.value=""; return; }
+    try{ await rpc("qz_admin_trainer", { p_email: em, p_action: a==="extend7" ? "extend" : a, p_days: a==="extend7" ? 7 : 30 }); toast("Done"); admin(); }catch(err){ toast(err.message); sel.value=""; } });
 }
 
 /* ================= router ================= */
 let cleanup = null;
+// The server returns at most 1000 rows per request, so read big tables page by page
+async function fetchAll(mk){ let out = [], i = 0;
+  for(;;){ const { data, error } = await mk().range(i, i + 999); if(error) return { data: out, error }; out = out.concat(data || []); if(!data || data.length < 1000) return { data: out }; i += 1000; } }
+
 function route(){
   if(cleanup){ cleanup(); cleanup = null; }
   document.body.classList.remove("live"); $("nav").classList.remove("hide");
@@ -110,6 +241,9 @@ function route(){
   if(v === "race") return race(id);
   if(v === "reports") return reports();
   if(v === "report") return report(id);
+  if(v === "board") return board(id);
+  if(v === "billing") return billing();
+  if(v === "admin") return admin();
   return library();
 }
 
@@ -355,7 +489,12 @@ function startDialog(quizId, mode, title){
       if(mode === "live") location.hash = "#live/"+ses.id;
       else if(mode === "race") location.hash = "#race/"+ses.id;
       else { location.hash = "#report/"+ses.id; setTimeout(()=>shareBox(ses), 300); }
-    }catch(e){ toast(e.message); $("go").disabled = false; }
+    }catch(e){
+      if(/trial is over|subscription has ended|Start your free trial/i.test(e.message)){ closeModal(); await loadTR();
+        modal(`<h3>${esc(e.message)}</h3><p style="margin-top:8px">${TR&&TR.price&&TR.price.deal?`December Bonus Deal: <b>${naira(TR.price.amount)}</b>/month (was ${naira(TR.price.regular)}). `:""}Your quizzes are saved and ready.</p><button class="btn big" id="pw" style="width:100%;margin-top:14px">Subscribe now</button>`);
+        $("pw").onclick = () => { closeModal(); pay(); }; return; }
+      toast(e.message); $("go").disabled = false; }
+    if(TR && !TR.staff) loadTR();
   };
 }
 function shareBox(ses){
@@ -516,6 +655,60 @@ async function race(sid){
   cleanup = () => { alive = false; clearInterval(iv); clearInterval(cv); sb.removeChannel(chan); QZ.sfx.stopMusic(); };
 }
 
+/* ================= projector board for exams and homework ================= */
+async function board(sid){
+  document.body.classList.add("live"); $("nav").classList.add("hide");
+  app.innerHTML = `<p>Loading…</p>`;
+  const opt = (() => { try{ return JSON.parse(localStorage.getItem("qz_board")) || {}; }catch(e){ return {}; } })();
+  const O = { names: opt.names ?? true, scores: opt.scores ?? false, sort: opt.sort || "progress" };
+  const save = () => { try{ localStorage.setItem("qz_board", JSON.stringify(O)); }catch(e){} };
+  let S, NQ = 0, PL = [], AN = [], alive = true;
+  const load = async () => {
+    const [{ data:s0 }, { data:pl }, { data:an }] = await Promise.all([
+      sb.from("qz_sessions").select("*").eq("id", sid).single(),
+      sb.from("qz_players").select("id,name,marks,started_at,finished_at,joined_at").eq("session_id", sid).order("joined_at"),
+      fetchAll(() => sb.from("qz_answers").select("id,player_id,correct").eq("session_id", sid).order("id")) ]);
+    if(s0) S = s0; PL = pl || []; AN = an || [];
+    if(!NQ && S){ const { count } = await sb.from("qz_questions").select("id", { count:"exact", head:true }).eq("quiz_id", S.quiz_id); NQ = count || 0; } };
+  const draw = () => {
+    if(!S) return;
+    const by = {}; AN.forEach(a => { const b = by[a.player_id] || (by[a.player_id] = { n:0, ok:0, bad:0 }); b.n++; if(a.correct===true) b.ok++; else if(a.correct===false) b.bad++; });
+    const st = p => by[p.id] || { n:0, ok:0, bad:0 };
+    const done = PL.filter(p => p.finished_at).length, writing = PL.filter(p => p.started_at && !p.finished_at).length, waiting = PL.length - done - writing;
+    const sorts = { progress:(a,b)=>(b.finished_at?1:0)-(a.finished_at?1:0) || st(b).n-st(a).n, score:(a,b)=>st(b).ok-st(a).ok || st(a).bad-st(b).bad, name:(a,b)=>a.name.localeCompare(b.name) };
+    const sortKey = O.sort==="score" && !O.scores ? "progress" : O.sort;
+    const list = PL.slice().sort(sorts[sortKey]);
+    const blurN = O.names ? "" : "filter:blur(9px);", blurS = O.scores ? "" : "filter:blur(8px);";
+    const tog = (k, on, a, b) => `<button class="btn sm ${on?"":"line"}" data-t="${k}" style="${on?"":"background:transparent;color:#fff"}">${on?a:b}</button>`;
+    const cards = list.map((p,i) => { const x = st(p), pct = NQ ? Math.round(100*x.n/NQ) : 0, medal = sortKey==="score" && O.scores && x.ok ? ["🥇","🥈","🥉"][i] || "" : "";
+      const stat = p.finished_at ? `<span class="pill" style="font-size:12px">Submitted ✓</span>` : p.started_at ? `<span class="pill warn" style="font-size:12px">Writing…</span>` : `<span class="pill grey" style="font-size:12px">Waiting</span>`;
+      return `<div style="background:${p.finished_at?"#19c37d1f":"#ffffff0f"};border:1px solid ${p.finished_at?"#19c37d66":"#ffffff1a"};border-radius:16px;padding:14px 16px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="${blurN}">${QZ.avatar(O.names ? p.name : "student"+i, 40)}</span>
+          <b style="flex:1;font:700 18px Sora;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${blurN}">${esc(O.names ? p.name : "Student")}</b>${medal?`<span style="font-size:22px">${medal}</span>`:""}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px">${stat}<span style="color:#9fb8ad;font-size:13px">${x.n}/${NQ} answered</span></div>
+        <div class="bar" style="background:#ffffff1a;display:block"><i style="width:${pct}%"></i></div>
+        <div style="display:flex;gap:14px;margin-top:10px;font:700 15px Sora;${blurS}"><span style="color:#5ee0a3">✅ ${x.ok}</span><span style="color:#ff8a80">❌ ${x.bad}</span><span style="margin-left:auto;color:#fff">${NQ?Math.round(100*x.ok/NQ):0}%</span></div></div>`; }).join("");
+    const dur = Number(S.settings && S.settings.duration_min) || 0;
+    app.innerHTML = `<div class="hostbar" style="flex-wrap:wrap;gap:10px"><h2 class="grow" style="font-size:clamp(20px,2.4vw,32px)">🎓 ${esc(S.title)}</h2>
+        <span class="pill grey">Code ${S.code}</span>${dur && S.question_started_at && S.settings.start_together ? `<div class="ring" id="bclk" style="width:auto;padding:0 18px;border-radius:14px;font-size:22px;height:52px"></div>` : ""}
+        <div class="cnt">${done}/${PL.length}<small>submitted</small></div></div>
+      <div class="row" style="gap:8px;margin:4px 0 16px;flex-wrap:wrap;align-items:center">
+        <span style="color:#9fb8ad;font-size:14px">${writing} writing · ${waiting} waiting · ${done} submitted</span><span class="grow"></span>
+        ${tog("names", O.names, "👤 Names shown", "👤 Names hidden")}${tog("scores", O.scores, "🔢 Scores shown", "🔢 Scores hidden")}
+        <select id="bs" style="width:auto;padding:6px 10px;border-radius:10px;background:#fff;color:#10201a;font-weight:600"><option value="progress">Order: progress</option><option value="score">Order: score</option><option value="name">Order: name</option></select>
+        <a class="btn sm line" href="#report/${sid}" style="background:transparent;color:#fff">Back to report</a></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${cards || `<p style="color:#9fb8ad">Nobody has joined yet. Students join at ${JOIN_URL} with code <b style="color:#fff">${S.code}</b>.</p>`}</div>`;
+    $("bs").value = O.sort; $("bs").onchange = e => { O.sort = e.target.value; save(); draw(); };
+    app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { O[b.dataset.t] = !O[b.dataset.t]; save(); draw(); });
+    clock(); };
+  const clock = () => { const c = $("bclk"); if(!c || !S) return; const end = Date.parse(S.question_started_at) + Number(S.settings.duration_min)*60000, left = Math.max(0, Math.round((end - Date.now())/1000));
+    c.textContent = Math.floor(left/60) + ":" + String(left%60).padStart(2,"0") + " left"; c.classList.toggle("low", left < 300); };
+  await load(); draw();
+  const iv = setInterval(async () => { if(!alive || document.hidden) return; await load(); if(!document.activeElement || document.activeElement.id !== "bs") draw(); }, 4000);
+  const cv = setInterval(clock, 1000);
+  cleanup = () => { alive = false; clearInterval(iv); clearInterval(cv); };
+}
+
 /* ================= reports ================= */
 async function reports(){
   app.innerHTML = `<h2 style="margin-bottom:14px">Reports</h2><div id="rl" class="card" style="padding:0;overflow:auto"><p class="note" style="padding:16px">Loading…</p></div>`;
@@ -537,7 +730,7 @@ async function report(sid, silent){
   const [{ data:QS }, { data:PL }, { data:AN }] = await Promise.all([
     sb.from("qz_questions").select("*").eq("quiz_id", S.quiz_id).order("position").order("id"),
     sb.from("qz_players").select("*").eq("session_id", sid).order("score", { ascending:false }),
-    sb.from("qz_answers").select("player_id,question_id,response,correct,marks,score,time_ms").eq("session_id", sid).limit(20000) ]);
+    fetchAll(() => sb.from("qz_answers").select("player_id,question_id,response,correct,marks,score,time_ms").eq("session_id", sid).order("id")) ]);
   const asked = new Set(AN.map(a => a.question_id));
   const graded = QS.filter(q => (q.type==="mcq"||q.type==="msq"||q.type==="blank") && q.answer && (S.mode!=="live" || asked.has(q.id)));
   const total = graded.reduce((a,q)=>a+Number(q.points),0);
@@ -568,7 +761,7 @@ async function report(sid, silent){
       ${S.mode==="race" && S.status!=="ended"?`<a class="btn sm" href="#race/${S.id}">Open the live dashboard</a>`:""}
       ${S.status!=="ended" && S.mode!=="live" && S.mode!=="race"?`<button class="btn sm line" id="sh">Share link</button><button class="btn sm red" id="cl">Close quiz</button>`:""}
       ${S.status==="ended" && S.mode!=="live" && S.mode!=="race"?`<button class="btn sm line" id="ro">Reopen</button>`:""}
-      ${liveNow?`<span class="pill" title="This page refreshes itself">● Live, updates every 5 s</span>`:""}<button class="btn sm" id="xl">Download Excel</button><button class="btn sm red" id="dl" title="Delete this report">🗑</button></div>
+      ${liveNow?`<span class="pill" title="This page refreshes itself">● Live, updates every 5 s</span>`:""}${S.mode==="exam"||S.mode==="homework"?`<a class="btn sm line" href="#board/${sid}">📺 Projector view</a>`:""}<button class="btn sm" id="xl">Download Excel</button><button class="btn sm red" id="dl" title="Delete this report">🗑</button></div>
     <p class="note" style="margin-bottom:12px">${{live:"Live game (teacher-paced)",race:"Live game (self-paced)",homework:"Homework",exam:"Exam"}[S.mode]} · ${new Date(S.created_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}${S.status!=="ended"?` · open with code <b>${S.code}</b>`:""}${S.settings.deadline?` · deadline ${new Date(S.settings.deadline).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}`:""}${S.settings.notes?` · ${esc(S.settings.notes)}`:""}</p>
     <div class="stat"><div class="card"><b>${PL.length}</b>players</div><div class="card"><b>${avg==null?"–":avg+"%"}</b>average accuracy</div>
       <div class="card"><b>${PL.filter(p=>p.finished_at || S.mode==="live").length}</b>${S.mode==="live"?"took part":"submitted"}</div>
@@ -644,6 +837,7 @@ async function report(sid, silent){
   if($("ro")) $("ro").onclick = () => setStatus("reopen");
   if($("sh")) $("sh").onclick = () => shareBox(S);
   $("dl").onclick = async () => { if(!confirm("Delete this report and all its answers?")) return; const { error } = await sb.from("qz_sessions").delete().eq("id", sid); if(error) toast(error.message); else location.hash = "#reports"; };
+  if(isTrialUser()){ $("xl").disabled = true; $("xl").title = "Excel export comes with a subscription"; $("xl").textContent = "Excel (subscribers)"; }
   $("xl").onclick = () => {
     const wb = XLSX.utils.book_new();
     const s1 = PL.map((p,i) => ({ Rank:i+1, Name:p.name, Email:p.email||"", "Result link":`https://coachay.ng/quiz/?result=${p.id}.${p.token}`, "Accuracy %":pct(p), Marks:Number(p.marks), "Out of":total, Points:p.score,

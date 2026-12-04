@@ -138,6 +138,7 @@ async function showSignin(code, info){
 /* ---------------- router ---------------- */
 function start(){
   $("who").textContent = ME.name ? ME.name : "";
+  if(ME.trial && !document.getElementById("trialTag")) document.body.insertAdjacentHTML("beforeend", `<div id="trialTag" style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:60;background:#ffffffe6;color:#10201a;font:600 12px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:99px;box-shadow:0 4px 14px #0004">Free trial · Coach AY Quiz · <a href="/quiz/host.html" style="color:#0b6b43">Host your own</a></div>`);
   if(ME.mode === "live") startLive(); else if(ME.mode === "race") startRace(); else startPaper();
 }
 
