@@ -1,13 +1,13 @@
-// QuizPadi — write quiz questions with Google Gemini.
+// QuizPadi — write quiz questions with AI (Groq, Google Gemini, OpenRouter).
 //   POST {topic, count, difficulty, types[], audience, avoid[]}  (signed-in trainer)
 //   → { questions: [{type, text, options, answer, explain, time_sec}] } in the editor's own format.
 // Secrets (set by the account owner in Supabase > Edge Functions > Secrets):
 //   GEMINI_API_KEY  — from Google AI Studio (aistudio.google.com/apikey)
 //   GEMINI_MODEL    — optional; defaults to gemini-3.8-flash, falls back to gemini-3.5-flash-lite
-//   GROQ_API_KEY    — optional backup (free tier, console.groq.com): Qwen and other open models, very fast
-//   OPENROUTER_API_KEY — optional backup (openrouter.ai): free Qwen / DeepSeek models (IDs ending in :free)
+//   GROQ_API_KEY    — optional backup (free tier, console.groq.com): gpt-oss and Qwen models, answers in seconds
+//   OPENROUTER_API_KEY — optional backup (openrouter.ai): free models (IDs ending in :free; the free list changes often)
 //   GROQ_MODELS / OPENROUTER_MODELS — optional comma lists to override the backup models
-// Order: Gemini → Groq → OpenRouter. A provider without a key is skipped.
+// Order: Groq → Gemini → OpenRouter. A provider without a key is skipped.
 // Who can use it: MAPELEAD staff, free accounts and paying trainers. Free-trial trainers are asked to subscribe.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -15,8 +15,8 @@ const KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 const MODELS = [Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 const OR_KEY = Deno.env.get("OPENROUTER_API_KEY") ?? "";
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") || "qwen/qwen3.8-27b,qwen/qwen3-32b,openai/gpt-oss-120b,llama-3.3-70b-versatile").split(",").map((x) => x.trim()).filter(Boolean);
-const OR_MODELS = (Deno.env.get("OPENROUTER_MODELS") || "qwen/qwen3-next-80b-a3b-instruct:free,deepseek/deepseek-chat-v3.1:free,deepseek/deepseek-r1:free,openai/gpt-oss-120b:free").split(",").map((x) => x.trim()).filter(Boolean);
+const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") || "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b").split(",").map((x) => x.trim()).filter(Boolean);
+const OR_MODELS = (Deno.env.get("OPENROUTER_MODELS") || "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free").split(",").map((x) => x.trim()).filter(Boolean);
 const DAILY_LIMIT = 40;        // AI requests per trainer per day
 const MAX_PER_CALL = 30;       // questions per request
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -155,13 +155,14 @@ function parseLoose(t: string) {
 async function chatTry(name: string, url: string, key: string, models: string[], text: string, started: number) {
   let last = "";
   for (const model of models) {
-    if (Date.now() - started > 110000) break;
+    const left = 140000 - (Date.now() - started);   // the server stops a request at ~150s
+    if (left < 15000) break;
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "HTTP-Referer": "https://quizpadi.com", "X-Title": "QuizPadi" },
-      body: JSON.stringify({ model, temperature: 0.7, response_format: { type: "json_object" },
+      body: JSON.stringify({ model, temperature: 0.7, max_tokens: 8000, response_format: { type: "json_object" },
         messages: [{ role: "system", content: JSON_SHAPE }, { role: "user", content: text }] }),
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(Math.min(name === "groq" ? 40000 : 55000, left)),
     }).catch(() => null);
     if (!r) { last = `${name} took too long`; console.error(name, model, "timeout"); continue; }
     const j = await r.json().catch(() => ({}));
@@ -177,8 +178,9 @@ async function chatTry(name: string, url: string, key: string, models: string[],
 }
 async function gemini(text: string) {
   const started = Date.now(); const errs: string[] = [];
-  if (KEY) { try { return await geminiTry(text); } catch (e) { errs.push((e as Error).message); } }
+  // Groq first: it answers in a few seconds. Gemini next, then OpenRouter's free models.
   if (GROQ_KEY) { try { return await chatTry("groq", "https://api.groq.com/openai/v1/chat/completions", GROQ_KEY, GROQ_MODELS, text, started); } catch (e) { errs.push((e as Error).message); } }
+  if (KEY && Date.now() - started < 60000) { try { return await geminiTry(text); } catch (e) { errs.push((e as Error).message); } }
   if (OR_KEY) { try { return await chatTry("openrouter", "https://openrouter.ai/api/v1/chat/completions", OR_KEY, OR_MODELS, text, started); } catch (e) { errs.push((e as Error).message); } }
   console.error("all providers failed", errs);
   throw new Error("Our AI helpers are all very busy right now. Please try again in a minute, or ask for fewer questions.");
