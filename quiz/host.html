@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=9">
+<link rel="stylesheet" href="qz.css?v=10">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
@@ -50,6 +50,9 @@ body.libpage .wrap{max-width:1480px!important}
 .ft-ic{font-size:38px;line-height:1;filter:drop-shadow(0 4px 8px #0003);margin-bottom:4px}.ftile b{font:700 19px Sora}.ft-n{font-size:13px;opacity:.95;font-weight:600}
 .ftile small{font-size:12px;opacity:.85;margin-top:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ftile.drop{outline:3px dashed #fff;outline-offset:-6px}
+.vsw{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.vsw button{border:0;background:none;padding:9px 12px;font:600 14px Inter;color:var(--mute);cursor:pointer}.vsw button.on{background:var(--ink2);color:#fff}
+.linkbtn{margin-left:auto;border:0;background:none;color:var(--em-d);font:600 14px Inter;cursor:pointer}
 .fsec{margin-bottom:28px}.fsec-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0 0 10px;margin-bottom:12px;border-bottom:2px solid var(--line);cursor:pointer;font:700 20px Sora;color:var(--txt);text-align:left}
 .fsec-h i{font:700 13px Inter;font-style:normal;background:var(--em-l);color:var(--em-d);border-radius:99px;padding:2px 10px}.fsec-h em{margin-left:auto;font:600 14px Inter;font-style:normal;color:var(--em-d)}
 .qact{grid-template-columns:1fr 1fr 1fr auto auto!important}
@@ -129,7 +132,7 @@ body.live .wrap{max-width:1400px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qz.js?v=9"></script>
+<script src="qz.js?v=10"></script>
 <script>
 (function(){
 "use strict";
@@ -703,7 +706,8 @@ async function library(){
       <button class="start s-new" id="nw"><i>✍️</i><b>New quiz</b><span>Start from a blank quiz.</span></button>
     </div>
     <div class="libbar"><h2 class="grow">My quizzes</h2><input id="qs" placeholder="🔍 Search your quizzes" style="max-width:280px">
-      <select id="so" style="max-width:170px"><option value="r">Most recent</option><option value="a">A to Z</option><option value="n">Most questions</option></select></div>
+      <select id="so" style="max-width:170px"><option value="r">Most recent</option><option value="a">A to Z</option><option value="n">Most questions</option></select>
+      <div class="vsw" role="group" aria-label="View"><button data-vw="f" title="Group by folder">📁 Folders</button><button data-vw="l" title="Every quiz in one list">📄 List</button></div></div>
     <div class="fbar" id="fbar"></div>
     <input type="file" id="fi" accept=".xlsx,.xls,.csv" class="hide" multiple><div id="lib"><p class="note">Loading…</p></div>`;
   $("ice").onclick = async () => { const b = $("ice"); b.disabled = true; try{ const id = await createQuiz("🎉 Class icebreaker", ICEBREAKER, "manual"); toast("Icebreaker ready. Edit it or press ▶ Play."); location.hash = "#edit/" + id; }catch(e){ b.disabled = false; } };
@@ -724,7 +728,8 @@ async function library(){
   const hashS = t => { let h = 0; for(const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   const ago = d => { const m = (Date.now() - Date.parse(d)) / 6e4; return m < 60 ? "just now" : m < 1440 ? Math.round(m/60) + "h ago" : m < 2880 ? "yesterday" : m < 43200 ? Math.round(m/1440) + " days ago" : new Date(d).toLocaleDateString(); };
   let cur = (() => { try{ return localStorage.getItem("qz_folder") || "*"; }catch(e){ return "*"; } })();
-  const UNS = "__none";
+  const UNS = "__none", REC = "__recent";
+  let view = (() => { try{ return localStorage.getItem("qz_view") || "f"; }catch(e){ return "f"; } })();
   const folders = () => [...new Set(data.map(z => z.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const card = z => { const g = GR[hashS(z.folder || z.title) % GR.length];
     return `<div class="qcard" draggable="true" data-q="${z.id}"><div class="qcov" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span class="qic">${icon(z.title + " " + (z.folder||""))}</span><span class="qn">${nq(z)} Qs</span>${z.folder?`<span class="qsrc">📁 ${esc(z.folder)}</span>`:z.source==="wayground"?`<span class="qsrc">Wayground</span>`:""}</div>
@@ -777,22 +782,24 @@ async function library(){
   };
   const draw = () => {
     const f = $("qs").value.trim().toLowerCase(), so = $("so").value, fs = folders();
-    if(cur !== "*" && cur !== UNS && !fs.includes(cur)) cur = "*";
+    if(cur !== "*" && cur !== UNS && cur !== REC && !fs.includes(cur)) cur = "*";
+    document.querySelectorAll("[data-vw]").forEach(b => b.classList.toggle("on", b.dataset.vw === view));
     try{ localStorage.setItem("qz_folder", cur); }catch(e){}
     const cnt = k => data.filter(z => k === UNS ? !z.folder : z.folder === k).length, uns = cnt(UNS);
-    $("fbar").innerHTML = `<button class="fchip ${cur==="*"?"on":""}" data-fd="*">🗂 All <i>${data.length}</i></button>`
+    $("fbar").innerHTML = `<button class="fchip ${cur==="*"?"on":""}" data-fd="*">🗂 All <i>${data.length}</i></button><button class="fchip ${cur===REC?"on":""}" data-fd="${REC}">🕒 Recent</button>`
       + fs.map(k => `<button class="fchip ${cur===k?"on":""}" data-fd="${esc(k)}" title="Double-click to rename">📁 ${esc(k)} <i>${cnt(k)}</i></button>`).join("")
       + (fs.length && uns ? `<button class="fchip ${cur===UNS?"on":""}" data-fd="${UNS}">📄 Not in a folder <i>${uns}</i></button>` : "")
       + `<button class="fchip add" id="nfd">+ New folder</button>${uns && data.length > 3 ? `<button class="fchip auto" id="aso">✨ Auto-sort</button>` : ""}`;
     let rows = data.filter(z => !f || z.title.toLowerCase().includes(f) || (z.folder||"").toLowerCase().includes(f));
-    if(cur === UNS) rows = rows.filter(z => !z.folder); else if(cur !== "*") rows = rows.filter(z => z.folder === cur);
+    if(cur === UNS) rows = rows.filter(z => !z.folder); else if(cur === REC) rows = rows.slice(0, 24); else if(cur !== "*") rows = rows.filter(z => z.folder === cur);
     if(so === "a") rows = rows.slice().sort((a, b) => a.title.localeCompare(b.title));
     if(so === "n") rows = rows.slice().sort((a, b) => nq(b) - nq(a));
     const grid = list => `<div class="libgrid">${list.map(card).join("")}</div>`;
     if(!rows.length) $("lib").innerHTML = `<div class="card"><p>${f ? "No quiz matches that search." : cur !== "*" ? "This folder is empty." : "No quizzes yet. Pick one of the ways to start above. ✨ Create with AI is the fastest."}</p></div>`;
-    else if(cur === "*" && fs.length && !f){
-      const loose = rows.filter(z => !z.folder);
-      $("lib").innerHTML = `<div class="fgrid">${fs.map(k => { const list = data.filter(z => z.folder === k), g = GR[hashS(k) % GR.length];
+    else if(cur === "*" && fs.length && !f && view === "f"){
+      const loose = rows.filter(z => !z.folder), recent = data.slice(0, 4);
+      $("lib").innerHTML = `<section class="fsec"><div class="fsec-h"><span>🕒 Recently made or edited</span><button class="linkbtn" data-fd2="${REC}">See more →</button></div>${grid(recent)}</section>
+        <div class="fsec-h" style="margin-top:6px"><span>📁 Folders</span><i>${fs.length}</i></div><div class="fgrid">${fs.map(k => { const list = data.filter(z => z.folder === k), g = GR[hashS(k) % GR.length];
           return `<button class="ftile" data-open="${esc(k)}" data-fd="${esc(k)}" style="--g1:${g[0]};--g2:${g[1]}"><span class="ft-ic">${icon(k + " " + list.map(z=>z.title).join(" "))}</span>
             <b>📁 ${esc(k)}</b><span class="ft-n">${list.length} quiz${list.length===1?"":"zes"} · ${list.reduce((a,z)=>a+nq(z),0)} questions</span>
             <small>${list.slice(0,3).map(z=>esc(z.title)).join(" · ")}${list.length>3?" …":""}</small></button>`; }).join("")}</div>`
@@ -808,8 +815,10 @@ async function library(){
       b.ondrop = e => { e.preventDefault(); b.classList.remove("drop"); const id = e.dataTransfer.getData("text/qz"); if(!id) return;
         const t = b.dataset.fd; if(t === "*") return; setFolder([id], t === UNS ? null : t); }; });
     $("lib").querySelectorAll(".qcard[draggable]").forEach(c => { c.ondragstart = e => { e.dataTransfer.setData("text/qz", c.dataset.q); document.body.classList.add("dragging"); }; c.ondragend = () => document.body.classList.remove("dragging"); });
+    $("lib").querySelectorAll("[data-fd2]").forEach(b => b.onclick = () => { cur = b.dataset.fd2; draw(); });
     $("nfd").onclick = newFolder; if($("aso")) $("aso").onclick = autoSort;
   };
+  document.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { view = b.dataset.vw; try{ localStorage.setItem("qz_view", view); }catch(e){} if(view === "l") cur = "*"; draw(); });
   draw(); $("qs").oninput = draw; $("so").onchange = draw;
   let seen = true; try{ seen = !!localStorage.getItem(TOUR_KEY); }catch(e){}
   if(window._qzTour || !seen){ window._qzTour = false; setTimeout(() => { if(location.hash === "#library" || location.hash === "") hostTour(); }, 500); }
@@ -1301,6 +1310,8 @@ async function live(sid){
     const rg = $("rg"); if(!rg || S.status!=="question") return;
     const q = QS[S.current_index], left = Math.max(0, Math.ceil(q.time_sec - (Date.now() + offset - Date.parse(S.question_started_at))/1000));
     rg.textContent = left; rg.classList.toggle("low", left <= 5);
+    const allIn = players.length && answers.length >= players.length && !QZ.act.is(q.type);
+    if(!revealing && !allIn) QZ.countdown.update("H" + S.current_index, Math.max(0, q.time_sec - (Date.now() + offset - Date.parse(S.question_started_at))/1000), true);
     if(!revealing && (left <= 0 || (players.length && answers.length >= players.length && !QZ.act.is(q.type)))){ revealing = true; setTimeout(() => act("reveal"), left<=0 ? 600 : 900); }
   };
   await pull(); if(S.question_started_at) offset = 0; draw(true);
@@ -1334,6 +1345,7 @@ async function race(sid){
   const clock = () => { const c = $("gclk"); if(!c || !S.question_started_at) return;
     const el = Math.max(0, Math.round((Date.now() - Date.parse(S.question_started_at))/1000));
     if(tot){ const left = Math.max(0, tot*60 - el); c.textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" left"; c.classList.toggle("low", left < 120);
+      if(S.status === "open") QZ.countdown.update("HT", left, true);
       if(left <= 0 && S.status === "open" && !S._ending){ S._ending = true; setTimeout(()=>act("end"), 8000); } }
     else c.textContent = Math.floor(el/60)+":"+String(el%60).padStart(2,"0"); };
   const draw = force => {

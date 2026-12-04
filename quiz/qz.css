@@ -252,3 +252,9 @@ svg.av .av-mouth{transform-box:fill-box;transform-origin:center}
 
 body.rx-off .qz-rbar,body.rx-off .rx-say{display:none!important}
 .rxb{border:0;background:#ffffff16;border-radius:10px;font-size:16px;width:34px;height:30px;cursor:pointer;margin-left:4px}
+
+/* 5-4-3-2-1 countdown */
+.qz-cd{position:fixed;left:50%;top:22%;z-index:96;pointer-events:none;font:800 96px/1 Sora,Inter,sans-serif;color:#ffd43b;text-shadow:0 6px 30px #0009,0 0 2px #0008;transform:translate(-50%,-50%);animation:qzCd .95s ease-out forwards}
+.qz-cd.hot{color:#ff6b6b}.qz-cd.big{font-size:clamp(120px,16vw,220px);top:50%}
+@keyframes qzCd{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15);opacity:1}60%{opacity:.95}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.qz-cd{animation:none;opacity:.9}}

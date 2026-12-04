@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=9">
+<link rel="stylesheet" href="qz.css?v=10">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#6f877d}.lfoot a{color:inherit}
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -92,7 +92,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="qz.js?v=9"></script>
+<script src="qz.js?v=10"></script>
 <script>
 (function(){
 "use strict";
@@ -297,12 +297,14 @@ function raceTimer(){
   if(R.total_min){
     const left = Math.max(0, Math.round((Date.parse(R.game_started) + R.total_min*60000 - now)/1000)), c = $("rcl");
     if(c){ c.textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); c.classList.toggle("low", left < 120); }
+    QZ.countdown.update("RT", left);
     if(left <= 0){ R.status = "wait"; rKey = ""; raceNext(); }
     return;
   }
   const t = $("tm"); if(!t) return;
   const qt = R.q.time + (R.extra||0), left = Math.max(0, qt - (now - Date.parse(R.started))/1000);
   t.firstElementChild.style.width = (100*left/qt) + "%"; t.classList.toggle("low", left < 5);
+  if(!app.querySelector(".res") && !(app.querySelector(".opt") && app.querySelector(".opt").disabled)) QZ.countdown.update("R" + R.index, left);
   if(left <= 0 && !app.querySelector(".res")){
     app.querySelectorAll(".opt,button.sub,.ans").forEach(b => b.disabled = true);
     QZ.sfx.play("timeout"); $("qp").insertAdjacentHTML("beforeend", `<div class="res neutral pop" style="margin-top:14px;padding:14px"><b style="font:800 22px Sora">Time's up</b></div>`);
@@ -535,6 +537,7 @@ function drawTimer(){
   const el = (Date.now() + offset - Date.parse(ST.started)) / 1000, left = Math.max(0, ST.q.time - el);
   t.firstElementChild.style.width = (100 * left / ST.q.time) + "%";
   t.classList.toggle("low", left < 5);
+  if(!ST.answered) QZ.countdown.update("L" + ST.index, left);
   if(left <= 0){ document.querySelectorAll("#app .opt, #app button.sub").forEach(b => b.disabled = true); }
 }
 

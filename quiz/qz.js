@@ -113,6 +113,8 @@ const SFX = (() => {
     timeout(){ const c = ac(); if(!c) return; const t = c.currentTime; [0,0.14,0.28].forEach(d => tone(330, t+d, 0.09, "square", 0.1)); },
     join(){ const c = ac(); if(!c) return; const t = c.currentTime; tone(N(79), t, 0.08, "sine", 0.22, null, N(91)); tone(N(91), t+0.07, 0.12, "triangle", 0.14); },
     tick(){ const c = ac(); if(!c) return; tone(1200, c.currentTime, 0.04, "square", 0.05); },
+    count(){ const c = ac(); if(!c) return; const t = c.currentTime; tone(880, t, 0.13, "square", 0.13); tone(1760, t, 0.06, "sine", 0.06); },
+    countLast(){ const c = ac(); if(!c) return; const t = c.currentTime; tone(1320, t, 0.28, "square", 0.15); tone(2640, t, 0.12, "sine", 0.07); },
     start(){ const c = ac(); if(!c) return; const t = c.currentTime; [60,64,67,72,76,79].forEach((m,i) => tone(N(m), t+i*0.06, 0.25, "triangle", 0.2)); noise(t+0.36, 0.5, 0.1); },
     fanfare(){ const c = ac(); if(!c) return; const t = c.currentTime; [[67,0,.18],[67,.18,.12],[67,.3,.12],[72,.42,.6],[76,.42,.6],[79,.42,.6],[74,1.1,.18],[76,1.28,.18],[79,1.46,.18],[84,1.64,1.1],[88,1.64,1.1],[79,1.64,1.1]]
       .forEach(([m,d,l]) => tone(N(m), t+d, l, "triangle", 0.18)); [0.42,1.64].forEach(d => noise(t+d, 0.7, 0.12)); }
@@ -398,7 +400,23 @@ const LOGO = `<svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" widt
 
 const TYPE_LABEL = { mcq:"Multiple choice", msq:"Checkbox (more than one)", blank:"Type the answer", open:"Open-ended", poll:"Poll", cloud:"Word cloud", wall:"Open answers wall", rating:"Rating scale", qa:"Q&A" };
 
-window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL, avatar, sfx: SFX, react: REACT, act: ACT, play: PLAY };
+/* Last-5-seconds countdown: a beep and a big pulsing number for 5, 4, 3, 2, 1. Call it on every timer tick. */
+const CD = (() => {
+  let key = "", lastN = null;
+  function update(k, left, big){
+    if(k !== key){ key = k; lastN = null; }
+    const n = Math.ceil(left);
+    if(left <= 0 || n > 5){ if(n > 5) lastN = null; return; }
+    if(n === lastN) return; lastN = n;
+    SFX.play(n === 1 ? "countLast" : "count");
+    document.querySelectorAll(".qz-cd").forEach(x => x.remove());
+    const el = document.createElement("div"); el.className = "qz-cd" + (big ? " big" : "") + (n <= 2 ? " hot" : ""); el.textContent = n;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 950);
+  }
+  function reset(){ key = ""; lastN = null; }
+  return { update, reset };
+})();
+window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL, avatar, sfx: SFX, react: REACT, act: ACT, play: PLAY, countdown: CD };
 })();
 
 /* Install as an app (phones and computers) */
