@@ -77,6 +77,7 @@ let USER = null;
 
 /* ================= auth ================= */
 const FN_URL = "https://fxxnqdrmankpogtuiuqe.supabase.co/functions/v1/paystack";
+const AI_URL = "https://fxxnqdrmankpogtuiuqe.supabase.co/functions/v1/ai-questions";
 const PUB_KEY = "sb_publishable_gQV1yRqkXvhnqIzQOS8srQ_vHF7bGYS";
 let TR = null;
 const naira = n => "₦" + Number(n||0).toLocaleString("en-NG");
@@ -123,7 +124,7 @@ function dealCard(pr, cta){
       <span style="color:#9fb8ad;font-size:13px">(about $${pr.usd_yearly})</span></div>`:""}
     <ul style="margin:14px 0 0;padding-left:18px;color:#e3efe9;line-height:1.7">
       <li>Unlimited live games, homework and exams</li><li>Self-paced leaderboards, sounds, avatars and emoji reactions</li>
-      <li>Exam mode with sign-in, timer, projector view and anti-cheat</li><li>Reports by most-missed question, Excel export, result links for students</li>
+      <li>Exam mode with sign-in, timer, projector view and anti-cheat</li><li>✨ Write questions with AI from a topic or your notes</li><li>Reports by most-missed question, Excel export, result links for students</li>
       <li>Free trial: ${pr.trial_sessions} sessions, up to ${pr.trial_players} students each</li></ul>
     ${cta||""}</div>`;
 }
@@ -194,8 +195,8 @@ async function billing(){
   app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">My plan</h2>${status}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start">
       ${dealCard(pr, `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
-          <button class="btn big line" id="pay" style="background:transparent;color:#fff;width:100%">${TR.state === "paid" ? "Add a month" : "Pay monthly"}<br><span style="font-size:14px;font-weight:600">${naira(pr.amount)}</span></button>
-          <button class="btn big" id="payY" style="width:100%">${TR.state === "paid" ? "Add a year" : "Pay yearly"}<br><span style="font-size:14px;font-weight:600">${naira(pr.yearly)} · save ${naira(pr.amount*12 - pr.yearly)}</span></button></div>
+          <button class="btn big line" id="pay" style="background:transparent;color:#fff;width:100%;flex-direction:column;gap:2px;white-space:normal">${TR.state === "paid" ? "Add a month" : "Pay monthly"}<span style="font-size:14px;font-weight:600;opacity:.85">${naira(pr.amount)}</span></button>
+          <button class="btn big" id="payY" style="width:100%;flex-direction:column;gap:2px;white-space:normal">${TR.state === "paid" ? "Add a year" : "Pay yearly"}<span style="font-size:14px;font-weight:600;opacity:.85">${naira(pr.yearly)} · save ${naira(pr.amount*12 - pr.yearly)}</span></button></div>
         <p style="color:#9fb8ad;font-size:13px;margin-top:10px">Secure checkout by Paystack: card, bank transfer or USSD. Monthly adds 30 days, yearly adds 365 days, on top of any time you have left.</p>`)}
       <div class="card"><h3 style="margin-bottom:10px">Payment history</h3>
         ${TR.payments.length ? `<table class="t"><tr><th>Date</th><th>Amount</th><th>Covers until</th></tr>${TR.payments.map(p=>`<tr><td>${fmtDate(p.paid_at)}</td><td>${p.currency==="NGN"?naira(p.amount):"$"+p.amount}</td><td>${fmtDate(p.period_end)}</td></tr>`).join("")}</table>`
@@ -259,12 +260,13 @@ function route(){
 async function library(){
   app.innerHTML = `<div class="row" style="margin-bottom:16px"><h2 class="grow">My quizzes</h2>
     <input id="qs" placeholder="Search" style="max-width:220px">
-    <button class="btn line" id="imp">Import spreadsheet</button><button class="btn line" id="pst">Paste from AI</button><button class="btn" id="nw">+ New quiz</button></div>
+    <button class="btn line" id="imp">Import spreadsheet</button><button class="btn line" id="pst">Paste</button><button class="btn line" id="ai">✨ Create with AI</button><button class="btn" id="nw">+ New quiz</button></div>
     <input type="file" id="fi" accept=".xlsx,.xls,.csv" class="hide" multiple><div class="lib" id="lib"><p class="note">Loading…</p></div>`;
   $("nw").onclick = async () => { const id = await createQuiz("Untitled quiz", [], "manual"); location.hash = "#edit/"+id; };
   $("imp").onclick = () => $("fi").click();
   $("fi").onchange = e => importFiles([...e.target.files]);
   $("pst").onclick = pasteDialog;
+  $("ai").onclick = () => aiDialog(null);
   const { data, error } = await sb.from("qz_quizzes").select("id,title,updated_at,source,qz_questions(count)").order("updated_at", { ascending:false });
   if(error) return $("lib").innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const draw = f => {
@@ -272,7 +274,7 @@ async function library(){
     $("lib").innerHTML = rows.length ? rows.map(z => `<div class="card qcard"><div class="grow"><h3>${esc(z.title)}</h3><div class="meta">${z.qz_questions[0].count} questions · updated ${new Date(z.updated_at).toLocaleDateString()}${z.source==="wayground"?" · from Wayground":""}</div></div>
       <button class="btn sm" data-a="race" data-id="${z.id}">▶ Play live</button><button class="btn sm line" data-a="homework" data-id="${z.id}">Assign</button><button class="btn sm line" data-a="exam" data-id="${z.id}">Exam</button>
       <button class="btn sm line" data-a="edit" data-id="${z.id}">Edit</button><button class="btn sm red" data-a="del" data-id="${z.id}" aria-label="Delete">🗑</button></div>`).join("")
-      : `<div class="card"><p>No quizzes yet. Make one, import a Wayground spreadsheet, or paste questions from AI.</p></div>`;
+      : `<div class="card"><p>No quizzes yet. Make one, let AI write one for you (✨ Create with AI), or import a Wayground spreadsheet.</p></div>`;
     $("lib").querySelectorAll("button[data-a]").forEach(b => b.onclick = () => libAction(b.dataset.a, b.dataset.id, data.find(z=>z.id===b.dataset.id)));
   };
   draw(""); $("qs").oninput = e => draw(e.target.value.trim().toLowerCase());
@@ -362,6 +364,61 @@ function pasteDialog(){
     const id = await createQuiz($("pt").value.trim() || "Pasted quiz", qs, "paste"); closeModal(); location.hash = "#edit/"+id; };
 }
 
+/* ---------- write questions with AI (Gemini, via the ai-questions function) ---------- */
+function aiDialog(ed){
+  const adding = !!ed, title0 = adding ? ed.quiz.title : "";
+  const typeBox = (t, lbl, on) => `<label style="display:inline-flex;gap:6px;align-items:center;margin:4px 14px 0 0;font-weight:500"><input type="checkbox" data-t="${t}" ${on?"checked":""} style="width:auto">${lbl}</label>`;
+  modal(`<h3>✨ ${adding ? "Add questions with AI" : "Create a quiz with AI"}</h3>
+    <p class="note" style="margin-top:6px">Type a topic, or paste your class notes or slides text. You'll check every question before it's added.</p>
+    ${adding ? "" : `<label>Quiz title</label><input id="at" placeholder="e.g. Week 3: Network security">`}
+    <label>Topic or notes</label><textarea id="ax" rows="7" placeholder="e.g. CompTIA Security+ — firewalls, IDS vs IPS, VPNs and network segmentation">${adding ? esc(title0) : ""}</textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label>How many</label><select id="an">${[5,10,15,20,25,30].map(n=>`<option ${n===(adding?5:10)?"selected":""}>${n}</option>`).join("")}</select></div>
+      <div><label>Difficulty</label><select id="ad"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard (exam style)</option><option value="mixed">Mixed</option></select></div></div>
+    <label>Question types</label><div>${typeBox("mcq","Multiple choice",true)}${typeBox("msq","Checkbox",false)}${typeBox("blank","Fill in the blank",false)}${typeBox("open","Open-ended",false)}</div>
+    <label>Who is it for? <span class="note">(optional)</span></label><input id="au" placeholder="e.g. beginners in a cybersecurity bootcamp">
+    <div class="err" id="ae"></div>
+    <div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn" id="ag">✨ Write questions</button></div>`);
+  $("ag").onclick = async () => {
+    const topic = $("ax").value.trim(); if(topic.length < 3) return $("ae").textContent = "Tell the AI the topic, or paste your notes.";
+    const types = [...document.querySelectorAll(".mbox [data-t]:checked")].map(x => x.dataset.t);
+    if(!types.length) return $("ae").textContent = "Pick at least one question type.";
+    const req = { topic, count: +$("an").value, difficulty: $("ad").value, types, audience: $("au").value.trim(),
+      avoid: adding ? ed.qs.map(q => q.text).filter(Boolean) : [] };
+    const title = adding ? title0 : ($("at").value.trim() || topic.split("\n")[0].slice(0,60));
+    $("ag").disabled = true; $("ae").textContent = ""; $("ag").textContent = "Writing… (about 20 seconds)";
+    try{
+      const { data:{ session } } = await sb.auth.getSession();
+      const r = await fetch(AI_URL, { method:"POST", headers:{ Authorization:"Bearer " + session.access_token, apikey: PUB_KEY, "Content-Type":"application/json" }, body: JSON.stringify(req) });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok || !j.questions){ if(j.upgrade){ closeModal(); modal(`<h3>${esc(j.error)}</h3><p style="margin-top:8px">Paid trainers can write a whole quiz from a topic or their notes in seconds.</p><button class="btn big" id="up" style="width:100%;margin-top:14px">See plans</button>`); $("up").onclick = () => { closeModal(); location.hash = "#billing"; }; return; }
+        throw new Error(j.error || "The AI couldn't write questions right now."); }
+      aiReview(j.questions, ed, title, req);
+    }catch(e){ $("ae").textContent = QZ.friendly(e); $("ag").disabled = false; $("ag").textContent = "✨ Write questions"; }
+  };
+}
+function aiReview(qs, ed, title, req){
+  const show = q => q.type==="mcq"||q.type==="msq" ? `<ol type="A" style="margin:6px 0 0 18px;padding:0">${q.options.map((o,k)=>`<li style="${q.answer.includes(k)?"color:var(--em,#0a8f5a);font-weight:700":""}">${esc(o)}${q.answer.includes(k)?" ✓":""}</li>`).join("")}</ol>`
+    : q.type==="blank" ? `<div style="margin-top:6px">Answer: <b>${esc(q.answer.join(" / "))}</b></div>` : `<div class="note" style="margin-top:6px">Open-ended (no marking)</div>`;
+  modal(`<h3>Check the questions</h3><p class="note" style="margin-top:6px">Untick any you don't want. You can edit everything after adding.</p>
+    <div style="margin-top:10px">${qs.map((q,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;border:1px solid #e3ebe7;border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:400;cursor:pointer">
+      <input type="checkbox" data-k="${i}" checked style="width:auto;margin-top:4px"><div><b>${i+1}. ${esc(q.text)}</b> <span class="pill grey" style="font-size:11px">${TYPE_LABEL[q.type]} · ${q.time_sec}s</span>${show(q)}
+      ${q.explain?`<div class="note" style="margin-top:6px">💡 ${esc(q.explain)}</div>`:""}</div></label>`).join("")}</div>
+    <div class="row" style="margin-top:14px;position:sticky;bottom:-22px;background:#fff;padding:10px 0"><button class="btn line" id="aa">Write different ones</button><span class="grow"></span><button class="btn" id="ak"></button></div>`);
+  const pick = () => [...document.querySelectorAll(".mbox [data-k]:checked")].map(x => qs[+x.dataset.k]);
+  const label = () => { const n = pick().length; $("ak").textContent = ed ? `Add ${n} question${n===1?"":"s"}` : `Create quiz (${n})`; $("ak").disabled = !n; };
+  document.querySelectorAll(".mbox [data-k]").forEach(x => x.onchange = label); label();
+  $("aa").onclick = () => { closeModal(); aiDialog(ed); setTimeout(() => { $("ax").value = req.topic; $("an").value = String(req.count); $("ad").value = req.difficulty; $("au").value = req.audience;
+    document.querySelectorAll(".mbox [data-t]").forEach(x => x.checked = req.types.includes(x.dataset.t)); if($("at")) $("at").value = title; }, 0); };
+  $("ak").onclick = async () => {
+    const chosen = pick(); if(!chosen.length) return;
+    if(ed){ chosen.forEach(q => ed.qs.push({ ...q, id: crypto.randomUUID(), _new: true })); ed.dirty = true; closeModal(); drawEditor();
+      toast(`Added ${chosen.length} question(s). Remember to Save.`); const l = app.querySelectorAll(".ed-q"); if(l.length) l[l.length-chosen.length].scrollIntoView({behavior:"smooth"}); return; }
+    $("ak").disabled = true;
+    try{ const id = await createQuiz(title, chosen, "ai"); closeModal(); toast("Quiz created ✨"); location.hash = "#edit/"+id; }catch(e){ $("ak").disabled = false; }
+  };
+}
+
 /* ================= editor ================= */
 let ED = null;
 async function editor(id){
@@ -384,11 +441,12 @@ function drawEditor(){
     <span class="note">${ED.qs.length} questions</span>${missing?`<span class="pill warn">${missing} without an answer</span>`:""}
     <button class="btn line sm" id="bulk">Set time for all</button><button class="btn" id="sv">Save</button><button class="btn dark" id="pl">▶ Play</button></div></div>
     <div id="qlist">${ED.qs.map((q,i)=>qEditor(q,i)).join("")}</div>
-    <div class="row" style="margin:12px 0 40px">${Object.keys(TYPE_LABEL).map(t=>`<button class="btn line sm" data-add="${t}">+ ${TYPE_LABEL[t]}</button>`).join("")}</div>`;
+    <div class="row" style="margin:12px 0 40px">${Object.keys(TYPE_LABEL).map(t=>`<button class="btn line sm" data-add="${t}">+ ${TYPE_LABEL[t]}</button>`).join("")}<button class="btn sm" id="aiadd">✨ Add with AI</button></div>`;
   $("ttl").oninput = e => { ED.quiz.title = e.target.value; ED.dirty = true; };
   $("sv").onclick = saveQuiz;
   $("pl").onclick = async () => { if(ED.dirty && !(await saveQuiz())) return; startDialog(z.id, "live", z.title); };
   $("bulk").onclick = () => { const t = parseInt(prompt("Seconds per question for ALL questions:", "30"),10); if(t>0){ ED.qs.forEach(q=>q.time_sec=t); ED.dirty=true; drawEditor(); } };
+  $("aiadd").onclick = () => aiDialog(ED);
   app.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { ED.qs.push(blankQ(b.dataset.add)); ED.dirty = true; drawEditor(); const l = app.querySelectorAll(".ed-q"); l[l.length-1].scrollIntoView({behavior:"smooth"}); });
   bindEditor();
 }

@@ -246,3 +246,15 @@ begin
   insert into public.qz_players(session_id, name, user_id, email) values (s.id, nm, uid, em) returning * into p;
   return jsonb_build_object('player', p.id, 'token', p.token, 'name', p.name, 'session', s.id, 'mode', s.mode, 'title', s.title, 'code', s.code, 'trial', tr);
 end $$;
+
+-- AI question writing (Gemini): one row per request, used for the daily limit. Server-only.
+create table if not exists public.qz_ai_usage (
+  id bigint generated always as identity primary key,
+  email text not null,
+  model text,
+  asked int,
+  made int,
+  created_at timestamptz not null default now());
+create index if not exists qz_ai_usage_email_at on public.qz_ai_usage(email, created_at desc);
+alter table public.qz_ai_usage enable row level security;
+revoke all on public.qz_ai_usage from anon, authenticated;
