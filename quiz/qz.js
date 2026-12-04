@@ -42,7 +42,7 @@ function shuffle(arr, seed){ const r = seeded(seed), a = arr.slice(); for(let i=
 const AV_COL = ["#ff6b6b","#ffa94d","#ffd43b","#69db7c","#38d9a9","#3bc9db","#4dabf7","#748ffc","#9775fa","#da77f2","#f783ac","#a9e34b","#ff8787","#63e6be"];
 function avatar(seed, size){
   const r = seeded(String(seed||"?").trim().toLowerCase()), pick = n => Math.floor(r()*n);
-  const c = AV_COL[pick(AV_COL.length)], d = "#10201a", head = pick(8), eyes = pick(5), mouth = pick(5), extra = pick(6), sz = size||36;
+  const c = AV_COL[pick(AV_COL.length)], d = "#10201a", head = pick(11), eyes = pick(8), mouth = pick(7), extra = pick(10), sz = size||36, dl = (pick(40)/10).toFixed(1);
   let g = "";
   // ears / head extras behind the face
   if(head===1) g += `<path d="M22 40 L28 10 L46 30Z M78 40 L72 10 L54 30Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M28 32 L30 19 L39 29Z M72 32 L70 19 L61 29Z" fill="#fff" opacity=".55"/>`;
@@ -51,30 +51,45 @@ function avatar(seed, size){
   if(head===4) g += `<line x1="50" y1="22" x2="50" y2="8" stroke="${d}" stroke-width="3"/><circle cx="50" cy="7" r="5" fill="#ffd43b" stroke="${d}" stroke-width="3"/>`;
   if(head===5) g += `<path d="M38 26 Q30 14 26 8 M62 26 Q70 14 74 8" stroke="${d}" stroke-width="3" fill="none"/><circle cx="26" cy="8" r="5" fill="${c}" stroke="${d}" stroke-width="3"/><circle cx="74" cy="8" r="5" fill="${c}" stroke="${d}" stroke-width="3"/>`;
   if(head===7) g += `<path d="M24 34 L20 14 L38 26Z M76 34 L80 14 L62 26Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(head===8) g += `<path d="M30 30 Q22 12 34 4 Q34 18 40 26Z M70 30 Q78 12 66 4 Q66 18 60 26Z" fill="#fff4e6" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(head===9) g += `<path d="M34 28 L38 8 L44 24 L50 4 L56 24 L62 8 L66 28Z" fill="#ff6b6b" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(head===10) g += `<path d="M20 48 Q12 30 22 22 Q26 34 30 38Z M80 48 Q88 30 78 22 Q74 34 70 38Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
   // face shape
   if(head===4) g += `<rect x="18" y="22" width="64" height="62" rx="14" fill="${c}" stroke="${d}" stroke-width="3"/>`;
   else if(head===6) g += `<path d="M18 56 Q18 18 50 18 Q82 18 82 56 V88 L72 80 L61 88 L50 80 L39 88 L28 80 L18 88Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
   else g += `<ellipse cx="50" cy="56" rx="33" ry="31" fill="${c}" stroke="${d}" stroke-width="3"/>`;
   g += `<ellipse cx="42" cy="40" rx="14" ry="7" fill="#fff" opacity=".25"/>`;
+  g += `<g class="av-eyes" style="animation-delay:-${dl}s">`;
   // eyes
   if(eyes===0) g += `<circle cx="38" cy="52" r="4.5" fill="${d}"/><circle cx="62" cy="52" r="4.5" fill="${d}"/>`;
   if(eyes===1) g += `<circle cx="37" cy="51" r="9" fill="#fff" stroke="${d}" stroke-width="2.5"/><circle cx="63" cy="51" r="9" fill="#fff" stroke="${d}" stroke-width="2.5"/><circle cx="39" cy="53" r="4" fill="${d}"/><circle cx="65" cy="53" r="4" fill="${d}"/>`;
   if(eyes===2) g += `<path d="M30 52 Q37 57 44 52 M56 52 Q63 57 70 52" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
   if(eyes===3) g += `<circle cx="50" cy="49" r="12" fill="#fff" stroke="${d}" stroke-width="2.5"/><circle cx="52" cy="51" r="5.5" fill="${d}"/><circle cx="54" cy="48" r="1.8" fill="#fff"/>`;
   if(eyes===4) g += `<path d="M31 54 Q37 46 43 54 M57 54 Q63 46 69 54" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  if(eyes===5) g += `<circle cx="38" cy="52" r="4.5" fill="${d}"/><path d="M56 52 Q62 48 68 52" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  if(eyes===6) g += `<path d="M38 44 l2.4 5 5.4.6-4 3.7 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.7 5.4-.6z M62 44 l2.4 5 5.4.6-4 3.7 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.7 5.4-.6z" fill="#ffd43b" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>`;
+  if(eyes===7) g += `<path d="M30 50 H44 M56 50 H70" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/><circle cx="37" cy="54" r="3" fill="${d}"/><circle cx="63" cy="54" r="3" fill="${d}"/>`;
+  g += `</g><g class="av-mouth">`;
   // mouth
   if(mouth===0) g += `<path d="M40 67 Q50 76 60 67" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
   if(mouth===1) g += `<path d="M39 65 H61 Q60 79 50 79 Q40 79 39 65Z" fill="${d}"/><path d="M44 74 Q50 71 56 74 Q54 79 50 79 Q46 79 44 74Z" fill="#ff8787"/>`;
   if(mouth===2) g += `<path d="M41 67 Q50 74 59 67" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M47 70 V76 Q50 80 53 76 V70" fill="#ff8787" stroke="${d}" stroke-width="2"/>`;
   if(mouth===3) g += `<rect x="38" y="65" width="24" height="10" rx="5" fill="#fff" stroke="${d}" stroke-width="3"/><path d="M46 65 V75 M54 65 V75" stroke="${d}" stroke-width="2"/>`;
   if(mouth===4) g += `<ellipse cx="50" cy="70" rx="5" ry="6" fill="${d}"/>`;
+  if(mouth===5) g += `<path d="M40 66 Q50 74 60 66" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M52 70 Q58 70 58 76 Q58 82 53 80 Q50 78 51 72Z" fill="#ff8787" stroke="${d}" stroke-width="2"/>`;
+  if(mouth===6) g += `<path d="M38 66 Q50 74 62 66" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M43 69 L45 75 L47 70 M53 70 L55 75 L57 69" fill="#fff" stroke="${d}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  g += `</g>`;
   // extras
   if(extra===1) g += `<ellipse cx="28" cy="63" rx="6" ry="3.5" fill="#ff6b9d" opacity=".55"/><ellipse cx="72" cy="63" rx="6" ry="3.5" fill="#ff6b9d" opacity=".55"/>`;
   if(extra===2 && eyes!==3) g += `<circle cx="37" cy="52" r="11" fill="none" stroke="${d}" stroke-width="3"/><circle cx="63" cy="52" r="11" fill="none" stroke="${d}" stroke-width="3"/><path d="M48 52 H52" stroke="${d}" stroke-width="3"/>`;
   if(extra===3) g += `<g fill="${d}" opacity=".45"><circle cx="28" cy="62" r="1.6"/><circle cx="33" cy="65" r="1.6"/><circle cx="27" cy="67" r="1.6"/><circle cx="72" cy="62" r="1.6"/><circle cx="67" cy="65" r="1.6"/><circle cx="73" cy="67" r="1.6"/></g>`;
   if(extra===4 && head!==4 && head!==5) g += `<path d="M38 28 L50 2 L62 28Z" fill="#ffd43b" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="3" r="4" fill="#ff6b6b" stroke="${d}" stroke-width="2"/><path d="M42 20 L58 20" stroke="#ff6b6b" stroke-width="3"/>`;
   if(extra===5 && head!==4 && head!==5) g += `<path d="M50 26 L38 18 V34Z M50 26 L62 18 V34Z" fill="#f783ac" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="26" r="4" fill="#f783ac" stroke="${d}" stroke-width="2.5"/>`;
-  return `<svg class="av" width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none;vertical-align:middle">${g}</svg>`;
+  if(extra===6 && eyes!==3) g += `<path d="M24 46 H76 V52 Q76 62 63 62 Q53 62 52 54 H48 Q47 62 37 62 Q24 62 24 52Z" fill="#10201a"/><path d="M30 49 L38 49" stroke="#fff" stroke-width="2" opacity=".6"/>`;
+  if(extra===7 && head!==4) g += `<path d="M14 58 Q14 22 50 22 Q86 22 86 58" fill="none" stroke="${d}" stroke-width="4"/><rect x="8" y="52" width="12" height="20" rx="5" fill="#ff6b6b" stroke="${d}" stroke-width="3"/><rect x="80" y="52" width="12" height="20" rx="5" fill="#ff6b6b" stroke="${d}" stroke-width="3"/>`;
+  if(extra===8 && head!==4 && head!==5) g += `<path d="M32 30 L36 14 L44 24 L50 10 L56 24 L64 14 L68 30Z" fill="#ffd43b" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(extra===9) g += `<path d="M20 40 Q50 24 80 40 L80 46 Q50 32 20 46Z" fill="#4dabf7" stroke="${d}" stroke-width="2.5"/>`;
+  return `<svg class="av" width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none;vertical-align:middle;animation-delay:-${dl}s">${g}</svg>`;
 }
 
 /* Sounds and music (made in the browser, no files to download) */
@@ -161,11 +176,161 @@ const REACT = (() => {
   return { float, bar, bind };
 })();
 
+/* ---------- Live activities: poll, word cloud, open wall, rating, Q&A (shared by big screen and phones) ---------- */
+const ACT_TYPES = ["poll","cloud","wall","rating","qa"];
+const PAL = ["#2f6fed","#0f9d6b","#f08a24","#d6336c","#7b4bd6","#0ea5a4","#c48a00","#e5484d"];
+const NOTE = ["#fff3b0","#c9f2dc","#ffd6e0","#d6e6ff","#ffe1c2","#e6dcff"];
+const hashN = s => { let h = 7; for(const c of String(s)) h = (h*31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const MOOD = ["😟","🙁","😐","🙂","🤩"];
+const ACT = {
+  is: t => ACT_TYPES.includes(t),
+  label: { poll:"📊 Poll", cloud:"☁️ Word cloud", wall:"📝 Open answers", rating:"⭐ Rating", qa:"🙋 Q&A" },
+  waiting(big){ return `<div class="act-wait">${big ? "Waiting for the first answer" : "Be the first to answer"}<span class="dots"><i></i><i></i><i></i></span></div>`; },
+  /* el: container; q: question {id,type,options,max}; agg: server results; o: {big, mine, onVote, onHide} */
+  render(el, q, agg, o){
+    o = o || {}; agg = agg || {};
+    const kind = q.type, sig = kind + ":" + q.id;
+    if(el.dataset.act !== sig){ el.dataset.act = sig; el.className = "act act-" + kind + (o.big ? " big" : ""); el.innerHTML = ""; el._seen = new Set(); }
+    const n = agg.n || 0;
+    if(kind === "poll"){
+      const counts = agg.counts || (q.options||[]).map(() => 0), tot = counts.reduce((a,b) => a+b, 0), top = Math.max(0, ...counts);
+      if(!el.querySelector(".ap-row")) el.innerHTML = (q.options||[]).map((op,k) => `<div class="ap-row" data-k="${k}" style="--c:${PAL[k%8]}"><div class="ap-lab"><span>${esc(op)}</span><b></b></div><div class="ap-bar"><i></i></div></div>`).join("");
+      el.querySelectorAll(".ap-row").forEach(r => { const k = +r.dataset.k, c = counts[k] || 0, pct = tot ? Math.round(100*c/tot) : 0;
+        r.querySelector("i").style.width = Math.max(pct, c ? 3 : 0) + "%"; r.querySelector("b").textContent = `${pct}%` + (o.big ? ` · ${c}` : "");
+        r.classList.toggle("lead", tot > 0 && c === top); r.classList.toggle("mine", Array.isArray(o.mine) && o.mine.includes(k)); });
+      return;
+    }
+    if(kind === "rating"){
+      const mx = agg.max || q.max || 5, counts = agg.counts || Array(mx).fill(0), peak = Math.max(1, ...counts), avg = agg.avg;
+      if(!el.querySelector(".ar-cols")) el.innerHTML = `<div class="ar-head"><div class="ar-avg"><span class="ar-mood"></span><b></b><small>/ ${mx} average</small></div></div>
+        <div class="ar-cols">${counts.map((_,i) => `<div class="ar-col"><span class="ar-n"></span><div class="ar-bar"><i style="--c:${PAL[i%8]}"></i></div><span class="ar-k">${i+1}</span></div>`).join("")}</div>
+        ${(q.options||[]).length >= 2 ? `<div class="ar-ends"><span>${esc(q.options[0])}</span><span>${esc(q.options[1])}</span></div>` : ""}`;
+      el.querySelector(".ar-avg b").textContent = avg != null ? avg : "–";
+      el.querySelector(".ar-mood").textContent = avg != null ? MOOD[Math.min(4, Math.floor((avg-1) / Math.max(mx-1,1) * 4.999))] : "🤔";
+      el.querySelectorAll(".ar-col").forEach((c,i) => { c.querySelector("i").style.height = (100 * (counts[i]||0) / peak) + "%"; c.querySelector(".ar-n").textContent = counts[i] || ""; c.classList.toggle("mine", Array.isArray(o.mine) && o.mine[0] == i+1); });
+      return;
+    }
+    if(kind === "cloud"){
+      const words = agg.words || [];
+      if(!words.length){ if(!el.querySelector(".act-wait")) el.innerHTML = ACT.waiting(o.big); return; }
+      el.querySelector(".act-wait")?.remove();
+      let box = el.querySelector(".ac-box"); if(!box){ box = document.createElement("div"); box.className = "ac-box"; el.appendChild(box); }
+      const max = words[0][1], min = words[words.length-1][1], lo = o.big ? 20 : 15, hi = o.big ? 96 : 46;
+      const mineSet = new Set((Array.isArray(o.mine) ? o.mine : []).map(w => String(w).trim().toLowerCase()));
+      words.forEach(([w, c]) => {
+        let s = box.querySelector(`[data-w="${CSS.escape(w)}"]`);
+        if(!s){ s = document.createElement("span"); s.dataset.w = w; s.textContent = w; s.className = "ac-w pop"; s.style.color = PAL[hashN(w) % 8];
+          const kids = box.children, at = kids.length ? hashN(w) % (kids.length + 1) : 0; box.insertBefore(s, kids[at] || null); }
+        const t = max === min ? 0.55 : (c - min) / (max - min);
+        s.style.fontSize = Math.round(lo + (hi - lo) * Math.sqrt(t)) + "px"; s.style.fontWeight = t > .5 ? 800 : t > .2 ? 700 : 600;
+        s.title = c + (c === 1 ? " vote" : " votes"); s.classList.toggle("mine", mineSet.has(w));
+      });
+      return;
+    }
+    if(kind === "wall"){
+      const notes = agg.notes || [];
+      if(!notes.length){ if(!el.querySelector(".act-wait")) el.innerHTML = ACT.waiting(o.big); return; }
+      el.querySelector(".act-wait")?.remove();
+      let box = el.querySelector(".aw-box"); if(!box){ box = document.createElement("div"); box.className = "aw-box"; el.appendChild(box); }
+      notes.slice().reverse().forEach(([id, t]) => { if(el._seen.has(id)) return; el._seen.add(id);
+        const d = document.createElement("div"); d.className = "aw-note pop"; d.textContent = t;
+        d.style.background = NOTE[id % NOTE.length]; d.style.setProperty("--r", ((hashN(id) % 7) - 3) + "deg"); box.prepend(d); });
+      return;
+    }
+    if(kind === "qa"){
+      const items = agg.items || [];
+      if(!items.length){ el.innerHTML = ACT.waiting(o.big); return; }
+      const voted = o.voted || new Set();
+      el.innerHTML = `<div class="aq-list">${items.map((it, i) => `<div class="aq-item ${el._seen.has(it.id) ? "" : "pop"}" data-id="${it.id}">
+          ${o.big ? `<span class="aq-rank">${i+1}</span>` : ""}<span class="aq-t">${esc(it.t)}</span>
+          ${o.onVote ? `<button class="aq-v ${voted.has(it.id) ? "on" : ""}" data-v="${it.id}" aria-label="Upvote">👍 <b>${it.v}</b></button>` : `<span class="aq-v on">👍 <b>${it.v}</b></span>`}
+          ${o.onHide ? `<button class="aq-x" data-x="${it.id}" title="Hide this question">✕</button>` : ""}</div>`).join("")}</div>`;
+      items.forEach(it => el._seen.add(it.id));
+      if(o.onVote) el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => o.onVote(+b.dataset.v, b));
+      if(o.onHide) el.querySelectorAll("[data-x]").forEach(b => b.onclick = () => o.onHide(+b.dataset.x));
+      return;
+    }
+  }
+};
+
+/* ---------- Avatar playground: players wander, bump, chomp, hug, dance and laugh while they wait ---------- */
+const PLAY = (() => {
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  function trickEl(av, cls, ms){ av.classList.remove(cls); void av.offsetWidth; av.classList.add(cls); setTimeout(() => av.classList.remove(cls), ms || 1300); }
+  const SOLO = [["t-dance","💃"],["t-laugh","😂"],["t-jump","🎉"],["t-spin","🌀"],["t-sleep","💤"],["t-dance","🕺"],["t-laugh","🤣"],["t-jump","🔥"]];
+  function create(stage, opts){
+    opts = opts || {};
+    const pets = new Map(); let timer = null;
+    const W = () => Math.max(stage.clientWidth - 86, 10), H = () => Math.max(stage.clientHeight - 100, 10);
+    const place = (p, x, y) => { p.x = clamp(x, 0, W()); p.y = clamp(y, 0, H()); p.el.style.transform = `translate(${p.x}px,${p.y}px)`; p.el.classList.toggle("flip", p.dir < 0); };
+    const say = (p, txt) => { const b = document.createElement("div"); b.className = "pet-say"; b.textContent = txt; p.el.appendChild(b); setTimeout(() => b.remove(), 1900); };
+    const trick = (p, cls, ms) => trickEl(p.el.querySelector(".pet-av"), cls, ms);
+    function sync(players){
+      const ids = new Set(players.map(p => p.id));
+      for(const [id, p] of pets) if(!ids.has(id)){ p.el.classList.add("leave"); setTimeout(() => p.el.remove(), 500); pets.delete(id); }
+      players.slice(0, 60).forEach(pl => {
+        if(pets.has(pl.id)) return;
+        const el = document.createElement("div"); el.className = "pet";
+        el.innerHTML = `<div class="pet-av enter">${avatar(pl.name, opts.size || 66)}</div><div class="pet-name">${esc(pl.name)}</div>`;
+        stage.appendChild(el);
+        const p = { el, name: pl.name, dir: 1 }; pets.set(pl.id, p);
+        place(p, Math.random() * W(), Math.random() * H());
+        el.onclick = () => { trick(p, rnd(SOLO)[0]); say(p, rnd(["Hehe 😄","Hey! 👋","Wheee 🎉","Boop!"])); };
+        setTimeout(() => say(p, rnd(["Hi! 👋","I'm here! 🙌","Let's gooo 🚀","Hello class 😄"])), 400);
+      });
+    }
+    function step(){
+      const list = [...pets.values()]; if(!list.length) return;
+      list.forEach(p => { if(Math.random() < .5){ const dx = (Math.random() - .5) * 260; p.dir = dx < 0 ? -1 : 1; place(p, p.x + dx, p.y + (Math.random() - .5) * 140); } });
+      const a = rnd(list);
+      if(list.length >= 2 && Math.random() < .5){
+        let b = a; while(b === a) b = rnd(list);
+        a.dir = b.x >= a.x ? 1 : -1; place(a, b.x - 64 * a.dir, b.y);
+        const kind = rnd(["bonk","chomp","hug","five","bonk","chomp"]);
+        setTimeout(() => {
+          if(kind === "bonk"){ trick(a, "t-punch", 700); say(a, "💥 POW!"); trick(b, "t-bonked", 1400); setTimeout(() => say(b, "😵‍💫"), 350); }
+          else if(kind === "chomp"){ trick(a, "t-chomp", 1200); say(a, "😋 CHOMP!"); trick(b, "t-eaten", 2000); setTimeout(() => say(b, "😱 Hey!"), 250); }
+          else if(kind === "hug"){ trick(a, "t-jump"); trick(b, "t-jump"); say(a, "🤗"); say(b, "❤️"); }
+          else { trick(a, "t-spin"); trick(b, "t-spin"); say(a, "🙌 High five!"); }
+        }, 1000);
+      } else { const t = rnd(SOLO); trick(a, t[0], 1700); say(a, t[1]); }
+    }
+    if(!calm()) timer = setInterval(() => { if(!document.hidden) step(); }, opts.every || 2300);
+    return { sync, stop(){ clearInterval(timer); }, count: () => pets.size };
+  }
+  /* Names (with avatars) parading across the screen: the Masters list. */
+  function parade(names, ms){
+    if(!names.length) return () => {};
+    const ov = document.createElement("div"); ov.className = "parade";
+    const lanes = Math.min(6, Math.max(2, Math.ceil(names.length / 2)));
+    names.forEach((n, i) => {
+      const d = document.createElement("div"); d.className = "parade-m";
+      d.style.top = (16 + (i % lanes) * (70 / lanes)) + "vh";
+      d.style.animationDelay = (i * 0.9) + "s"; d.style.animationDuration = (7 + (i % 3)) + "s";
+      d.innerHTML = `<span class="parade-av">${avatar(n.name, 70)}</span><b>${esc(n.name)}</b><em>${n.pct}%</em>`;
+      ov.appendChild(d);
+    });
+    document.body.appendChild(ov);
+    const t = setTimeout(() => ov.remove(), ms || Math.min(30000, 9000 + names.length * 1000));
+    return () => { clearTimeout(t); ov.remove(); };
+  }
+  function confetti(n){
+    if(calm()) return;
+    for(let i = 0; i < (n || 120); i++){ const c = document.createElement("i"); c.className = "qz-conf";
+      c.style.left = Math.random() * 100 + "vw"; c.style.background = PAL[i % 8]; c.style.animationDelay = Math.random() * 1.2 + "s";
+      c.style.animationDuration = 2.4 + Math.random() * 2 + "s"; c.style.setProperty("--x", (Math.random() * 200 - 100) + "px");
+      document.body.appendChild(c); setTimeout(() => c.remove(), 5000); }
+  }
+  return { create, parade, confetti, trick: trickEl, SOLO };
+})();
+
 const LOGO = `<svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>`;
 
-const TYPE_LABEL = { mcq:"Multiple choice", msq:"Checkbox (more than one)", blank:"Type the answer", open:"Open-ended", poll:"Poll" };
+const TYPE_LABEL = { mcq:"Multiple choice", msq:"Checkbox (more than one)", blank:"Type the answer", open:"Open-ended", poll:"Poll", cloud:"Word cloud", wall:"Open answers wall", rating:"Rating scale", qa:"Q&A" };
 
-window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL, avatar, sfx: SFX, react: REACT };
+window.QZ = { sb, $, esc, KEYS, modal, closeModal, toast, friendly, rpc, shuffle, LOGO, TYPE_LABEL, avatar, sfx: SFX, react: REACT, act: ACT, play: PLAY };
 })();
 
 /* Install as an app (phones and computers) */

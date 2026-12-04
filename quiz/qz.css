@@ -79,3 +79,125 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f7faf8}
 .pd-logo .pd-eyes{transform-box:fill-box;transform-origin:center;animation:pdBlink 6s infinite}
 @keyframes pdBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @media (prefers-reduced-motion:reduce){.pd-logo .pd-eyes{animation:none}}
+
+/* ---------- live activities ---------- */
+.act{margin-top:18px}
+.act-wait{text-align:center;color:#9fb8ad;font-size:17px;padding:30px 10px}
+.act.big .act-wait{font-size:24px;padding:8vh 10px}
+.act-wait .dots{display:inline-flex;gap:5px;margin-left:8px;vertical-align:middle}
+.act-wait .dots i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:actDot 1.2s infinite}
+.act-wait .dots i:nth-child(2){animation-delay:.15s}.act-wait .dots i:nth-child(3){animation-delay:.3s}
+@keyframes actDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
+/* poll bars */
+.ap-row{margin-bottom:12px}
+.ap-lab{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:5px;font-size:16px}
+.ap-lab b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ap-bar{height:16px;border-radius:99px;background:rgba(127,151,141,.18);overflow:hidden}
+.ap-bar i{display:block;height:100%;width:0;background:var(--c);border-radius:99px;transition:width .7s cubic-bezier(.2,.9,.3,1)}
+.ap-row.lead .ap-lab span::after{content:" 👑"}
+.ap-row.mine .ap-lab span{text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:3px;text-underline-offset:4px}
+.act.big .ap-row{margin-bottom:20px}.act.big .ap-lab{font-size:clamp(20px,2.2vw,30px)}.act.big .ap-bar{height:clamp(26px,3.4vh,40px)}
+/* rating */
+.ar-head{text-align:center;margin-bottom:10px}
+.ar-avg{display:inline-flex;align-items:baseline;gap:8px}
+.ar-mood{font-size:34px;align-self:center}
+.ar-avg b{font:800 44px Sora;color:var(--em)}
+.ar-avg small{color:#7f978d;font-size:14px}
+.ar-cols{display:flex;gap:6px;align-items:flex-end;height:150px}
+.ar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.ar-bar{flex:1;width:100%;display:flex;align-items:flex-end;background:rgba(127,151,141,.12);border-radius:10px;overflow:hidden}
+.ar-bar i{display:block;width:100%;height:0;background:var(--c);border-radius:10px 10px 0 0;transition:height .7s cubic-bezier(.2,.9,.3,1)}
+.ar-n{font-weight:700;font-size:13px;min-height:18px}
+.ar-k{font:800 15px Sora}
+.ar-col.mine .ar-k{color:#fff;background:var(--em-d);border-radius:8px;padding:0 7px}
+.ar-ends{display:flex;justify-content:space-between;color:#7f978d;font-size:13px;margin-top:6px}
+.act.big .ar-cols{height:min(42vh,360px);gap:14px}.act.big .ar-avg b{font-size:84px}.act.big .ar-mood{font-size:64px}
+.act.big .ar-k{font-size:24px}.act.big .ar-n{font-size:20px}.act.big .ar-ends{font-size:18px;color:#cfe3da}.act.big .ar-avg small{font-size:20px;color:#cfe3da}
+/* word cloud */
+.ac-box{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 18px;padding:14px 6px;min-height:120px;line-height:1.05}
+.ac-w{font-family:Sora,Inter,sans-serif;transition:font-size .6s cubic-bezier(.2,1.2,.4,1);cursor:default;word-break:break-word;text-align:center}
+.ac-w.mine{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+.act.big .ac-box{min-height:52vh;gap:10px 30px;padding:20px}
+/* open wall */
+.aw-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.aw-note{color:#2b2b2b;padding:14px 12px;border-radius:4px 4px 14px 4px;box-shadow:0 6px 14px rgba(0,0,0,.18);transform:rotate(var(--r));font:600 15px/1.35 Inter;white-space:pre-wrap;word-break:break-word;min-height:76px}
+.act.big .aw-box{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;max-height:62vh;overflow:auto;padding:6px}
+.act.big .aw-note{font-size:clamp(17px,1.5vw,22px);min-height:110px}
+/* Q&A */
+.aq-list{display:flex;flex-direction:column;gap:8px}
+.aq-item{display:flex;align-items:center;gap:10px;background:#fff;color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.aq-t{flex:1;font-weight:600;word-break:break-word}
+.aq-rank{font:800 18px Sora;color:var(--em-d);width:28px;text-align:center}
+.aq-v{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;font-weight:700;cursor:pointer;white-space:nowrap;color:var(--txt)}
+.aq-v.on{border-color:var(--em);background:var(--em-l);color:var(--em-d)}
+.aq-x{border:0;background:none;color:#9fb8ad;cursor:pointer;font-size:16px}
+.act.big .aq-item{padding:16px 18px;font-size:clamp(18px,1.8vw,26px);border:0}
+.act.big .aq-v{font-size:clamp(16px,1.5vw,22px)}
+/* student inputs */
+.rate-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;justify-content:center}
+.rate-row button{flex:1 0 44px;max-width:72px;height:64px;border-radius:14px;border:0;color:#fff;font:800 24px Sora;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.rate-row button:active{transform:translateY(2px)}
+.rate-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+.cloud-in{display:grid;gap:8px;margin-top:14px}
+.cloud-in input{font-size:19px;text-align:center}
+.act-badge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#7b4bd6,#d6336c);color:#fff;border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px}
+.sent{display:flex;align-items:center;gap:10px;background:var(--em-l);color:var(--em-d);border-radius:14px;padding:12px 14px;font-weight:700}
+
+/* ---------- living avatars ---------- */
+svg.av .av-eyes{transform-box:fill-box;transform-origin:center;animation:avBlink 5.5s infinite}
+@keyframes avBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+svg.av .av-mouth{transform-box:fill-box;transform-origin:center}
+.alive svg.av,.pet-av svg.av,.podium svg.av,.lb li svg.av{animation:avBob 2.6s ease-in-out infinite}
+@keyframes avBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+.dance svg.av{animation:avDance .9s ease-in-out infinite}
+@keyframes avDance{0%,100%{transform:translateY(0) rotate(-10deg)}25%{transform:translateY(-12px) rotate(0)}50%{transform:translateY(0) rotate(10deg)}75%{transform:translateY(-12px) rotate(0)}}
+/* tricks */
+.t-jump svg.av{animation:tJump .8s cubic-bezier(.3,1.6,.5,1) 2!important}
+@keyframes tJump{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-34px) scale(1.08,.94)}70%{transform:translateY(0) scale(1.1,.9)}}
+.t-spin svg.av{animation:tSpin .9s ease-in-out!important}
+@keyframes tSpin{to{transform:rotate(360deg)}}
+.t-dance svg.av{animation:avDance .45s ease-in-out 3!important}
+.t-laugh svg.av{animation:tLaugh .18s linear 8!important}
+@keyframes tLaugh{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
+.t-laugh svg.av .av-mouth{animation:tMouth .18s linear 8}
+@keyframes tMouth{50%{transform:scale(1.25,1.5)}}
+.t-sleep svg.av{animation:tSleep 1.7s ease-in-out!important;filter:saturate(.6)}
+@keyframes tSleep{0%,100%{transform:rotate(0)}30%,80%{transform:rotate(-24deg) translateY(4px)}}
+.t-sleep svg.av .av-eyes{transform:scaleY(.1)}
+.t-punch svg.av{animation:tPunch .7s ease-out!important}
+@keyframes tPunch{0%{transform:translateX(0)}30%{transform:translateX(26px) scale(1.15)}60%{transform:translateX(18px)}100%{transform:translateX(0)}}
+.flip .t-punch svg.av{animation-name:tPunchL!important}
+@keyframes tPunchL{0%{transform:translateX(0)}30%{transform:translateX(-26px) scale(1.15)}60%{transform:translateX(-18px)}100%{transform:translateX(0)}}
+.t-bonked svg.av{animation:tBonk 1.4s ease-out!important}
+@keyframes tBonk{0%{transform:rotate(0)}15%{transform:translateX(30px) rotate(40deg) scale(.9,1.1)}40%{transform:translateX(22px) rotate(-20deg)}60%{transform:rotate(12deg)}100%{transform:rotate(0)}}
+.t-chomp svg.av{animation:tChomp 1.2s ease-in-out!important}
+@keyframes tChomp{0%,100%{transform:scale(1)}20%,60%{transform:scale(1.35)}40%,80%{transform:scale(1.15)}}
+.t-chomp svg.av .av-mouth{animation:tMouthBig .3s ease-in-out 4}
+@keyframes tMouthBig{50%{transform:scale(1.8,2.2)}}
+.t-eaten svg.av{animation:tEaten 2s ease-in-out!important}
+@keyframes tEaten{0%{transform:scale(1)}25%,55%{transform:scale(0) rotate(180deg)}80%{transform:scale(1.25) rotate(360deg)}100%{transform:scale(1) rotate(360deg)}}
+.enter svg.av{animation:tEnter .7s cubic-bezier(.2,1.6,.4,1)!important}
+@keyframes tEnter{0%{transform:translateY(-80px) scale(.2);opacity:0}100%{transform:none;opacity:1}}
+/* playground */
+.playground{position:relative;height:clamp(220px,34vh,380px);border-radius:22px;background:radial-gradient(120% 90% at 50% 120%,#1d6b4c55,transparent 60%),#ffffff08;border:1px dashed #ffffff22;overflow:hidden;margin-top:22px}
+.playground::after{content:"🎮 The playground: tap anyone to make them do a trick";position:absolute;left:14px;bottom:10px;color:#7f978d;font-size:13px;pointer-events:none}
+.pet{position:absolute;left:0;top:0;transition:transform 1.7s cubic-bezier(.45,.05,.3,1);display:flex;flex-direction:column;align-items:center;cursor:pointer;width:86px}
+.pet.flip .pet-av{transform:scaleX(-1)}
+.pet.leave{opacity:0;transition:opacity .4s}
+.pet-name{font:700 12px Inter;color:#e3efe9;background:#0008;border-radius:99px;padding:1px 8px;margin-top:2px;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pet-say{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;color:#10201a;font:700 13px Inter;border-radius:12px;padding:4px 9px;white-space:nowrap;animation:pop .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 4px 12px #0005}
+/* Masters parade */
+.parade{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.parade-m{position:absolute;left:0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#ffd43b,#f08a24);color:#3b2300;border-radius:99px;padding:8px 22px 8px 8px;box-shadow:0 10px 30px #0006;animation:parade 8s linear both;white-space:nowrap}
+.parade-m b{font:800 clamp(22px,2.6vw,36px) Sora}.parade-m em{font:800 18px Sora;font-style:normal;background:#fff8;border-radius:99px;padding:2px 10px}
+.parade-av svg.av{animation:avDance .6s ease-in-out infinite}
+@keyframes parade{0%{transform:translateX(-40vw) translateY(0)}25%{transform:translateX(20vw) translateY(-18px)}50%{transform:translateX(50vw) translateY(10px) rotate(-3deg)}75%{transform:translateX(80vw) translateY(-14px) rotate(3deg)}100%{transform:translateX(120vw) translateY(0)}}
+.masters{margin:26px auto 0;max-width:900px;background:linear-gradient(135deg,#ffd43b22,#f08a2422);border:1px solid #ffd43b55;border-radius:22px;padding:18px}
+.masters h2{font-size:clamp(22px,2.6vw,32px)}
+.masters .mchips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
+.masters .mchip{display:inline-flex;align-items:center;gap:8px;background:#ffffff14;border-radius:99px;padding:5px 14px 5px 5px;font-weight:700;animation:pop .4s cubic-bezier(.2,1.4,.4,1) both}
+.masters .mchip em{font-style:normal;color:#ffd43b}
+.qz-conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;z-index:91;pointer-events:none;animation:qzFall linear forwards}
+@keyframes qzFall{to{transform:translate(var(--x),110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){svg.av,svg.av *{animation:none!important}.pet{transition:none}.parade-m{animation-duration:20s}}
+.rate-row button.dim{opacity:.35;transform:scale(.92)}

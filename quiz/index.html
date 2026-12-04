@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=4">
+<link rel="stylesheet" href="qz.css?v=6">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#6f877d}.lfoot a{color:inherit}
 body{background:var(--ink);color:#fff;min-height:100vh}
@@ -92,7 +92,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="qz.js?v=2"></script>
+<script src="qz.js?v=6"></script>
 <script>
 (function(){
 "use strict";
@@ -317,6 +317,7 @@ async function refresh(){
     const key = [st.status, st.index, st.answered].join("|");
     ST = st;
     if(key !== last){ last = key; renderLive(); }
+    else if(st.agg && $("actv")) drawAct();
     else if(st.status === "lobby"){ const n = $("pc"); if(n) n.textContent = st.players; }
   }catch(e){
     if(/not in this quiz/i.test(e.message)){ store.del(ME.code); stopLive(); return showJoin("You were removed from the game. Join again with the code."); }
@@ -325,14 +326,53 @@ async function refresh(){
 
 function hud(){ const s = ST; return `<div class="hud"><span>${esc(s.title)}</span>${s.total && s.index>=0?`<span>· Q${s.index+1}/${s.total}</span>`:""}${QZ.sfx.button()}<span class="sc">${QZ.avatar(s.me.name,22)} ${esc(s.me.name)} · ${s.me.score} pts</span></div>`; }
 
+let VOTED = new Set(), MYQ = 0;
+function drawAct(){
+  const s = ST, el = $("actv"); if(!el || !s.q) return;
+  if(!s.agg){ el.innerHTML = QZ.act.waiting(false); return; }
+  QZ.act.render(el, s.q, s.agg, { mine: window._qzMine || (s.mine && s.mine.response),
+    voted: VOTED, onVote: s.q.type==="qa" && s.status==="question" ? async (id, b) => {
+      if(b) b.disabled = true;
+      try{ await rpc("qz_qa_vote", { p_player: ME.player, p_token: ME.token, p_id: id }); VOTED.has(id) ? VOTED.delete(id) : VOTED.add(id); }
+      catch(e){ toast(e.message); }
+      if(b) b.disabled = false; refresh(); } : null });
+}
+function renderAct(s){
+  const q = s.q, t = q.type, rev = s.status === "reveal";
+  if(window._qzActQ !== s.index){ window._qzActQ = s.index; window._qzMine = null; VOTED = new Set(); MYQ = 0; }
+  const badge = `<span class="act-badge">${QZ.act.label[t]}</span>`;
+  if(t === "qa"){
+    app.innerHTML = hud() + (rev?"":`<div class="timer" id="tm"><i></i></div>`) + `<div class="panel" style="margin-top:12px">${badge}<div class="qtext" style="margin-top:8px">${esc(q.text)}</div>
+      ${rev ? `<p style="color:#a9c2b7;margin-top:8px">Questions are closed. Here's what the class asked 👇</p>` : `<textarea class="ans" id="qaT" rows="2" maxlength="200" style="margin-top:12px" placeholder="Type your question…"></textarea>
+      <button class="btn big sub" id="qaS" style="width:100%;margin-top:8px">Send question 🙋</button><p class="note" style="margin-top:6px">Tap 👍 on the questions you want answered too.</p>`}
+      <div id="actv" style="margin-top:14px"></div></div>`;
+    if(!rev){ const send = async () => { const v = $("qaT").value.trim(); if(!v) return $("qaT").focus(); $("qaS").disabled = true;
+        try{ await rpc("qz_qa_post", { p_player: ME.player, p_token: ME.token, p_text: v }); $("qaT").value = ""; MYQ++; toast("Question sent ✨"); QZ.sfx.play("join"); }
+        catch(e){ toast(e.message); } $("qaS").disabled = false; refresh(); };
+      $("qaS").onclick = send; }
+    drawAct(); drawTimer(); return;
+  }
+  if(s.status === "question" && !s.answered){
+    picked = [];
+    app.innerHTML = hud() + `<div class="timer" id="tm"><i></i></div><div class="panel" style="margin-top:12px">${badge}<div style="margin-top:8px">${qBody(q)}</div></div>`;
+    bindAnswer(q, resp => { window._qzMine = resp; submitLive(q, resp); });
+    drawTimer(); return;
+  }
+  const head = rev ? `<div class="res neutral pop"><div class="big">Results are in 🎉</div><p>Here's what everyone said.</p></div>`
+                   : `<div class="res good pop"><div class="big">✨ Sent!</div><p>Watch the results come in live.</p></div>`;
+  app.innerHTML = hud() + head + `<div class="panel" style="margin-top:14px">${badge}<div class="qtext" style="font-size:18px;margin-top:8px">${esc(q.text)}</div><div id="actv" style="margin-top:12px"></div></div>`;
+  drawAct();
+}
 function renderLive(){
   const s = ST;
+  if((s.status === "question" || s.status === "reveal") && s.q && QZ.act.is(s.q.type)) return renderAct(s);
   if(s.status === "lobby"){
-    app.innerHTML = hud() + `<div class="centre"><div class="pop">${QZ.avatar(s.me.name,110)}</div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
+    app.innerHTML = hud() + `<div class="centre"><div class="pop"><button id="meav" class="alive" title="Tap me!" style="background:none;border:0;cursor:pointer;padding:0">${QZ.avatar(s.me.name,110)}</button></div><div class="big pop">You're in, ${esc(s.me.name.split(" ")[0])}!</div>
       <p style="color:#a9c2b7;margin-top:10px">See your name on the screen? Wait for Coach AY to start.</p><div class="wait"></div>
       <p class="note" style="color:#7f978d"><span id="pc">${s.players}</span> player(s) in</p>
       <p style="color:#a9c2b7;margin-top:18px;font-size:14px">While you wait, say hi to the class 👇</p>${QZ.react.bar()}</div>`;
     QZ.react.bind(app, s.me.name, sendReact);
+    const tr = QZ.play.SOLO; $("meav").onclick = () => { const t = tr[Math.floor(Math.random()*tr.length)]; QZ.play.trick($("meav"), t[0], 1600); };
     return;
   }
   if(s.status === "question"){
@@ -359,7 +399,18 @@ function renderLive(){
     return;
   }
   if(s.status === "ended"){
-    app.innerHTML = hud() + `<div class="centre" style="margin-top:6vh"><div class="big pop">That's a wrap!</div>
+    const M = s.masters, inM = M && M.list && M.list.find(m => m.name === s.me.name), onlyAct = M && M.graded === 0;
+    const mBox = M && M.graded && M.threshold ? (inM
+        ? `<div class="masters"><div class="dance" style="display:inline-block">${QZ.avatar(s.me.name,80)}</div><h2 style="margin-top:6px">🏅 You made the Masters list!</h2><p style="color:#cfe3da">You scored ${inM.pct}%. Brilliant work!</p></div>`
+        : `<div class="masters"><h2>🏅 The Masters (${M.threshold}%+)</h2>${M.list.length?`<div class="mchips">${M.list.slice(0,30).map(m=>`<span class="mchip alive">${QZ.avatar(m.name,28)}${esc(m.name)} <em>${m.pct}%</em></span>`).join("")}</div><p style="color:#a9c2b7;margin-top:10px">You're next! Keep practising 💪</p>`:`<p style="color:#cfe3da">Nobody hit ${M.threshold}% this time.</p>`}</div>`) : "";
+    if(window._qzEnd !== ME.code){ window._qzEnd = ME.code; if(inM || onlyAct){ QZ.play.confetti(110); } if(inM) QZ.play.parade([inM], 9000); }
+    if(onlyAct){
+      app.innerHTML = hud() + `<div class="centre" style="margin-top:8vh"><div class="dance pop" style="display:inline-block">${QZ.avatar(s.me.name,110)}</div><div class="big pop">Thanks for taking part! 🎉</div>
+        <p style="color:#a9c2b7;margin-top:10px">Your answers helped shape today's class.</p>
+        <p class="foot">Made with <a href="/">QuizPadi</a> · <a href="/host">Host your own quiz</a></p></div>`;
+      store.del(ME.code); stopLive(); return;
+    }
+    app.innerHTML = hud() + `<div class="centre" style="margin-top:6vh"><div class="big pop">That's a wrap!</div>${mBox}
       ${s.show_lb?`<p style="font:800 22px Sora;margin-top:14px">You finished #${s.me.rank} of ${s.players}</p>`:""}<p style="color:#a9c2b7">${s.me.score} points</p>
       ${s.show_lb && s.leaders ? `<div class="panel" style="text-align:left;max-width:420px;margin:20px auto 0"><ol class="lb">${s.leaders.map((l,i)=>`<li class="${l.name===s.me.name?"me":""}"><b>${i+1}</b>${QZ.avatar(l.name,28)}<span>${esc(l.name)}</span><em>${l.score}</em></li>`).join("")}</ol></div>`:""}
       <p class="foot">Want more practice? <a href="/cv/">Tailor your CV for tech jobs</a> · <a href="/">coachay.ng</a></p></div>`;
@@ -390,6 +441,14 @@ function qBody(q, order, chosen){
     if(multi) h += `<p class="note" style="margin:8px 0 0">Pick ${q.pick||"all that apply"}${q.pick?" answers":""}.</p>`;
     h += `<div class="opts" style="margin-top:14px">` + order.map((oi,k)=>`<button class="opt o${k%8} ${chosen&&chosen.includes(oi)?"sel":""}" data-i="${oi}"><span class="k">${KEYS[k]}</span>${esc(q.options[oi])}</button>`).join("") + `</div>`;
     if(multi) h += `<button class="btn big sub" style="width:100%;margin-top:12px" disabled>Submit</button>`;
+  } else if(q.type === "cloud"){
+    h += `<p class="note" style="margin-top:8px">Up to 3 words. Popular words grow bigger on the screen!</p><div style="display:grid;gap:8px;margin-top:10px">${[0,1,2].map(i=>`<input class="cw" maxlength="25" autocomplete="off" placeholder="${["Word 1","Word 2 (optional)","Word 3 (optional)"][i]}" style="font-size:18px">`).join("")}</div><button class="btn big sub" style="width:100%;margin-top:10px">Send ☁️</button>`;
+  } else if(q.type === "rating"){
+    const mx = q.max || 5;
+    h += `<div class="rate-row" style="margin-top:16px">${Array.from({length:mx},(_,i)=>`<button class="rate" data-r="${i+1}" style="background:hsl(${Math.round(i*120/(mx-1))},70%,45%)">${i+1}</button>`).join("")}</div>
+      <div class="rate-ends"><span>${esc(q.options[0]||"")}</span><span>${esc(q.options[1]||"")}</span></div>`;
+  } else if(q.type === "wall" || q.type === "qa"){
+    h += `<textarea class="ans" rows="3" maxlength="280" style="margin-top:14px" placeholder="Type your answer (no names shown)"></textarea><button class="btn big sub" style="width:100%;margin-top:10px">Post it 📝</button>`;
   } else if(q.type === "blank"){
     h += `<input class="ans" style="margin-top:14px;font-size:20px" placeholder="Type your answer" value="${esc(chosen||"")}" autocomplete="off"><button class="btn big sub" style="width:100%;margin-top:10px">Submit</button>`;
   } else {
@@ -412,6 +471,12 @@ function bindAnswer(q, send, opts){
     root.querySelectorAll(".opt").forEach(b => b.onclick = () => { const i = +b.dataset.i; sel = sel.includes(i) ? sel.filter(x=>x!==i) : sel.concat(i); b.classList.toggle("sel"); upd(); if(opts.auto) send(sel.slice().sort((a,c)=>a-c)); });
     if(sub) sub.onclick = () => send(sel.slice().sort((a,c)=>a-c));
     upd(); if(opts.auto && sub) sub.remove();
+  } else if(q.type === "cloud"){
+    const ins = [...root.querySelectorAll(".cw")];
+    ins.forEach((x,i) => x.onkeydown = e => { if(e.key === "Enter"){ if(ins[i+1] && !ins[i+1].value) ins[i+1].focus(); else sub.click(); } });
+    sub.onclick = () => { const w = ins.map(x => x.value.trim()).filter(Boolean); if(!w.length) return ins[0].focus(); send(w); };
+  } else if(q.type === "rating"){
+    root.querySelectorAll(".rate").forEach(b => b.onclick = () => { root.querySelectorAll(".rate").forEach(x => x.classList.toggle("dim", x !== b)); send([+b.dataset.r]); });
   } else {
     const inp = root.querySelector(".ans");
     sub.onclick = () => { const v = inp.value.trim(); if(!v) return inp.focus(); send(q.type==="blank" ? [v] : v); };
