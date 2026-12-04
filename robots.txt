@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /go.html
+Disallow: /quiz/host.html
+Disallow: /supabase/
+
+Sitemap: https://coachay.ng/sitemap.xml
