@@ -64,12 +64,12 @@ body.live .wrap{max-width:1400px}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="host.html#library"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz host</small></a>
+<header class="top"><div class="in"><a class="brand" href="host#library"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz host</small></a>
   <nav class="tabsx" id="nav"><a href="#library" data-v="library">My quizzes</a><a href="#reports" data-v="reports">Reports</a></nav>
   <a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px;white-space:nowrap">❓ Help</a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
 <div id="planbar"></div>
 <main class="wrap" id="app"><p class="note">Loading…</p></main>
-<footer class="lfoot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refunds.html">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
+<footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -290,7 +290,7 @@ function signIn(){
       <p class="note" style="font-size:14px">Students don't need an account. They join at <a href="index.html"><b>${JOIN_URL}</b></a> with the game code you share.</p>
       <details style="margin-top:18px"><summary class="note" style="cursor:pointer">Invited staff: sign-in link by email</summary>
         <form id="mf" class="row" style="margin-top:10px"><input id="me" type="email" required placeholder="you@email.com" class="grow"><button class="btn dark">Send link</button></form><div id="mm"></div></details>
-      <p class="note" style="font-size:12px;margin-top:22px">By continuing you agree to our <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>, and to keep your students' data safe. Need help? <a href="#" id="hp2">Contact us</a>.</p>
+      <p class="note" style="font-size:12px;margin-top:22px">By continuing you agree to our <a href="terms" target="_blank">Terms</a> and <a href="privacy" target="_blank">Privacy Policy</a>, and to keep your students' data safe. Need help? <a href="#" id="hp2">Contact us</a>.</p>
     </div></div>`;
   funAuth();
   rpc("qz_price").then(pr => { $("dealbox").innerHTML = `<span style="font-size:24px">🎄</span><span class="t"><b>${pr.deal ? esc(pr.deal_name) + ":" : "Plans from"}</b> ${pr.deal?`<s>${naira(pr.regular)}</s> `:""}<b>${naira(pr.amount)}/month</b> or ${naira(pr.yearly)}/year after your <b>${pr.trial_sessions} free sessions</b>. No card needed to start.</span>`; }).catch(()=>{});
@@ -407,7 +407,7 @@ async function billing(){
       <p class="note">One invoice for your whole team (5+ teachers). Pay by transfer; we set everyone up.</p>
       <button class="btn big dark" id="team2">Get team pricing</button></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:12px">🔒 Secure checkout by Paystack: card, bank transfer or USSD. New time is added on top of any time you have left. Plans don't renew automatically. <a href="refunds.html" target="_blank">Refund policy</a>.</p>
+  <p class="note" style="text-align:center;margin-top:12px">🔒 Secure checkout by Paystack: card, bank transfer or USSD. New time is added on top of any time you have left. Plans don't renew automatically. <a href="refunds" target="_blank">Refund policy</a>.</p>
   <h3 style="margin-top:24px">Everything included</h3>
   <div class="pl-feat">${feat.map(f=>`<div><i>${f[0]}</i><span><b>${f[1]}</b>${f[2]}</span></div>`).join("")}</div>
   <div class="pl-bottom">
@@ -521,7 +521,7 @@ async function packsAdmin(){
   app.innerHTML = `<p class="note">Loading…</p>`;
   let D; try{ D = await rpc("qz_admin_packs"); }catch(e){ app.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const totalRev = D.packs.reduce((a,p) => a + Number(p.revenue||0), 0), buyers = D.packs.reduce((a,p) => a + Number(p.active_buyers||0), 0);
-  app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">Practice packs</h2><a class="btn line" href="practice.html" target="_blank">Open the shop ↗</a><button class="btn" id="pnew">+ New pack</button></div>
+  app.innerHTML = `<div class="row" style="margin-bottom:14px"><h2 class="grow">Practice packs</h2><a class="btn line" href="practice" target="_blank">Open the shop ↗</a><button class="btn" id="pnew">+ New pack</button></div>
     <div class="stat"><div class="card"><b>${D.packs.length}</b>packs</div><div class="card"><b>${D.packs.filter(p=>p.published).length}</b>published</div>
       <div class="card"><b>${buyers}</b>active buyers</div><div class="card"><b>${naira(totalRev)}</b>pack sales</div></div>
     <p class="note" style="margin:12px 0">A pack sells one of your quizzes as a practice bank. Edit its questions in <a href="#library">My quizzes</a>. Students get the first few questions free, then pay for time-limited access.</p>
@@ -529,7 +529,7 @@ async function packsAdmin(){
       ${D.packs.map(p => `<tr><td><b>${esc(p.emoji||"")} ${esc(p.title)}</b><div class="note">from quiz: ${esc(p.quiz_title)}</div></td><td>${p.questions}</td><td>${naira(p.price_ngn)}<div class="note">${p.access_days} days</div></td>
         <td>${p.free_count} free<div class="note">${p.mock_size} Qs / ${p.mock_minutes} min</div></td><td>${p.active_buyers}</td><td>${naira(p.revenue)}</td>
         <td>${p.published ? `<span class="pill">Live</span>` : `<span class="pill warn">Draft</span>`}</td>
-        <td style="white-space:nowrap"><button class="btn sm line" data-e="${p.id}">Edit</button> <button class="btn sm line" data-g="${p.id}">Give access</button> <a class="btn sm line" href="practice.html#/p/${p.id}" target="_blank">View</a></td></tr>`).join("") || `<tr><td colspan="8" class="note">No packs yet.</td></tr>`}</table></div>
+        <td style="white-space:nowrap"><button class="btn sm line" data-e="${p.id}">Edit</button> <button class="btn sm line" data-g="${p.id}">Give access</button> <a class="btn sm line" href="practice#/p/${p.id}" target="_blank">View</a></td></tr>`).join("") || `<tr><td colspan="8" class="note">No packs yet.</td></tr>`}</table></div>
     <h3 style="margin:22px 0 10px">Pack sales</h3>
     <div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Student</th><th>Pack</th><th>Amount</th><th>Access until</th><th>Reference</th></tr>
       ${D.sales.map(x => `<tr><td>${new Date(x.paid_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</td><td>${esc(x.email)}</td><td>${esc(x.title||"–")}</td><td>${x.currency==="NGN"?naira(x.amount):x.currency==="TEST"?"🧪 "+naira(x.amount)+" test":x.amount}</td><td>${fmtDate(x.period_end)}</td><td class="note">${esc(x.reference)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">No sales yet.</td></tr>`}</table></div>`;

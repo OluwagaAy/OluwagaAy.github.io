@@ -89,7 +89,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <body>
 <header class="top"><div class="in"><a class="brand" href="/" aria-label="Coach AY home"><span id="logo"></span>Coach&nbsp;<span>AY</span><small>Quiz</small></a><span id="who" class="note" style="color:#9fb8ad"></span></div></header>
 <main class="stage" id="app"></main>
-<footer class="lfoot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refunds.html">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
+<footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="qz.js?v=2"></script>
@@ -126,8 +126,8 @@ function showJoin(err){
       <button class="btn big" style="width:100%;margin-top:16px" id="jb">Let's go! 🚀</button>
       <div class="err" id="je">${esc(err||"")}</div>
     </form>
-    <div class="jlinks"><a href="practice.html"><i>📚</i><span><b>Practice for exams</b>Certification questions with explanations</span></a>
-      <a href="host.html"><i>🧑‍🏫</i><span><b>Are you a teacher?</b>Host your own quiz, free trial</span></a></div>
+    <div class="jlinks"><a href="practice"><i>📚</i><span><b>Practice for exams</b>Certification questions with explanations</span></a>
+      <a href="host"><i>🧑‍🏫</i><span><b>Are you a teacher?</b>Host your own quiz, free trial</span></a></div>
     <p class="foot">No account needed to join a game.</p></div>`;
   $(code ? "jn" : "jc").focus();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, E = ["🎉","🔥","👏","💯","🧠","⭐","🏆","✅","🎯","😄"];

@@ -75,10 +75,10 @@ body{background:#f3f7f5}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="practice.html" aria-label="QuizPadi Practice"><span id="logo"></span><b style="font:inherit;color:#fff">Quiz<span>Padi</span></b><small>Practice</small></a>
+<header class="top"><div class="in"><a class="brand" href="practice" aria-label="QuizPadi Practice"><span id="logo"></span><b style="font:inherit;color:#fff">Quiz<span>Padi</span></b><small>Practice</small></a>
   <span class="grow"></span><a href="#" id="helpBtn" class="note" style="color:#9fd8bd;margin-right:12px">❓ Help</a><span id="acct" class="note" style="color:#9fb8ad"></span></div></header>
 <main class="wrap" id="app"><p class="note">Loading…</p></main>
-<footer class="lfoot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refunds.html">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
+<footer class="lfoot"><a href="terms">Terms</a> · <a href="privacy">Privacy</a> · <a href="refunds">Refunds</a> · <a href="mailto:hello@quizpadi.com">hello@quizpadi.com</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="qz.js?v=4"></script>
@@ -175,7 +175,7 @@ async function packHome(id){
       <p style="color:#cfe3da;margin-top:4px">${esc(PACK.description||"")}</p></div></div>
       <div style="margin-top:12px">${FULL ? `<span class="pill">Full access${PACK.until?` until ${fmtDate(PACK.until)}`:""}</span>`
         : `<div class="lock" style="color:var(--txt);margin-top:4px"><b>You're using the free sample: ${QS.length} of ${PACK.total} questions.</b>
-          <div class="row" style="margin-top:10px"><span class="grow">Unlock all ${PACK.total} questions, timed mock exams and progress tracking for <b>${naira(PACK.price_ngn)}</b> (${PACK.access_days} days). <a href="refunds.html" target="_blank" style="font-size:13px">No refunds once unlocked</a>.</span>
+          <div class="row" style="margin-top:10px"><span class="grow">Unlock all ${PACK.total} questions, timed mock exams and progress tracking for <b>${naira(PACK.price_ngn)}</b> (${PACK.access_days} days). <a href="refunds" target="_blank" style="font-size:13px">No refunds once unlocked</a>.</span>
           <button class="btn" id="buy">Unlock · ${naira(PACK.price_ngn)}</button></div></div>`}</div></div>
     <div class="row" style="margin-top:16px;gap:16px;background:#06130f;color:#fff;border-radius:20px;padding:18px 20px">
       <div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
