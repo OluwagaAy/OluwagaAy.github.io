@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css">
+<link rel="stylesheet" href="qz.css?v=3">
 <style>
 body{background:var(--ink);color:#fff;min-height:100vh}
 .stage{max-width:880px;margin:0 auto;padding:18px max(4vw,14px) 40px}
@@ -40,6 +40,13 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 .nav button{width:38px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .nav button.done{background:var(--em-l);border-color:var(--em)}
 .nav button.cur{outline:3px solid var(--ink)}
+.nav button{position:relative}
+.nav button.flag{background:#fff3df;border-color:#f08c00;color:#a35a00}
+.nav button.flag::after{content:"";position:absolute;top:-5px;right:-5px;width:13px;height:13px;border-radius:50%;background:#f08c00;border:2px solid #fff}
+.flagbtn{border:1.5px solid #f2c27a;background:#fff;color:#a35a00;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+.flagbtn.on{background:#f08c00;border-color:#f08c00;color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:13px;color:var(--mut,#5a6b63)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--line)}
 .clock{font:800 20px Sora;font-variant-numeric:tabular-nums;background:#ffffff14;border-radius:10px;padding:4px 12px}
 .clock.low{background:var(--bad)}
 .rev{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
@@ -448,16 +455,24 @@ function examIntro(){
     <button class="btn big" id="go" style="width:100%;margin-top:10px">Start exam</button></div>`;
   $("go").onclick = exam;
 }
+// Questions a student flagged to come back to (kept on this phone)
+const flagKey = () => "qz_flags_" + (ME && ME.player);
+function getFlags(){ try{ return new Set(JSON.parse(localStorage.getItem(flagKey()) || "[]")); }catch(e){ return new Set(); } }
+function setFlags(f){ try{ localStorage.setItem(flagKey(), JSON.stringify([...f])); }catch(e){} }
 function exam(){
   const q = ORDER[cur], S = P.settings || {};
+  const FL = getFlags(), flagged = FL.has(q.id), nFl = ORDER.filter(x => FL.has(x.id)).length;
   const prev = P.answered[q.id];
   const chosen = Array.isArray(prev) ? (q.type==="blank" ? prev[0] : prev) : prev;
   const done = ORDER.filter(x => x.id in P.answered).length;
   app.innerHTML = `<div class="hud"><span>${esc(P.title)}</span><span>· <span id="acnt">${done}</span>/${ORDER.length} answered</span>${S.duration_min?`<span class="clock" id="clk" style="margin-left:auto"></span>`:""}</div>
     <div class="panel" id="qp"><p class="note" style="margin:0 0 6px">Question ${cur+1} of ${ORDER.length}</p>${qBody(q, OPTORD[q.id], chosen)}
-      <div class="row" style="margin-top:14px"><button class="btn line" id="pv" ${cur?"":"disabled"}>← Back</button><span class="grow"></span>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn line" id="pv" ${cur?"":"disabled"}>← Back</button>
+      <button class="flagbtn ${flagged?"on":""}" id="fg" title="Mark this question to come back to it">🚩 ${flagged?"Flagged":"Flag"}</button><span class="grow"></span>
       ${cur+1<ORDER.length?`<button class="btn dark" id="nx">Next →</button>`:`<button class="btn" id="sb2">Submit exam</button>`}</div>
-      <div class="nav">${ORDER.map((x,i)=>`<button data-i="${i}" class="${x.id in P.answered?"done":""} ${i===cur?"cur":""}">${i+1}</button>`).join("")}</div>
+      <div class="legend"><span><i style="background:var(--em-l);border-color:var(--em)"></i>Answered</span><span><i style="background:#fff3df;border-color:#f08c00"></i>Flagged</span><span><i style="background:#fff"></i>Not answered</span>
+        ${nFl?`<button class="btn sm line" id="nf" style="margin-left:auto">Next flagged (${nFl}) →</button>`:""}</div>
+      <div class="nav">${ORDER.map((x,i)=>`<button data-i="${i}" class="${x.id in P.answered?"done":""} ${FL.has(x.id)?"flag":""} ${i===cur?"cur":""}" ${FL.has(x.id)?'title="Flagged for review"':""}>${i+1}</button>`).join("")}</div>
       <button class="btn red sm" id="sb" style="margin-top:14px">Submit exam</button></div>`;
   drawClock();
   const save = async resp => {
@@ -468,13 +483,19 @@ function exam(){
   };
   bindAnswer(q, async resp => { await save(resp); if(q.type!=="msq" && q.type!=="mcq" && q.type!=="poll") toast("Saved"); }, { keep:true, auto:true, chosen: Array.isArray(chosen)?chosen:[] });
   if(q.type==="blank"||q.type==="open"){ const sb3 = app.querySelector("button.sub"); if(sb3) sb3.textContent = "Save answer"; }
+  $("fg").onclick = () => { const f = getFlags(); if(f.has(q.id)) f.delete(q.id); else f.add(q.id); setFlags(f); exam(); };
+  if($("nf")) $("nf").onclick = () => { const f = getFlags(); for(let k = 1; k <= ORDER.length; k++){ const j = (cur + k) % ORDER.length; if(f.has(ORDER[j].id)){ cur = j; break; } } exam(); };
   if($("pv")) $("pv").onclick = () => { cur--; exam(); };
   if($("nx")) $("nx").onclick = () => { cur++; exam(); };
   app.querySelectorAll(".nav button").forEach(b => b.onclick = () => { cur = +b.dataset.i; exam(); });
-  const ask = () => { const left = ORDER.length - ORDER.filter(x => x.id in P.answered).length;
+  const ask = () => { const left = ORDER.length - ORDER.filter(x => x.id in P.answered).length, fl = getFlags();
+    const flIdx = ORDER.map((x,i) => fl.has(x.id) ? i : -1).filter(i => i >= 0);
     modal(`<h3>Submit your exam?</h3><p style="margin-top:8px">${left?`<b>${left} question(s) unanswered.</b> `:""}You can't change anything after you submit.</p>
+      ${flIdx.length?`<div style="margin-top:12px;background:#fff3df;border:1px solid #f2c27a;border-radius:10px;padding:10px 12px"><b style="color:#a35a00">🚩 You flagged ${flIdx.length} question(s) to review:</b>
+        <div class="nav" style="margin-top:8px">${flIdx.map(i=>`<button class="flag" data-j="${i}">${i+1}</button>`).join("")}</div></div>`:""}
       <div class="row" style="margin-top:16px"><button class="btn line" onclick="QZ.closeModal()">Keep working</button><button class="btn" id="yes">Submit</button></div>`);
-    $("yes").onclick = () => { closeModal(); finish(); }; };
+    $("yes").onclick = () => { closeModal(); finish(); };
+    document.querySelectorAll("#qzModal [data-j]").forEach(b => b.onclick = () => { closeModal(); cur = +b.dataset.j; exam(); }); };
   $("sb").onclick = ask; if($("sb2")) $("sb2").onclick = ask;
   if(Object.keys(PENDING).length) flush();
 }
