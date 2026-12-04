@@ -1,4 +1,4 @@
-// Coach AY Quiz — trainer subscriptions with Paystack.
+// QuizPadi — trainer subscriptions with Paystack.
 //   POST ?action=init     (signed-in trainer) → Paystack checkout link at today's price
 //   POST ?action=verify   {reference}        → confirms a payment and adds 30 days
 //   POST ?action=webhook  (Paystack)          → same, signed with the secret key
@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SK = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = ["https://coachay.ng", "https://www.coachay.ng", "http://localhost:8765"];
+const ALLOWED = ["https://quizpadi.com", "https://www.quizpadi.com", "https://coachay.ng", "https://www.coachay.ng", "http://localhost:8765"];
 const PURPOSE = "coachay_quiz_trainer";
 
 function cors(req: Request) {
@@ -29,7 +29,7 @@ async function settle(reference: string) {
   if (!v?.status || !d) return { ok: false, error: "Payment not found." };
   if (d.status !== "success") return { ok: false, error: `Payment ${d.status ?? "not completed"}.` };
   const m = typeof d.metadata === "string" ? JSON.parse(d.metadata || "{}") : (d.metadata ?? {});
-  if (m.purpose !== PURPOSE || !m.email) return { ok: false, error: "Not a Coach AY Quiz payment." };
+  if (m.purpose !== PURPOSE || !m.email) return { ok: false, error: "Not a QuizPadi payment." };
   if (Number(d.amount) !== Number(m.expected)) return { ok: false, error: "Amount does not match." };
   const { data, error } = await db.rpc("qz_apply_payment", { p_email: m.email, p_ref: d.reference, p_amount: Number(d.amount) / 100,
     p_currency: d.currency ?? "NGN", p_channel: d.channel ?? null, p_raw: { id: d.id, paid_at: d.paid_at, customer: d.customer?.email, gateway_response: d.gateway_response } });
@@ -66,9 +66,9 @@ Deno.serve(async (req) => {
     const { data: price } = await db.rpc("qz_price");
     const kobo = Math.round(Number(price.amount) * 100);
     const r = await paystack("/transaction/initialize", { method: "POST", body: JSON.stringify({
-      email, amount: kobo, currency: "NGN", callback_url: "https://coachay.ng/quiz/host.html",
+      email, amount: kobo, currency: "NGN", callback_url: "https://quizpadi.com/host.html",
       metadata: { purpose: PURPOSE, email, expected: kobo, plan: price.deal ? "December Bonus Deal" : "Monthly",
-        custom_fields: [{ display_name: "Plan", variable_name: "plan", value: `Coach AY Quiz trainer · 30 days · ₦${Number(price.amount).toLocaleString()}` }] } }) });
+        custom_fields: [{ display_name: "Plan", variable_name: "plan", value: `QuizPadi trainer · 30 days · ₦${Number(price.amount).toLocaleString()}` }] } }) });
     if (!r?.status) return json(req, { error: r?.message ?? "Could not start the payment." }, 502);
     return json(req, { url: r.data.authorization_url, reference: r.data.reference });
   }

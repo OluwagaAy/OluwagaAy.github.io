@@ -193,7 +193,7 @@ begin
   if not exists(select 1 from public.qz_teachers where email = public.qz_me()) then
     select * into t from public.qz_trainers where email = public.qz_me() for update;
     if t.email is null then raise exception 'Start your free trial or subscribe to host quizzes.'; end if;
-    if t.status = 'blocked' then raise exception 'Your trainer account is paused. Please contact Coach AY.'; end if;
+    if t.status = 'blocked' then raise exception 'Your trainer account is paused. Please contact QuizPadi support.'; end if;
     if t.status = 'free' or (t.paid_until is not null and t.paid_until > now()) then null;
     elsif t.trial_used < (public.qz_price()->>'trial_sessions')::int then
       update public.qz_trainers set trial_used = trial_used + 1 where email = t.email; trial := true;
