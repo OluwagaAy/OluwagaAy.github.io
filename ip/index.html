@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP Lookup: check any IP or domain · Coach AY</title>
+<link rel="canonical" href="https://coachay.ng/ip/">
+<meta name="description" content="Free IP lookup: see your public IP, check any IP address or domain for location, ISP, ASN, DNS records, and whether it is private or public.">
+<meta property="og:title" content="IP Lookup · Coach AY">
+<meta property="og:description" content="Free IP lookup: see your public IP, check any IP address or domain for location, ISP, ASN, DNS records, and whether it is private or public.">
+<meta property="og:image" content="https://coachay.ng/img/portrait.jpg">
+<meta name="theme-color" content="#06130f">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/site.css?v=2">
+<style>
+.ipf{display:flex;gap:10px;margin-top:26px;max-width:640px}
+.ipf input{flex:1;min-height:52px;border-radius:12px;border:1.5px solid #ffffff2e;background:#ffffff10;color:#fff;font:500 17px Inter;padding:0 16px}
+.ipf input::placeholder{color:#9fb5ab}
+.ipf input:focus{outline:none;border-color:var(--em);background:#ffffff18}
+.tries{margin-top:14px;color:#9fb5ab;font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tries button{background:#ffffff12;border:1px solid #ffffff22;color:#dfeee7;border-radius:999px;padding:5px 12px;font:500 13px ui-monospace,Menlo,monospace;cursor:pointer}
+.tries button:hover{border-color:var(--em);color:#fff}
+.ipmsg{background:var(--em-l);border:1px solid #bfe9d5;border-radius:12px;padding:12px 16px;margin-bottom:18px}
+.ipmsg.bad{background:#fff3f0;border-color:#f3c9bf;color:#8a2d16}
+.ipgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+.ipcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.ipcard.main{grid-row:span 2}
+.ipcard h3{margin-bottom:12px}
+#dnscard{grid-column:1/-1}
+.iphead{display:flex;gap:14px;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.flag{font-size:40px;line-height:1}
+.iphead .sub{color:var(--mute);font-size:14px}
+.ip{font:700 clamp(22px,3.4vw,32px) ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.01em;word-break:break-all}
+.copy{margin-left:auto;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font:600 14px Inter;cursor:pointer}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:0 18px;margin:0}
+.kv dt{color:var(--mute);font-size:14px;padding:11px 0;border-bottom:1px solid #eef3f0}
+.kv dd{margin:0;padding:10px 0;border-bottom:1px solid #eef3f0;font-weight:500;overflow-wrap:anywhere}
+.kv.sm dt,.kv.sm dd{padding:7px 0;font-size:14px}
+.maplink{display:inline-block;margin-top:16px;font-weight:600}
+.kind{font-size:17px;margin-bottom:6px}
+.ipill{display:inline-block;font:700 12px Inter;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:4px 10px;margin-right:6px;vertical-align:2px}
+.ipill.pub{background:var(--em-l);color:var(--em-d)}.ipill.priv{background:#e8eefc;color:#2747a3}.ipill.warn{background:#fff4dc;color:#8a5a00}.ipill.bad{background:#fde7e2;color:#a3321a}
+.mutep{color:var(--mute);font-size:15px}
+.bin{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.bin div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.bin b{display:block;font:700 18px Sora}
+.bin code{font-size:12px;color:var(--mute);letter-spacing:.04em}
+.dns .rr{display:grid;grid-template-columns:70px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #eef3f0}
+.rt{font:700 13px ui-monospace,monospace;background:var(--ink);color:var(--em);border-radius:8px;padding:4px 0;text-align:center;height:max-content}
+.dns code{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 9px;margin:0 6px 6px 0;font-size:14px;overflow-wrap:anywhere}
+.dns small{display:block;color:var(--mute)}
+.iptips{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.iptips div{padding:4px 2px}.iptips h3{font-size:16px;margin-bottom:6px}.iptips p{color:var(--mute);font-size:15px}
+@media(max-width:860px){.ipgrid,.iptips{grid-template-columns:1fr}.ipcard.main{grid-row:auto}.ipf{flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../" aria-label="Coach AY home"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>Coach&nbsp;<span>AY</span></a>
+  <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="menu" aria-label="Main"><a href="../">Home</a><a href="../trainings.html">Trainings</a><a href="../tools.html" aria-current="page">Free tools</a><a href="../about.html">About</a><a class="btn" href="../contact.html">Book a training</a></nav>
+</div></header>
+<main>
+<section class="hero hero-page"><div class="wrap">
+  <span class="kicker">Free tool · Networking &amp; security</span>
+  <h1>IP Lookup</h1>
+  <p class="lead">See your own public IP, or check any IP address or domain: where it is, who runs it, what kind of address it is, and its DNS records.</p>
+  <form id="f" class="ipf" autocomplete="off">
+    <input id="q" name="q" inputmode="url" spellcheck="false" placeholder="IP or domain, e.g. 8.8.8.8 or mapelead.com" aria-label="IP address or domain">
+    <button class="btn" type="submit">Look up</button>
+  </form>
+  <div class="tries">Try: <button type="button" data-q="8.8.8.8">8.8.8.8</button><button type="button" data-q="1.1.1.1">1.1.1.1</button><button type="button" data-q="192.168.10.25">192.168.10.25</button><button type="button" data-q="169.254.3.7">169.254.3.7</button><button type="button" data-q="google.com">google.com</button><button type="button" data-q="">My IP</button></div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+  <div id="msg" class="ipmsg" hidden></div>
+  <div class="ipgrid">
+    <article class="ipcard main">
+      <div class="iphead"><span id="flag" class="flag" aria-hidden="true">🌐</span><div><div class="sub" id="who">Your public IP</div><div class="ip" id="ip">Loading…</div></div>
+        <button class="copy" id="copy" type="button" title="Copy IP">Copy</button></div>
+      <dl class="kv" id="geo"></dl>
+      <a id="map" class="maplink" target="_blank" rel="noopener" hidden>Open on map ↗</a>
+    </article>
+
+    <article class="ipcard">
+      <h3>What kind of address is this?</h3>
+      <div id="kind" class="kind"></div>
+      <p id="kindtxt" class="mutep"></p>
+      <div id="bin" class="bin"></div>
+      <dl class="kv sm" id="sub"></dl>
+    </article>
+
+    <article class="ipcard" id="dnscard" hidden>
+      <h3>DNS records <span class="mutep" id="dnsfor"></span></h3>
+      <div id="dns" class="dns"></div>
+    </article>
+  </div>
+
+  <div class="iptips">
+    <div><h3>Why this matters in cybersecurity</h3><p>In a SOC, every alert starts with an IP. Checking where it is, which network (ASN) owns it and whether it's private or public tells you if the traffic is normal or worth a closer look.</p></div>
+    <div><h3>Seeing 100.64.x.x or a different city?</h3><p>Many Nigerian mobile networks share one public IP between lots of users (carrier-grade NAT), so the location can show your network's hub city, not your street. That's normal.</p></div>
+    <div><h3>Privacy</h3><p>Lookups run in your browser. Location data comes from the free ipwho.is service and DNS from Google Public DNS. Coach AY doesn't store what you search.</p></div>
+  </div>
+</div></section>
+
+<section class="sec white"><div class="wrap"><div class="band reveal">
+  <div><h2>Learn networking and security properly</h2><p>IP addressing, subnets, firewalls and SOC investigations, hands-on with a coach beside you.</p></div>
+  <div class="btns"><a class="btn" href="../contact.html?t=class">Ask about classes</a><a class="btn line" href="../tools.html">More free tools</a></div>
+</div></div></section>
+</main>
+<footer><div class="wrap">
+  <div><a class="brand" href="../"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>Coach&nbsp;<span>AY</span></a>
+    <p style="max-width:38ch">Ayomide Oluwaga. Cybersecurity and AI trainer in Lagos, helping teams stay secure and people get hired in tech.</p></div>
+  <div><h4>Pages</h4><ul><li><a href="../">Home</a></li><li><a href="../trainings.html">Trainings</a></li><li><a href="../tools.html">Free tools</a></li><li><a href="../about.html">About</a></li><li><a href="../contact.html">Contact</a></li><li><a href="../quiz/">Join a quiz</a></li></ul></div>
+  <div><h4>Follow</h4><ul>
+    <li><a href="https://www.linkedin.com/in/ayomideoluwaga/" rel="noopener">LinkedIn</a></li>
+    <li><a href="https://www.facebook.com/dcoach.ayomide" rel="noopener">Facebook</a></li>
+    <li><a href="https://www.instagram.com/a.oluwaga01/" rel="noopener">Instagram</a></li>
+    <li><a href="https://www.tiktok.com/@ayomideoluwaga" rel="noopener">TikTok</a></li>
+    <li><a href="https://x.com/oluwaga_ayomide" rel="noopener">X</a></li>
+    <li><a href="https://github.com/OluwagaAy" rel="noopener">GitHub</a></li></ul></div>
+  <div class="base"><span>© 2026 Ayomide Oluwaga · Lagos, Nigeria · <a href="../privacy.html">Privacy</a></span><span>Cybersecurity · AI · Governance · Cloud</span></div>
+</div></footer>
+<script src="../js/site.js?v=2"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isV4=s=>/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s);
+const isV6=s=>s.includes(':')&&/^[0-9a-f:.]+$/i.test(s);
+const v4n=s=>s.split('.').reduce((a,o)=>a*256+ +o,0);
+const inR=(ip,base,bits)=>{const m=bits===0?0:(2**32-2**(32-bits));return Math.floor(v4n(ip)/2**(32-bits))===Math.floor(v4n(base)/2**(32-bits));};
+
+const V4=[
+ ['0.0.0.0',8,'"This network"','Reserved','Used only as a source before a device has an address. Never routed on the internet.','warn'],
+ ['10.0.0.0',8,'Private (RFC 1918)','Private','Used inside homes and offices. Routers on the internet will not carry it, so it has no public location.','priv'],
+ ['100.64.0.0',10,'Carrier-grade NAT (shared)','Shared','Your ISP (often a mobile network) shares one public IP between many customers. You are behind their NAT.','warn'],
+ ['127.0.0.0',8,'Loopback','Loopback','Means "this device itself". Traffic never leaves the machine.','priv'],
+ ['169.254.0.0',16,'Link-local (APIPA)','Link-local','A device gives itself this when it cannot reach a DHCP server. Usually a sign DHCP failed.','bad'],
+ ['172.16.0.0',12,'Private (RFC 1918)','Private','Used inside private networks. Not routed on the internet.','priv'],
+ ['192.0.2.0',24,'Documentation (TEST-NET-1)','Reserved','Set aside for examples in books and docs. Should never appear in real traffic.','warn'],
+ ['192.168.0.0',16,'Private (RFC 1918)','Private','The most common home and small-office range. Not routed on the internet.','priv'],
+ ['198.18.0.0',15,'Benchmark testing','Reserved','Reserved for network performance testing.','warn'],
+ ['198.51.100.0',24,'Documentation (TEST-NET-2)','Reserved','Set aside for examples. Should never appear in real traffic.','warn'],
+ ['203.0.113.0',24,'Documentation (TEST-NET-3)','Reserved','Set aside for examples. Should never appear in real traffic.','warn'],
+ ['224.0.0.0',4,'Multicast','Multicast','Sent to a group of devices at once (e.g. streaming, routing protocols).','warn'],
+ ['240.0.0.0',4,'Reserved (future use)','Reserved','Not used on the public internet.','warn'],
+];
+function classify(ip){
+ if(isV4(ip)){
+  if(ip==='255.255.255.255')return{label:'Limited broadcast',tag:'Broadcast',txt:'Sent to every device on the local network. Routers never forward it.',cls:'warn',pub:false};
+  for(const [b,bits,label,tag,txt,cls] of V4) if(inR(ip,b,bits)) return{label,tag,txt,cls,pub:false};
+  return{label:'Public IPv4',tag:'Public',txt:'Routable on the internet. It belongs to a network (ASN) and has an approximate location.',cls:'pub',pub:true};
+ }
+ const l=ip.toLowerCase();
+ if(l==='::1')return{label:'IPv6 loopback',tag:'Loopback',txt:'This device itself.',cls:'priv',pub:false};
+ if(/^fe[89ab]/.test(l))return{label:'IPv6 link-local',tag:'Link-local',txt:'Only valid on the local link. Every IPv6 interface has one.',cls:'priv',pub:false};
+ if(/^f[cd]/.test(l))return{label:'IPv6 unique local',tag:'Private',txt:'The IPv6 version of a private address.',cls:'priv',pub:false};
+ if(/^2001:0?db8:/.test(l))return{label:'IPv6 documentation',tag:'Reserved',txt:'For examples only.',cls:'warn',pub:false};
+ if(/^ff/.test(l))return{label:'IPv6 multicast',tag:'Multicast',txt:'Sent to a group of devices.',cls:'warn',pub:false};
+ return{label:'Public IPv6',tag:'Public',txt:'A global IPv6 address, routable on the internet.',cls:'pub',pub:true};
+}
+function v4class(f){return f<128?'A (default /8)':f<192?'B (default /16)':f<224?'C (default /24)':f<240?'D (multicast)':'E (reserved)';}
+
+function showKind(ip){
+ const k=classify(ip);
+ $('kind').innerHTML=`<span class="ipill ${k.cls}">${esc(k.tag)}</span> <b>${esc(k.label)}</b>`;
+ $('kindtxt').textContent=k.txt;
+ if(isV4(ip)){
+  const o=ip.split('.').map(Number);
+  $('bin').innerHTML=o.map(n=>`<div><b>${n}</b><code>${n.toString(2).padStart(8,'0')}</code></div>`).join('');
+  const net=`${o[0]}.${o[1]}.${o[2]}`;
+  $('sub').innerHTML=kv([['Old class',v4class(o[0])],['If it\'s a /24',`${net}.0/24 · mask 255.255.255.0`],['Network',`${net}.0`],['Usable hosts',`${net}.1 – ${net}.254 (254)`],['Broadcast',`${net}.255`]]);
+ }else{$('bin').innerHTML='';$('sub').innerHTML=kv([['Version','IPv6 · 128 bits']]);}
+ return k;
+}
+const kv=rows=>rows.filter(r=>r[1]!=null&&r[1]!=='').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v&&v.html?v.html:esc(v)}</dd>`).join('');
+
+async function geo(ip){
+ try{
+  const r=await fetch('https://ipwho.is/'+(ip||''));const j=await r.json();
+  if(j.success!==false&&j.ip) return{ip:j.ip,type:j.type,city:j.city,region:j.region,country:j.country,cc:j.country_code,flag:j.flag&&j.flag.emoji,lat:j.latitude,lon:j.longitude,isp:j.connection&&j.connection.isp,org:j.connection&&j.connection.org,asn:j.connection&&j.connection.asn,dom:j.connection&&j.connection.domain,tz:j.timezone&&j.timezone.id,utc:j.timezone&&j.timezone.utc,cont:j.continent};
+ }catch(e){}
+ const r=await fetch('https://api.ip.sb/geoip'+(ip?'/'+ip:''));const j=await r.json();
+ return{ip:j.ip,city:j.city,region:j.region,country:j.country,cc:j.country_code,lat:j.latitude,lon:j.longitude,isp:j.isp,org:j.organization,asn:j.asn,tz:j.timezone,cont:j.continent_code};
+}
+const flagOf=cc=>cc&&cc.length===2?String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt())):'🌐';
+
+async function dns(name,type){
+ const r=await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`);const j=await r.json();
+ return (j.Answer||[]).filter(a=>a.type===({A:1,AAAA:28,CNAME:5,MX:15,NS:2,TXT:16,PTR:12}[type])).map(a=>a.data);
+}
+function ptrName(ip){
+ if(isV4(ip))return ip.split('.').reverse().join('.')+'.in-addr.arpa';
+ return null;
+}
+
+function msg(t,bad){const m=$('msg');m.hidden=!t;m.textContent=t||'';m.className='ipmsg'+(bad?' bad':'');}
+
+async function run(raw){
+ raw=(raw||'').trim();
+ let host=raw.replace(/^[a-z]+:\/\//i,'').split(/[\/?#]/)[0].replace(/^\[|\]$/g,'');
+ if(host&&!isV6(host))host=host.replace(/:\d+$/,'');
+ msg('');$('dnscard').hidden=true;$('map').hidden=true;
+ $('ip').textContent='Looking up…';$('geo').innerHTML='';$('flag').textContent='🌐';
+ const url=new URL(location);host?url.searchParams.set('q',host):url.searchParams.delete('q');history.replaceState(null,'',url);
+ let ip=host,domain=null;
+ try{
+  if(host&&!isV4(host)&&!isV6(host)){
+   if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)){$('ip').textContent='—';msg('That doesn\'t look like an IP address or a domain. Try 8.8.8.8 or google.com.',true);return;}
+   domain=host.toLowerCase();
+   const [a,aaaa,cname,mx,ns,txt]=await Promise.all(['A','AAAA','CNAME','MX','NS','TXT'].map(t=>dns(domain,t).catch(()=>[])));
+   $('dnscard').hidden=false;$('dnsfor').textContent='for '+domain;
+   const sec=(t,arr,note)=>arr.length?`<div class="rr"><span class="rt">${t}</span><div>${arr.map(x=>`<code>${esc(x)}</code>`).join('')}${note?`<small>${note}</small>`:''}</div></div>`:'';
+   $('dns').innerHTML=(sec('A',a,'IPv4 address')+sec('AAAA',aaaa,'IPv6 address')+sec('CNAME',cname,'Alias')+sec('MX',mx,'Mail servers')+sec('NS',ns,'Name servers')+sec('TXT',txt.slice(0,6),'Text records (SPF, verification)'))||'<p class="mutep">No DNS records found. The domain may not exist.</p>';
+   ip=a[0]||aaaa[0];
+   if(!ip){$('ip').textContent=domain;$('who').textContent='Domain';msg('This domain has no A/AAAA record, so there is no IP to locate.',true);$('kind').innerHTML='';$('kindtxt').textContent='';$('bin').innerHTML='';$('sub').innerHTML='';return;}
+  }
+  if(ip){const k=showKind(ip);
+   if(!k.pub){$('who').textContent=domain?`${domain} resolves to`:'IP address';$('ip').textContent=ip;$('flag').textContent='🏠';
+     $('geo').innerHTML=kv([['Location','None. Non-public addresses only exist inside a local network.'],['Type',isV4(ip)?'IPv4':'IPv6']]);return;}
+  }
+  const g=await geo(ip);
+  if(!ip){showKind(g.ip);}
+  $('who').textContent=domain?`${domain} resolves to`:(host?'IP address':'Your public IP');
+  $('ip').textContent=g.ip;$('flag').textContent=g.flag||flagOf(g.cc);
+  let ptr='';const pn=ptrName(g.ip);if(pn){try{ptr=(await dns(pn,'PTR'))[0]||'';}catch(e){}}
+  let local='';try{if(g.tz)local=new Date().toLocaleTimeString('en-GB',{timeZone:g.tz,hour:'2-digit',minute:'2-digit'})+' local time';}catch(e){}
+  $('geo').innerHTML=kv([
+   ['Location',[g.city,g.region,g.country].filter(Boolean).join(', ')],
+   ['ISP',g.isp],['Organisation',g.org&&g.org!==g.isp?g.org:''],
+   ['ASN',g.asn?{html:`<a href="https://ipinfo.io/AS${esc(String(g.asn).replace(/^AS/i,''))}" target="_blank" rel="noopener">AS${esc(String(g.asn).replace(/^AS/i,''))}</a>`}:''],
+   ['Reverse DNS',ptr.replace(/\.$/,'')],
+   ['Time zone',g.tz?`${g.tz}${g.utc?' (UTC'+g.utc+')':''}${local?' · '+local:''}`:''],
+   ['Coordinates',g.lat!=null?`${(+g.lat).toFixed(3)}, ${(+g.lon).toFixed(3)} (approximate)`:''],
+   ['Version',g.type||(isV4(g.ip)?'IPv4':'IPv6')]
+  ]);
+  if(g.lat!=null){const m=$('map');m.href=`https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lon}#map=10/${g.lat}/${g.lon}`;m.hidden=false;}
+ }catch(e){$('ip').textContent=ip||'—';msg('The lookup service didn\'t answer. Check your connection and try again in a moment.',true);}
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();run($('q').value);});
+document.querySelectorAll('.tries button').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;run(b.dataset.q);});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ip').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1500);}catch(e){}};
+const q0=new URLSearchParams(location.search).get('q')||'';$('q').value=q0;run(q0);
+})();
+</script>
+</body>
+</html>
