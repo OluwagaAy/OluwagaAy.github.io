@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="AY Quiz">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="qz.css?v=11">
+<link rel="stylesheet" href="qz.css?v=12">
 <style>
 .lfoot{text-align:center;font-size:13px;padding:18px 12px 28px;color:#7f978d}.lfoot a{color:inherit}
 .tabsx{display:flex;gap:4px}
@@ -133,7 +133,7 @@ body.live .wrap{max-width:1400px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="qz.js?v=11"></script>
+<script src="qz.js?v=12"></script>
 <script>
 (function(){
 "use strict";
@@ -1202,9 +1202,26 @@ function removeFun(){ const e = $("funhud"); if(e) e.remove(); FUN.lastDmg = nul
 /* the race track: avatars run along lanes by score */
 const TRK = {};
 function trackHTML(players){ const top = players.slice().sort((a, b) => b.score - a.score).slice(0, 12), max = Math.max(1, ...top.map(p => p.score || 0));
-  return `<div class="track">${top.map((p, i) => { const to = 4 + 84 * (p.score || 0) / max, from = TRK[p.id] ?? 4; TRK[p.id] = to;
-    return `<div class="lane"><span class="lrank">${i + 1}</span><div class="runway"><div class="runner pet walk" data-to="${to}" style="left:${from}%"><div class="pet-av"><div class="pet-body"><i class="leg ll"></i><i class="leg lr"></i><i class="arm al"></i><i class="arm ar"></i>${QZ.avatar(p.name, 40)}</div></div></div><span class="finish">🏁</span></div><span class="lname">${esc(p.name)}${fire(p)}</span><b class="lscore">${p.score}</b></div>`; }).join("")}</div>`; }
-function runTrack(root){ requestAnimationFrame(() => requestAnimationFrame(() => (root || document).querySelectorAll(".runner[data-to]").forEach(r => { r.style.left = r.dataset.to + "%"; setTimeout(() => r.classList.remove("walk"), 1500); }))); }
+  return `<div class="track" data-rk="track">${top.map((p, i) => { const to = 4 + 84 * (p.score || 0) / max, from = TRK[p.id] ?? 4; TRK[p.id] = to;
+    return `<div class="lane" data-pid="${p.id}"><span class="lrank">${i + 1}</span><div class="runway"><div class="runner pet walk" data-to="${to}" style="left:${from}%"><div class="pet-av"><div class="pet-body"><i class="leg ll"></i><i class="leg lr"></i><i class="arm al"></i><i class="arm ar"></i>${QZ.avatar(p.name, 40)}</div></div></div><span class="finish">🏁</span></div><span class="lname">${esc(p.name)}${fire(p)}</span><b class="lscore">${p.score}</b></div>`; }).join("")}</div>`; }
+/* overtaking: rows slide from their old place to the new one, and climbers glow with a ⬆️ */
+const RANKS = {};
+function animateRanks(root, key){
+  const items = [...(root || document).querySelectorAll(`[data-rk="${key}"] [data-pid]`)]; if(!items.length) return;
+  const prev = RANKS[key] || {}, now = {};
+  items.forEach((el, i) => { now[el.dataset.pid] = i; });
+  items.forEach((el, i) => {
+    const old = prev[el.dataset.pid]; if(old === undefined || old === i) return;
+    const step = el.offsetHeight + (parseFloat(getComputedStyle(el).marginBottom) || 6);
+    el.style.transition = "none"; el.style.transform = `translateY(${(old - i) * step}px)`; el.style.zIndex = old > i ? 3 : 1;
+    void el.offsetWidth;
+    el.style.transition = "transform .9s cubic-bezier(.3,1.1,.4,1)"; el.style.transform = "";
+    if(old > i){ el.classList.add("climb"); setTimeout(() => el.classList.remove("climb"), 2200); if(i === 0) QZ.sfx.play("join"); }
+    setTimeout(() => { el.style.zIndex = ""; }, 950);
+  });
+  RANKS[key] = now;
+}
+function runTrack(root){ animateRanks(root, "track"); animateRanks(root, "list"); animateRanks(root, "lb"); requestAnimationFrame(() => requestAnimationFrame(() => (root || document).querySelectorAll(".runner[data-to]").forEach(r => { r.style.left = r.dataset.to + "%"; setTimeout(() => r.classList.remove("walk"), 1500); }))); }
 function stealAlert(x){ if(!x || !x.fromName) return; const d = document.createElement("div"); d.className = "stealpop"; d.innerHTML = `🧲 <b>${esc(x.fromName)}</b> stole ${x.amt} points from <b>${esc(x.toName || "the leader")}</b>!`; document.body.appendChild(d); QZ.sfx.play("join"); setTimeout(() => d.remove(), 3600); }
 
 /* ================= masters + celebrations ================= */
@@ -1351,7 +1368,7 @@ async function live(sid){
         ${rev && q.explain?`<div class="explain" style="color:var(--txt);font-size:18px">${esc(q.explain)}</div>`:""}
         ${rev && (q.type==="mcq"||q.type==="msq"||q.type==="blank")?`<p style="margin-top:14px;font-size:18px;color:#cfe3da"><b style="color:#fff">${right}</b> of ${answers.length} got it right${answers.length?` (${Math.round(100*right/answers.length)}%)`:""}</p>`:""}
         ${rev && S.settings.leaderboard!==false ? (funSet(S, "track") ? `<div style="margin-top:18px"><h3 style="margin-bottom:8px">🏁 The race</h3>${trackHTML(players)}</div>`
-          : `<div style="max-width:520px;margin-top:16px"><h3 style="margin-bottom:8px">Leaderboard</h3><ol class="lb" style="color:var(--txt)">${players.slice().sort((a,b)=>b.score-a.score).slice(0,5).map((p,i)=>`<li><b>${i+1}</b>${QZ.avatar(p.name,28)}<span>${esc(p.name)}${fire(p)}</span><em>${p.score}</em></li>`).join("")}</ol></div>`) : ""}</div>
+          : `<div style="max-width:520px;margin-top:16px"><h3 style="margin-bottom:8px">Leaderboard</h3><ol class="lb" style="color:var(--txt)" data-rk="lb">${players.slice().sort((a,b)=>b.score-a.score).slice(0,5).map((p,i)=>`<li data-pid="${p.id}" style="position:relative"><b>${i+1}</b>${QZ.avatar(p.name,28)}<span>${esc(p.name)}${fire(p)}</span><em>${p.score}</em></li>`).join("")}</ol></div>`) : ""}</div>
         <div class="row" style="margin-top:24px"><button class="btn sm line" style="background:transparent;color:#9fb8ad;border-color:#ffffff30" id="en">End game</button></div>`;
       if($("nx")) $("nx").onclick = () => act("next");
       if($("rv")) $("rv").onclick = () => act("reveal");
@@ -1446,7 +1463,7 @@ async function race(sid){
     if(S.status === "open"){
       const fin = players.filter(p => p.finished_at).length;
       const rows = players.map((p,i) => { const up = prevRank[p.id]!=null && prevRank[p.id] > i; const done = Math.min(p.cur_index, NQ);
-        return `<li style="display:grid;grid-template-columns:44px 1fr 220px 110px;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;background:${i<3?"#ffffff1c":"#ffffff0d"};margin-bottom:6px;font-size:clamp(16px,1.5vw,20px)" class="${up?"pop":""}">
+        return `<li style="display:grid;grid-template-columns:44px 1fr 220px 110px;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;background:${i<3?"#ffffff1c":"#ffffff0d"};margin-bottom:6px;font-size:clamp(16px,1.5vw,20px);position:relative" data-pid="${p.id}">
           <b style="font:800 22px Sora;color:${["#f5c542","#cfd8dc","#e0a46b"][i]||"#9fb8ad"}">${i+1}</b>
           <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:10px">${QZ.avatar(p.name,34)}${esc(p.name)}${fire(p)}${p.finished_at?` <span class="pill" style="font-size:12px">done</span>`:""}</span>
           <span><span class="bar" style="background:#ffffff1a;display:block"><i style="width:${100*done/(NQ||1)}%"></i></span><span style="font-size:13px;color:#9fb8ad">${done}/${NQ} answered · ${p.correct_count} correct</span></span>
@@ -1458,7 +1475,7 @@ async function race(sid){
           <button class="btn line" id="at" style="background:transparent;color:#fff" title="Give everyone more time">⏱ ${tot?"+5 min":"+10 s each"}</button>${QZ.sfx.button()}
           <button class="btn big" id="en">${fin && fin===players.length?"Show the winners":"End game"}</button></div>
         <div class="row" style="margin:0 0 12px"><div class="vsw dark"><button data-rv="list" class="${view==="list"?"on":""}">📋 Leaderboard</button><button data-rv="track" class="${view==="track"?"on":""}">🏁 Race track</button></div></div>
-        ${view === "track" ? trackHTML(players) : `<ol style="list-style:none;padding:0;margin:0">${rows || `<p style="color:#9fb8ad">Nobody has joined.</p>`}</ol>`}`;
+        ${view === "track" ? trackHTML(players) : `<ol style="list-style:none;padding:0;margin:0" data-rk="list">${rows || `<p style="color:#9fb8ad">Nobody has joined.</p>`}</ol>`}`;
       app.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => { view = b.dataset.rv; lastKey = ""; draw(true); });
       runTrack(app);
       $("en").onclick = () => { if(fin===players.length || confirm("End the game now? Students who haven't finished will stop where they are.")) act("end"); };

@@ -362,3 +362,7 @@ body.rx-off .qz-rbar,body.rx-off .rx-say{display:none!important}
 .funhud .teambox{flex-wrap:nowrap}.funhud .tpill{padding:5px 11px;font-size:13px}
 .bosshit{top:auto;bottom:-34px}
 @media (max-width:900px){.funhud{top:auto;bottom:70px;max-width:94vw;flex-wrap:wrap;justify-content:center}}
+/* overtaking */
+.lane,[data-rk] > li{position:relative;will-change:transform}
+.climb{box-shadow:0 0 0 2px #3ddc97,0 0 24px #3ddc9766!important;border-radius:12px}
+.climb::after{content:"⬆️";position:absolute;right:-8px;top:-10px;font-size:22px;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
