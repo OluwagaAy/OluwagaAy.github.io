@@ -71,6 +71,15 @@
 @keyframes spin{to{transform:rotate(360deg)}}
 .aifoot{margin-top:12px;font-size:13px;color:var(--mute)}
 @media(max-width:860px){.aicols{grid-template-columns:1fr}}
+.devcard{margin-top:18px}
+.fp{background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;text-align:right}
+.fp small{display:block;color:#9fb5ab;font-size:12px}.fp b{font:700 18px ui-monospace,monospace;color:var(--em)}
+.devgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:16px}
+.dv{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.dv small{display:block;color:var(--mute);font-size:12.5px}
+.dv b{display:block;font-weight:600;margin:2px 0 4px;overflow-wrap:anywhere}
+.dv i{display:block;font-style:normal;font-size:13px;color:var(--mute);line-height:1.45}
+.dv.alert{background:#fff6f3;border-color:#f6d3c8}
 </style>
 </head>
 <body>
@@ -126,6 +135,13 @@
       <div id="dns" class="dns"></div>
     </article>
   </div>
+
+  <article class="ipcard devcard" id="devcard">
+    <div class="aihead"><div><h3>What your device tells every website</h3><p class="mutep">This isn't from your IP. Your browser hands these details to every site you open, without asking. Worked out on your device; nothing here is sent to Coach AY.</p></div>
+      <div class="fp"><small>Your fingerprint</small><b id="fphash">…</b></div></div>
+    <div class="devgrid" id="dev"></div>
+    <p class="aifoot" id="fpnote"></p>
+  </article>
 
   <div class="iptips">
     <div><h3>Why this matters in cybersecurity</h3><p>In a SOC, every alert starts with an IP. Checking where it is, which network (ASN) owns it and whether it's private or public tells you if the traffic is normal or worth a closer look.</p></div>
@@ -257,7 +273,7 @@ async function run(raw){
   const g=await geo(ip);
   if(!ip){showKind(g.ip);}
   $('who').textContent=domain?`${domain} resolves to`:(host?'IP address':'Your public IP');
-  $('ip').textContent=g.ip;$('flag').textContent=g.flag||flagOf(g.cc);
+  $('ip').textContent=g.ip;$('flag').textContent=g.flag||flagOf(g.cc);if(!host)window.myTz=g.tz;
   let ptr='';const pn=ptrName(g.ip);if(pn){try{ptr=(await dns(pn,'PTR'))[0]||'';}catch(e){}}
   let local='';try{if(g.tz)local=new Date().toLocaleTimeString('en-GB',{timeZone:g.tz,hour:'2-digit',minute:'2-digit'})+' local time';}catch(e){}
   $('geo').innerHTML=kv([
@@ -294,7 +310,52 @@ $('aibtn').onclick=async()=>{
   o.innerHTML=`<p class="sum">${esc(r.summary)}</p><div class="aicols"><div class="can"><h4>🕵️ What an attacker could learn or try</h4><ul>${li(r.can)}</ul></div><div class="cannot"><h4>🚫 What they can't get from the IP alone</h4><ul>${li(r.cannot)}</ul></div><div class="protect"><h4>🛡️ How to protect yourself</h4><ul>${li(r.protect)}</ul></div></div><p class="aifoot">AI-generated explanation for learning. IP location is approximate. Always confirm before acting on it.</p>`;
  }catch(e){o.innerHTML=`<p class="mutep">${esc(e.message)}</p>`;}finally{$('aibtn').disabled=false;}
 };
-const q0=new URLSearchParams(location.search).get('q')||'';$('q').value=q0;run(q0);
+
+// ---- What your device reveals (all local) ----
+async function device(){
+ const n=navigator,ua=n.userAgent,items=[];
+ const add=(k,v,why,alert)=>{if(v!==undefined&&v!==null&&v!=='')items.push({k,v:String(v),why,alert});};
+ let brand='',ver='',os='',osv='',model='',mobile=/Mobi|Android|iPhone|iPad/i.test(ua);
+ if(n.userAgentData){
+  try{const h=await n.userAgentData.getHighEntropyValues(['platformVersion','model','fullVersionList','architecture','bitness']);
+   const b=(h.fullVersionList||n.userAgentData.brands||[]).find(x=>!/Not.?A.?Brand|Chromium/i.test(x.brand))||(h.fullVersionList||[])[0];
+   if(b){brand=b.brand;ver=b.version;}
+   os=n.userAgentData.platform;osv=h.platformVersion||'';model=h.model||'';mobile=n.userAgentData.mobile;
+   if(os==='Windows'&&osv)osv=parseInt(osv)>=13?'11':'10';
+   if(h.architecture)add('CPU type',`${h.architecture}${h.bitness?' '+h.bitness+'-bit':''}`,'Narrows down which kind of computer you use.');
+  }catch(e){}
+ }
+ if(!brand){const m=ua.match(/(Edg|OPR|SamsungBrowser|Firefox|CriOS|FxiOS|Chrome|Version)\/([\d.]+)/);if(m){brand={Edg:'Microsoft Edge',OPR:'Opera',SamsungBrowser:'Samsung Internet',Firefox:'Firefox',CriOS:'Chrome',FxiOS:'Firefox',Chrome:'Chrome',Version:'Safari'}[m[1]];ver=m[2];}}
+ if(!os){os=/Android/.test(ua)?'Android':/iPhone|iPad|iPod/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'';
+  const m=ua.match(/Android ([\d.]+)|OS ([\d_]+) like Mac|Mac OS X ([\d_]+)/);if(m)osv=(m[1]||m[2]||m[3]||'').replace(/_/g,'.');}
+ if(!model){const m=ua.match(/Android [\d.]+; ([^;)]+)\)/);if(m&&!/^K$/.test(m[1]))model=m[1];if(/iPhone/.test(ua))model='iPhone';if(/iPad/.test(ua))model='iPad';}
+ add('Browser',[brand,ver&&ver.split('.').slice(0,2).join('.')].filter(Boolean).join(' '),'An old version tells an attacker which known bugs might work on you.',brand&&ver&&/Chrome|Edge/.test(brand)&&parseInt(ver)<120);
+ add('Operating system',[os,osv].filter(Boolean).join(' '),'Used to send you malware made for your system, or a fake "update" page that looks right.');
+ add('Device type',mobile?'Phone or tablet':'Computer','Sites change what they show, and scammers tailor their trick.');
+ model=model.replace(/\s*Build\/.*$/,'').trim();
+ const mk=/^SM-/i.test(model)?'Samsung Galaxy':/^TECNO/i.test(model)?'Tecno':/^Infinix/i.test(model)?'Infinix':/^itel/i.test(model)?'itel':/^(Redmi|M2\d|2\d{3})/i.test(model)?'Xiaomi / Redmi':/^CPH|^RMX/i.test(model)?'Oppo / Realme':'';
+ if(mk&&!model.toLowerCase().startsWith(mk.toLowerCase().split(' ')[0]))model=`${mk} (${model})`;
+ add('Device model',model,'Some phones share their exact model. With your city and ISP, that narrows down who you are.',!!model&&model!=='iPhone'&&model!=='iPad');
+ const sc=screen;add('Screen',`${sc.width}×${sc.height} · ${devicePixelRatio}x pixels`,'Part of your fingerprint: different phones have different screens.');
+ add('Window size',`${innerWidth}×${innerHeight}`,'Changes when you resize; still adds to tracking.');
+ add('Languages',(n.languages||[n.language]).slice(0,4).join(', '),'Shows the languages you speak. Phishing pages use it to pick the language.');
+ const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+ add('Device time zone',tz,'If this doesn\'t match your IP\'s time zone, sites guess you\'re using a VPN.',window.myTz&&tz&&window.myTz!==tz);
+ add('CPU cores',n.hardwareConcurrency,'Hints how powerful (and expensive) your device is.');
+ add('Memory (approx.)',n.deviceMemory?`${n.deviceMemory} GB or more`:'','Another clue to your device model.');
+ add('Touch screen',n.maxTouchPoints>0?`Yes (${n.maxTouchPoints} touch points)`:'No','Separates phones and touch laptops from desktops.');
+ try{const c=document.createElement('canvas').getContext('webgl');const d=c&&c.getExtension('WEBGL_debug_renderer_info');if(d)add('Graphics chip',c.getParameter(d.UNMASKED_RENDERER_WEBGL).replace(/ANGLE \(|\)$/g,''),'Very specific. One of the strongest fingerprint signals.',true);}catch(e){}
+ const cn=n.connection;if(cn)add('Connection',[cn.effectiveType&&cn.effectiveType.toUpperCase()+'-like speed',cn.downlink?`~${cn.downlink} Mb/s`:'',cn.saveData?'data saver on':''].filter(Boolean).join(' · '),'Shows if you\'re on slow mobile data or fast Wi-Fi.');
+ try{if(n.getBattery){const b=await n.getBattery();add('Battery',`${Math.round(b.level*100)}%${b.charging?' · charging':''}`,'Yes, some browsers share this too.');}}catch(e){}
+ add('Dark mode',matchMedia('(prefers-color-scheme: dark)').matches?'On':'Off','A small detail, but it all adds up.');
+ add('Cookies',n.cookieEnabled?'Allowed':'Blocked','Cookies let sites recognise you when you come back.');
+ add('"Do Not Track"',n.doNotTrack==='1'||window.doNotTrack==='1'?'On':'Off','Most sites ignore this request anyway.');
+ $('dev').innerHTML=items.map(i=>`<div class="dv${i.alert?' alert':''}"><small>${esc(i.k)}</small><b>${esc(i.v)}</b><i>${esc(i.why)}</i></div>`).join('');
+ const raw=items.filter(i=>!/Window|Battery|Connection/.test(i.k)).map(i=>i.k+'='+i.v).join('|');
+ try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));$('fphash').textContent=[...new Uint8Array(h)].slice(0,4).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();}catch(e){$('fphash').textContent='n/a';}
+ $('fpnote').textContent=`Put together, these ${items.length} details make a "fingerprint" that can recognise your device across websites even after you clear cookies or change your IP. A VPN hides your IP, not this. Privacy browsers (Brave, Firefox with strict tracking protection, Safari) blur some of it.`;
+}
+const q0=new URLSearchParams(location.search).get('q')||'';$('q').value=q0;run(q0).finally(()=>device());
 })();
 </script>
 </body>
