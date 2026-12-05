@@ -56,6 +56,21 @@
 .iptips{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
 .iptips div{padding:4px 2px}.iptips h3{font-size:16px;margin-bottom:6px}.iptips p{color:var(--mute);font-size:15px}
 @media(max-width:860px){.ipgrid,.iptips{grid-template-columns:1fr}.ipcard.main{grid-row:auto}.ipf{flex-direction:column}}
+.aicard,#regcard{grid-column:1/-1}
+.aihead{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.aihead h3{margin-bottom:4px}
+.aiout{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+.aiout .sum{font-size:17px;line-height:1.6;margin-bottom:16px}
+.aicols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.aicols div{border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+.aicols h4{margin:0 0 8px;font:700 15px Sora}
+.aicols ul{margin:0;padding-left:18px}.aicols li{margin:6px 0;font-size:15px}
+.aicols .can{background:#fff6f3;border-color:#f6d3c8}.aicols .cannot{background:#f2f6ff;border-color:#d4def7}.aicols .protect{background:var(--em-l);border-color:#bfe9d5}
+.aiwait{color:var(--mute);display:flex;gap:10px;align-items:center}
+.aiwait i{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--em);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.aifoot{margin-top:12px;font-size:13px;color:var(--mute)}
+@media(max-width:860px){.aicols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -94,6 +109,18 @@
       <dl class="kv sm" id="sub"></dl>
     </article>
 
+    <article class="ipcard" id="regcard" hidden>
+      <h3>Registry &amp; abuse contact</h3>
+      <p class="mutep" style="margin:-6px 0 8px">Official record from the regional internet registry (RDAP).</p>
+      <dl class="kv sm" id="reg"><dt>Loading</dt><dd>…</dd></dl>
+    </article>
+
+    <article class="ipcard aicard" id="aicard" hidden>
+      <div class="aihead"><div><h3>What could a hacker learn from this IP?</h3><p class="mutep">An AI tutor explains this result in plain English: what it exposes, what it doesn't, and how to protect yourself.</p></div>
+        <button class="btn dark" id="aibtn" type="button">✨ Explain with AI</button></div>
+      <div id="aiout" class="aiout" hidden></div>
+    </article>
+
     <article class="ipcard" id="dnscard" hidden>
       <h3>DNS records <span class="mutep" id="dnsfor"></span></h3>
       <div id="dns" class="dns"></div>
@@ -103,7 +130,7 @@
   <div class="iptips">
     <div><h3>Why this matters in cybersecurity</h3><p>In a SOC, every alert starts with an IP. Checking where it is, which network (ASN) owns it and whether it's private or public tells you if the traffic is normal or worth a closer look.</p></div>
     <div><h3>Seeing 100.64.x.x or a different city?</h3><p>Many Nigerian mobile networks share one public IP between lots of users (carrier-grade NAT), so the location can show your network's hub city, not your street. That's normal.</p></div>
-    <div><h3>Privacy</h3><p>Lookups run in your browser. Location data comes from the free ipwho.is service and DNS from Google Public DNS. Coach AY doesn't store what you search.</p></div>
+    <div><h3>Privacy</h3><p>Location data comes from ipwho.is, DNS from Google Public DNS and registry details from RDAP. The AI explainer only receives the lookup result shown on this page. Coach AY doesn't store what you search.</p></div>
   </div>
 </div></section>
 
@@ -183,11 +210,13 @@ const kv=rows=>rows.filter(r=>r[1]!=null&&r[1]!=='').map(([k,v])=>`<dt>${esc(k)}
 async function geo(ip){
  try{
   const r=await fetch('https://ipwho.is/'+(ip||''));const j=await r.json();
-  if(j.success!==false&&j.ip) return{ip:j.ip,type:j.type,city:j.city,region:j.region,country:j.country,cc:j.country_code,flag:j.flag&&j.flag.emoji,lat:j.latitude,lon:j.longitude,isp:j.connection&&j.connection.isp,org:j.connection&&j.connection.org,asn:j.connection&&j.connection.asn,dom:j.connection&&j.connection.domain,tz:j.timezone&&j.timezone.id,utc:j.timezone&&j.timezone.utc,cont:j.continent};
+  if(j.success!==false&&j.ip) return{ip:j.ip,type:j.type,city:j.city,region:j.region,country:j.country,cc:j.country_code,flag:j.flag&&j.flag.emoji,lat:j.latitude,lon:j.longitude,isp:j.connection&&j.connection.isp,org:j.connection&&j.connection.org,asn:j.connection&&j.connection.asn,dom:j.connection&&j.connection.domain,tz:j.timezone&&j.timezone.id,utc:j.timezone&&j.timezone.utc,cont:j.continent,call:j.calling_code,cap:j.capital,eu:j.is_eu};
  }catch(e){}
  const r=await fetch('https://api.ip.sb/geoip'+(ip?'/'+ip:''));const j=await r.json();
  return{ip:j.ip,city:j.city,region:j.region,country:j.country,cc:j.country_code,lat:j.latitude,lon:j.longitude,isp:j.isp,org:j.organization,asn:j.asn,tz:j.timezone,cont:j.continent_code};
 }
+let cur=null;const FN='https://fxxnqdrmankpogtuiuqe.supabase.co/functions/v1/ip-explain';
+const fn=b=>fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Failed');return j;});
 const flagOf=cc=>cc&&cc.length===2?String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt())):'🌐';
 
 async function dns(name,type){
@@ -205,7 +234,7 @@ async function run(raw){
  raw=(raw||'').trim();
  let host=raw.replace(/^[a-z]+:\/\//i,'').split(/[\/?#]/)[0].replace(/^\[|\]$/g,'');
  if(host&&!isV6(host))host=host.replace(/:\d+$/,'');
- msg('');$('dnscard').hidden=true;$('map').hidden=true;
+ msg('');$('dnscard').hidden=true;$('map').hidden=true;$('regcard').hidden=true;$('aicard').hidden=true;$('aiout').hidden=true;$('aiout').innerHTML='';cur=null;
  $('ip').textContent='Looking up…';$('geo').innerHTML='';$('flag').textContent='🌐';
  const url=new URL(location);host?url.searchParams.set('q',host):url.searchParams.delete('q');history.replaceState(null,'',url);
  let ip=host,domain=null;
@@ -222,7 +251,8 @@ async function run(raw){
   }
   if(ip){const k=showKind(ip);
    if(!k.pub){$('who').textContent=domain?`${domain} resolves to`:'IP address';$('ip').textContent=ip;$('flag').textContent='🏠';
-     $('geo').innerHTML=kv([['Location','None. Non-public addresses only exist inside a local network.'],['Type',isV4(ip)?'IPv4':'IPv6']]);return;}
+     $('geo').innerHTML=kv([['Location','None. Non-public addresses only exist inside a local network.'],['Type',isV4(ip)?'IPv4':'IPv6']]);
+     cur={ip,kind:k.label,domain};$('aicard').hidden=false;return;}
   }
   const g=await geo(ip);
   if(!ip){showKind(g.ip);}
@@ -236,15 +266,34 @@ async function run(raw){
    ['ASN',g.asn?{html:`<a href="https://ipinfo.io/AS${esc(String(g.asn).replace(/^AS/i,''))}" target="_blank" rel="noopener">AS${esc(String(g.asn).replace(/^AS/i,''))}</a>`}:''],
    ['Reverse DNS',ptr.replace(/\.$/,'')],
    ['Time zone',g.tz?`${g.tz}${g.utc?' (UTC'+g.utc+')':''}${local?' · '+local:''}`:''],
+   ['Continent',g.cont],['Country calling code',g.call?'+'+g.call:''],['Network domain',g.dom],
    ['Coordinates',g.lat!=null?`${(+g.lat).toFixed(3)}, ${(+g.lon).toFixed(3)} (approximate)`:''],
    ['Version',g.type||(isV4(g.ip)?'IPv4':'IPv6')]
   ]);
   if(g.lat!=null){const m=$('map');m.href=`https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lon}#map=10/${g.lat}/${g.lon}`;m.hidden=false;}
+  cur={ip:g.ip,kind:classify(g.ip).label,domain,city:g.city,region:g.region,country:g.country,isp:g.isp,org:g.org,asn:g.asn,ptr:ptr.replace(/\.$/,''),tz:g.tz,
+       dns:domain?[...$('dns').querySelectorAll('.rr')].map(r=>r.innerText.replace(/\s+/g,' ')).join(' | ').slice(0,600):''};
+  $('aicard').hidden=false;
+  const mine=cur;$('regcard').hidden=false;$('reg').innerHTML='<dt>Loading</dt><dd>Asking the registry…</dd>';
+  fn({action:'rdap',ip:g.ip}).then(r=>{if(cur!==mine)return;Object.assign(cur,{network:r.network,range:r.cidr||r.range,owner:r.owner,registry:r.registry,abuse:r.abuse_email});
+    $('reg').innerHTML=kv([
+     ['Abuse contact',r.abuse_email?{html:`<a href="mailto:${esc(r.abuse_email)}">${esc(r.abuse_email)}</a>${r.abuse_phone?' · '+esc(r.abuse_phone):''}<br><small class="mutep">Report attacks or spam from this IP here.</small>`}:'Not listed'],
+     ['Network name',r.network],['IP block',[r.cidr,r.range&&r.range!==r.cidr?'('+r.range+')':''].filter(Boolean).join(' ')],
+     ['Block owner',r.owner],['Owner address',r.owner_address],['Registry',r.registry],
+     ['Registered',r.registered],['Last updated',r.updated],['Status',r.status]]);
+  }).catch(()=>{if(cur===mine)$('reg').innerHTML='<dt>Registry</dt><dd>Couldn\'t reach the registry right now. Try again shortly.</dd>';});
  }catch(e){$('ip').textContent=ip||'—';msg('The lookup service didn\'t answer. Check your connection and try again in a moment.',true);}
 }
 $('f').addEventListener('submit',e=>{e.preventDefault();run($('q').value);});
 document.querySelectorAll('.tries button').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;run(b.dataset.q);});
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ip').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1500);}catch(e){}};
+$('aibtn').onclick=async()=>{
+ if(!cur)return;const o=$('aiout'),mine=cur;o.hidden=false;o.innerHTML='<div class="aiwait"><i></i>The AI tutor is reading this result…</div>';$('aibtn').disabled=true;
+ const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+ try{const r=await fn(cur);if(cur!==mine)return;
+  o.innerHTML=`<p class="sum">${esc(r.summary)}</p><div class="aicols"><div class="can"><h4>🕵️ What an attacker could learn or try</h4><ul>${li(r.can)}</ul></div><div class="cannot"><h4>🚫 What they can't get from the IP alone</h4><ul>${li(r.cannot)}</ul></div><div class="protect"><h4>🛡️ How to protect yourself</h4><ul>${li(r.protect)}</ul></div></div><p class="aifoot">AI-generated explanation for learning. IP location is approximate. Always confirm before acting on it.</p>`;
+ }catch(e){o.innerHTML=`<p class="mutep">${esc(e.message)}</p>`;}finally{$('aibtn').disabled=false;}
+};
 const q0=new URLSearchParams(location.search).get('q')||'';$('q').value=q0;run(q0);
 })();
 </script>
