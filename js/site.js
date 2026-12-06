@@ -19,3 +19,23 @@ function frame(){cx.clearRect(0,0,W,H);
   if(!reduce)raf=requestAnimationFrame(frame);}
 size();new ResizeObserver(()=>{size();if(reduce)frame();}).observe(cv);frame();
 })();
+
+/* hero photo deck: story-style crossfade, tap/swipe/keys, pauses on hover or when hidden */
+(()=>{const d=document.getElementById('deck');if(!d)return;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F=[...d.querySelectorAll('figure')],bars=d.querySelector('.bars'),DUR=reduce?8000:6500;let i=0,t=null,left=DUR,start=0,paused=false;
+bars.innerHTML=F.map(()=>'<i><b></b></i>').join('');const B=[...bars.children];d.style.setProperty('--dur',DUR+'ms');
+const load=k=>{const im=F[k%F.length].querySelector('img');if(im.dataset.src){im.src=im.dataset.src;delete im.dataset.src;}};
+const show=k=>{i=(k+F.length)%F.length;load(i);load(i+1);
+  F.forEach((f,n)=>{f.classList.toggle('on',n===i);if(n===i){const im=f.querySelector('img');im.style.animation='none';im.offsetWidth;im.style.animation='';}});
+  B.forEach((b,n)=>{b.className=n<i?'done':'';const x=b.firstChild;x.style.animation='none';x.offsetWidth;x.style.animation='';});B[i].className='now';
+  d.setAttribute('aria-label',"Photos from Coach AY's trainings, "+(i+1)+' of '+F.length);left=DUR;arm();};
+const arm=()=>{clearTimeout(t);if(paused)return;start=Date.now();t=setTimeout(()=>show(i+1),left);};
+const pause=p=>{if(p===paused)return;paused=p;d.classList.toggle('paused',p);if(p){clearTimeout(t);left=Math.max(300,left-(Date.now()-start));}else arm();};
+d.querySelector('.next').onclick=()=>show(i+1);d.querySelector('.prev').onclick=()=>show(i-1);
+d.addEventListener('mouseenter',()=>pause(true));d.addEventListener('mouseleave',()=>pause(false));
+d.addEventListener('focusin',()=>pause(true));d.addEventListener('focusout',()=>pause(false));
+d.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1);});
+let x0=null;d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+d.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){show(i+(dx<0?1:-1));}},{passive:true});
+document.addEventListener('visibilitychange',()=>pause(document.hidden));
+show(0);})();
