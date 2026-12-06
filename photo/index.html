@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Inspector: what does your photo give away? · Coach AY</title>
+<link rel="canonical" href="https://coachay.ng/photo/">
+<meta name="description" content="Free photo metadata checker: see the GPS location, camera, time and hidden thumbnail inside a photo, ask an AI what the picture itself reveals, and download a clean copy.">
+<meta property="og:title" content="Photo Inspector · Coach AY">
+<meta property="og:description" content="See what your photos reveal: GPS location, phone model, exact time, hidden thumbnail, and visual clues. Then remove it before you post.">
+<meta property="og:image" content="https://coachay.ng/photo/sample.jpg">
+<meta name="theme-color" content="#06130f">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/site.css?v=2">
+<style>
+.drop{margin-top:26px;max-width:680px;border:2px dashed #ffffff40;border-radius:18px;padding:26px;background:#ffffff0c;display:flex;gap:18px;align-items:center;flex-wrap:wrap;transition:.15s}
+.drop.on{border-color:var(--em);background:#19c37d1a}
+.drop p{margin:0;color:#cfe0d8;flex:1;min-width:220px}
+.drop p b{color:#fff;display:block;font:700 18px Sora;margin-bottom:4px}
+.drop input{display:none}
+.tries{margin-top:14px;color:#9fb5ab;font-size:14px}
+.tries button{background:#ffffff12;border:1px solid #ffffff22;color:#dfeee7;border-radius:999px;padding:6px 14px;font:500 14px Inter;cursor:pointer}
+.tries button:hover{border-color:var(--em);color:#fff}
+.ipmsg{background:var(--em-l);border:1px solid #bfe9d5;border-radius:12px;padding:12px 16px;margin-bottom:18px}
+.ipmsg.bad{background:#fff3f0;border-color:#f3c9bf;color:#8a2d16}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.card2{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;min-width:0}
+.card2 h3{margin-bottom:12px}
+.full{grid-column:1/-1}
+.score{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.meter{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:800 26px Sora;color:#fff;flex:none}
+.meter.hi{background:#c2410c}.meter.mid{background:#b7791f}.meter.lo{background:#15803d}
+.score h2{margin:0 0 4px;font-size:24px}
+.found{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.found span{border-radius:999px;padding:6px 12px;font:600 13.5px Inter;border:1px solid var(--line);background:var(--bg)}
+.found span.y{background:#fff1ec;border-color:#f6c9b8;color:#9a3412}
+.found span.n{color:var(--mute)}
+.prev{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.prev img{max-width:100%;width:260px;border-radius:12px;border:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:0 18px;margin:0}
+.kv dt{color:var(--mute);font-size:14px;padding:10px 0;border-bottom:1px solid #eef3f0}
+.kv dd{margin:0;padding:9px 0;border-bottom:1px solid #eef3f0;font-weight:500;overflow-wrap:anywhere}
+.kv dd.warn{color:#9a3412}
+.mapf{width:100%;height:280px;border:0;border-radius:12px;margin-top:14px;background:var(--bg)}
+.links a{display:inline-block;margin:12px 14px 0 0;font-weight:600}
+.mutep{color:var(--mute);font-size:15px}
+.thumbs{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.thumbs figure{margin:0}.thumbs img{max-width:240px;border-radius:10px;border:1px solid var(--line)}
+.thumbs figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.aihead{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.aihead h3{margin-bottom:4px}
+.aiout{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+.aiout .sum{font-size:17px;line-height:1.6;margin-bottom:16px}
+.place{background:var(--ink);color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.place small{color:#9fb5ab;display:block;font-size:12.5px;letter-spacing:.03em}
+.place b{font:700 20px Sora;color:var(--em)}
+.place p{margin:6px 0 0;color:#dfeee7;font-size:15px}
+.clues{display:grid;gap:10px;margin-bottom:16px}
+.clues div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.clues b{display:block}.clues span{color:var(--mute);font-size:15px}
+.aicols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.aicols div{border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+.aicols h4{margin:0 0 8px;font:700 15px Sora}
+.aicols ul{margin:0;padding-left:18px}.aicols li{margin:6px 0;font-size:15px}
+.aicols .r{background:#fff6f3;border-color:#f6d3c8}.aicols .t{background:var(--em-l);border-color:#bfe9d5}
+.aiwait{color:var(--mute);display:flex;gap:10px;align-items:center}
+.aiwait i{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--em);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.aifoot{margin-top:12px;font-size:13px;color:var(--mute)}
+.raw input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:500 15px Inter;margin:6px 0 10px}
+.raw table{width:100%;border-collapse:collapse;font-size:14px}
+.raw td{border-bottom:1px solid #eef3f0;padding:7px 8px;vertical-align:top;overflow-wrap:anywhere}
+.raw td:first-child{color:var(--mute);width:38%;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.rawbox{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+details summary{cursor:pointer;font:700 17px Sora}
+.tips3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.tips3 h3{font-size:16px;margin-bottom:6px}.tips3 p,.tips3 li{color:var(--mute);font-size:15px}.tips3 ul{padding-left:18px;margin:0}
+@media(max-width:860px){.pgrid,.aicols,.tips3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../" aria-label="Coach AY home"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>Coach&nbsp;<span>AY</span></a>
+  <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="menu" aria-label="Main"><a href="../">Home</a><a href="../trainings.html">Trainings</a><a href="../tools.html" aria-current="page">Free tools</a><a href="../about.html">About</a><a class="btn" href="../contact.html">Book a training</a></nav>
+</div></header>
+<main>
+<section class="hero hero-page"><div class="wrap">
+  <span class="kicker">Free tool · OSINT &amp; privacy</span>
+  <h1>Photo Inspector</h1>
+  <p class="lead">Every photo can carry hidden data: where it was taken, when, on which phone, and sometimes an older uncropped copy. See what yours gives away, ask an AI what the picture itself reveals, then download a clean copy.</p>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/*,.heic,.heif">
+    <p><b>Drop a photo here or tap to choose</b>JPEG, PNG, HEIC or WebP. Use the original file (not a WhatsApp screenshot) to see everything.</p>
+    <span class="btn">Choose photo</span>
+  </label>
+  <div class="tries">No photo handy? <button type="button" id="demo">Try the sample photo</button></div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+  <div id="msg" class="ipmsg">🔒 The metadata check runs on your device. Your photo is not uploaded unless you press <b>Ask the AI</b>, and even then it is not stored.</div>
+  <div id="out" class="pgrid" hidden>
+    <article class="card2 full">
+      <div class="score"><div class="meter" id="meter">–</div>
+        <div><h2 id="verdict"></h2><p class="mutep" id="verdtxt"></p></div></div>
+      <div class="found" id="found"></div>
+    </article>
+
+    <article class="card2">
+      <h3>The file</h3>
+      <div class="prev"><img id="pimg" alt="Your photo"><dl class="kv" id="filekv" style="flex:1;min-width:200px"></dl></div>
+    </article>
+
+    <article class="card2" id="loccard">
+      <h3>📍 Location</h3>
+      <div id="loc"></div>
+    </article>
+
+    <article class="card2">
+      <h3>📱 Device &amp; camera</h3>
+      <dl class="kv" id="devkv"></dl>
+    </article>
+
+    <article class="card2">
+      <h3>🕒 Time &amp; editing</h3>
+      <dl class="kv" id="timekv"></dl>
+    </article>
+
+    <article class="card2 full" id="ownercard" hidden>
+      <h3>👤 Names, serial numbers and IDs</h3>
+      <p class="mutep" style="margin-top:-6px">These can link many photos back to one person or one phone.</p>
+      <dl class="kv" id="ownkv"></dl>
+    </article>
+
+    <article class="card2 full" id="thumbcard" hidden>
+      <h3>🖼️ Hidden thumbnail</h3>
+      <p class="mutep" style="margin-top:-6px">Many cameras save a small preview inside the file. Some editing apps crop the photo but forget to update this preview, so the "cropped out" part can still be inside.</p>
+      <div class="thumbs"><figure><img id="thumb" alt="Thumbnail hidden in the file"><figcaption>Thumbnail inside the file</figcaption></figure>
+        <figure><img id="thumbmain" alt="The photo you see"><figcaption>The photo you see</figcaption></figure></div>
+    </article>
+
+    <article class="card2 full">
+      <div class="aihead"><div><h3>What can someone guess just by looking?</h3><p class="mutep">Even with no metadata, signs, buses, plates, buildings and shadows give places away. An AI tutor points out the clues, like an OSINT investigator would.</p></div>
+        <button class="btn dark" id="aibtn" type="button">✨ Ask the AI</button></div>
+      <div id="aiout" class="aiout" hidden></div>
+    </article>
+
+    <article class="card2 full">
+      <div class="aihead"><div><h3>🧼 Clean copy</h3><p class="mutep">Removes every hidden tag (location, phone, time, names, thumbnail) and gives you a fresh copy to post. Done on your device.</p></div>
+        <button class="btn" id="clean" type="button">Remove data &amp; download</button></div>
+      <p class="aifoot" id="cleanmsg"></p>
+    </article>
+
+    <article class="card2 full raw">
+      <details><summary>All hidden tags (<span id="rawn">0</span>)</summary>
+        <input id="rawq" placeholder="Search tags, e.g. GPS, Model, Date" aria-label="Search tags">
+        <div class="rawbox"><table><tbody id="raw"></tbody></table></div></details>
+    </article>
+  </div>
+
+  <div class="tips3">
+    <div><h3>Where the data survives</h3><ul>
+      <li>WhatsApp, Instagram, Facebook and X remove most of it when you post a <b>photo</b>.</li>
+      <li>It stays when you send the photo as a <b>document/file</b> (WhatsApp, Telegram), by email, Google Drive, AirDrop or Bluetooth, or upload it to a website or job portal.</li>
+      <li>Platforms that strip it for the public may still keep it themselves.</li></ul></div>
+    <div><h3>Turn off location in your camera</h3><ul>
+      <li><b>Android:</b> Camera app → Settings → turn off "Location tags" / "Save location".</li>
+      <li><b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Camera → Never. When sharing, tap <b>Options</b> and switch off Location.</li>
+      <li>Check again after phone updates.</li></ul></div>
+    <div><h3>Use it the right way</h3><p>Check your own photos, or photos people have agreed to share with you, for training and awareness. Using photo data to track or expose someone is harmful and can be a crime. Investigators call this OSINT: open-source intelligence, done ethically.</p></div>
+  </div>
+</div></section>
+
+<section class="sec white"><div class="wrap"><div class="band reveal">
+  <div><h2>Learn OSINT and privacy properly</h2><p>How attackers gather information, and how defenders and investigators stop them, hands-on with a coach beside you.</p></div>
+  <div class="btns"><a class="btn" href="../contact.html?t=class">Ask about classes</a><a class="btn line" href="../tools.html">More free tools</a></div>
+</div></div></section>
+</main>
+<footer><div class="wrap">
+  <div><a class="brand" href="../"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>Coach&nbsp;<span>AY</span></a>
+    <p style="max-width:38ch">Ayomide Oluwaga. Cybersecurity and AI trainer in Lagos, helping teams stay secure and people get hired in tech.</p></div>
+  <div><h4>Pages</h4><ul><li><a href="../">Home</a></li><li><a href="../trainings.html">Trainings</a></li><li><a href="../tools.html">Free tools</a></li><li><a href="../about.html">About</a></li><li><a href="../contact.html">Contact</a></li><li><a href="../quiz/">Join a quiz</a></li></ul></div>
+  <div><h4>Follow</h4><ul>
+    <li><a href="https://www.linkedin.com/in/ayomideoluwaga/" rel="noopener">LinkedIn</a></li>
+    <li><a href="https://www.facebook.com/dcoach.ayomide" rel="noopener">Facebook</a></li>
+    <li><a href="https://www.instagram.com/a.oluwaga01/" rel="noopener">Instagram</a></li>
+    <li><a href="https://www.tiktok.com/@ayomideoluwaga" rel="noopener">TikTok</a></li>
+    <li><a href="https://x.com/oluwaga_ayomide" rel="noopener">X</a></li>
+    <li><a href="https://github.com/OluwagaAy" rel="noopener">GitHub</a></li></ul></div>
+  <div class="base"><span>© 2026 Ayomide Oluwaga · Lagos, Nigeria · <a href="../privacy.html">Privacy</a></span><span>Cybersecurity · AI · Governance · Cloud</span></div>
+</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="../js/site.js?v=2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FN='https://fxxnqdrmankpogtuiuqe.supabase.co/functions/v1/photo-explain';
+let cur=null; // {file, url, tags, gps, ai:{camera,taken,software,hasGps}}
+const kv=(el,rows)=>{rows=rows.filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='');$(el).innerHTML=rows.length?rows.map(([k,v,w])=>`<dt>${esc(k)}</dt><dd${w?' class="warn"':''}>${esc(v)}</dd>`).join(''):'<dt>Nothing found</dt><dd class="mutep">This file has no data here.</dd>';return rows.length;};
+const fmtDate=d=>{if(!d)return '';if(d instanceof Date&&!isNaN(d))return d.toLocaleString([], {dateStyle:'full',timeStyle:'short'});return String(d);};
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
+const dms=(v,pos,neg)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return `${d}° ${m}′ ${s.toFixed(1)}″ ${v>=0?pos:neg}`;};
+const msg=(t,bad)=>{$('msg').innerHTML=t;$('msg').className='ipmsg'+(bad?' bad':'');$('msg').hidden=!t;};
+
+const drop=$('drop');
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on');}));
+drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)inspect(f);});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)inspect(f);});
+$('demo').onclick=async()=>{const b=await (await fetch('sample.jpg')).blob();inspect(new File([b],'sample.jpg',{type:'image/jpeg'}));};
+
+async function inspect(file){
+  if(!/^image\//.test(file.type)&&!/\.(heic|heif)$/i.test(file.name)){msg('That is not an image file.',true);return;}
+  msg('');$('aiout').hidden=true;$('aiout').innerHTML='';$('cleanmsg').textContent='';
+  if(cur?.url)URL.revokeObjectURL(cur.url);
+  const url=URL.createObjectURL(file);
+  let tags={},gps=null,thumb=null;
+  try{tags=await exifr.parse(file,{tiff:true,exif:true,gps:true,interop:true,ifd1:true,xmp:true,iptc:true,icc:false,jfif:true,ihdr:true,mergeOutput:true,translateValues:true,reviveValues:true})||{};}catch(e){tags={};}
+  try{gps=await exifr.gps(file);}catch(e){}
+  try{thumb=await exifr.thumbnailUrl(file);}catch(e){}
+  cur={file,url,tags,gps,thumb};
+  $('out').hidden=false;
+  $('pimg').src=url;$('thumbmain').src=url;
+  const dims=await new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src=url;});
+  cur.decodable=!!dims;
+  kv('filekv',[['Name',file.name],['Type',file.type||'image'],['Size',kb(file.size)],['Pixels',dims?`${dims[0]} × ${dims[1]}`:(tags.ExifImageWidth?`${tags.ExifImageWidth} × ${tags.ExifImageHeight}`:'')]]);
+
+  // Location
+  const lat=gps?.latitude,lon=gps?.longitude,hasGps=Number.isFinite(lat)&&Number.isFinite(lon)&&!(lat===0&&lon===0);
+  if(hasGps){
+    const d=0.004,bbox=[lon-d,lat-d*0.8,lon+d,lat+d*0.8].join(',');
+    $('loc').innerHTML=`<dl class="kv"><dt>Latitude</dt><dd class="warn">${lat.toFixed(6)} <span class="mutep">(${dms(lat,'N','S')})</span></dd><dt>Longitude</dt><dd class="warn">${lon.toFixed(6)} <span class="mutep">(${dms(lon,'E','W')})</span></dd>${tags.GPSAltitude!=null?`<dt>Altitude</dt><dd>${Math.round(tags.GPSAltitude)} m</dd>`:''}${tags.GPSImgDirection!=null?`<dt>Camera facing</dt><dd>${Math.round(tags.GPSImgDirection)}° (${['N','NE','E','SE','S','SW','W','NW'][Math.round(tags.GPSImgDirection/45)%8]})</dd>`:''}</dl>
+      <iframe class="mapf" loading="lazy" title="Where the photo was taken" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"></iframe>
+      <div class="links"><a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener">Open in Google Maps ↗</a><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}" target="_blank" rel="noopener">OpenStreetMap ↗</a></div>
+      <p class="aifoot">Anyone with this file can see this spot, often accurate to a few metres. If it is your home, school or office, remove it before sharing.</p>`;
+  }else{
+    $('loc').innerHTML=`<p><b>No GPS location in this file.</b> 👍</p><p class="mutep">Either location tagging was off, or an app removed it (WhatsApp, Instagram and screenshots usually do). The picture itself can still give the place away: try <b>Ask the AI</b> below.</p>`;
+  }
+
+  const camera=[tags.Make,tags.Model].filter(Boolean).join(' ').replace(/^(\w+)\s+\1\b/i,'$1');
+  kv('devkv',[['Phone / camera',camera,1],['Lens',tags.LensModel||tags.LensMake],['Settings',[tags.FNumber&&`f/${tags.FNumber}`,tags.ExposureTime&&(tags.ExposureTime<1?`1/${Math.round(1/tags.ExposureTime)}s`:`${tags.ExposureTime}s`),tags.ISO&&`ISO ${tags.ISO}`,tags.FocalLength&&`${tags.FocalLength}mm`].filter(Boolean).join(' · ')],['Flash',typeof tags.Flash==='string'?tags.Flash:''],['Orientation',typeof tags.Orientation==='string'?tags.Orientation:'']]);
+  const taken=tags.DateTimeOriginal||tags.CreateDate,mod=tags.ModifyDate;
+  const editedLater=taken instanceof Date&&mod instanceof Date&&Math.abs(mod-taken)>60000;
+  kv('timekv',[['Taken',fmtDate(taken),!!taken],['Time zone',tags.OffsetTimeOriginal||tags.OffsetTime],['Last changed',editedLater?fmtDate(mod)+' (edited after it was taken)':''],['Edited with',tags.Software||tags.CreatorTool,!!(tags.Software||tags.CreatorTool)],['History',tags.HistorySoftwareAgent?String(tags.HistorySoftwareAgent):'']]);
+  const own=[['Owner / artist',tags.Artist||tags.Creator||tags.OwnerName||tags['By-line'],1],['Copyright',tags.Copyright||tags.Rights],['Phone serial number',tags.BodySerialNumber||tags.SerialNumber||tags.CameraSerialNumber,1],['Lens serial',tags.LensSerialNumber],['Unique photo ID',tags.ImageUniqueID||tags.DocumentID||tags.OriginalDocumentID],['Caption / keywords',[tags.ImageDescription,tags.Caption,tags.Keywords&&[].concat(tags.Keywords).join(', ')].filter(Boolean).join(' · ')],['Place name tags',[tags.City,tags.State||tags['Province-State'],tags.Country||tags['Country-PrimaryLocationName']].filter(Boolean).join(', '),1]];
+  $('ownercard').hidden=!kv('ownkv',own);
+  $('thumbcard').hidden=!thumb;if(thumb)$('thumb').src=thumb;
+
+  // score
+  const items=[['GPS location',hasGps,40],['Exact time',!!taken,10],['Phone model',!!camera,10],['Serial number / ID',!!(tags.BodySerialNumber||tags.SerialNumber||tags.ImageUniqueID),15],['Name of owner',!!(tags.Artist||tags.Creator||tags.OwnerName),15],['Editing app',!!(tags.Software||tags.CreatorTool),5],['Hidden thumbnail',!!thumb,5]];
+  const pts=items.reduce((a,i)=>a+(i[1]?i[2]:0),0);
+  const lvl=hasGps||pts>=40?'hi':pts>=15?'mid':'lo';
+  $('meter').className='meter '+lvl;$('meter').textContent=Math.min(pts,100);
+  $('verdict').textContent=lvl==='hi'?'High exposure':lvl==='mid'?'Some exposure':'Low exposure';
+  $('verdtxt').textContent=lvl==='hi'?(hasGps?'This photo shows exactly where it was taken. Remove the data before you share the file.':'This photo carries personal details. Clean it before sharing.'):lvl==='mid'?'No location, but it still says which phone and when. Clean it if you share the original file.':'Very little hidden data. Still check what the picture itself shows.';
+  $('found').innerHTML=items.map(([n,y])=>`<span class="${y?'y':'n'}">${y?'⚠️':'✓'} ${n}</span>`).join('');
+
+  // raw
+  const rows=Object.entries(tags).filter(([k,v])=>v!==undefined&&!(v instanceof Uint8Array)&&typeof v!=='object'||v instanceof Date||Array.isArray(v)).map(([k,v])=>[k,v instanceof Date?v.toISOString():Array.isArray(v)?v.join(', '):String(v)]).filter(r=>r[1].length<400);
+  cur.raw=rows;$('rawn').textContent=rows.length;drawRaw();
+  cur.ai={camera,taken:fmtDate(taken),software:tags.Software||'',hasGps};
+  if(!dims)msg('Your browser can\'t display this photo type (often HEIC on Windows/Android), but the hidden data above was still read. For the AI check and clean copy, convert it to JPEG first.',true);
+  $('out').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function drawRaw(){const q=$('rawq').value.toLowerCase();$('raw').innerHTML=(cur?.raw||[]).filter(r=>!q||r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q)).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')||'<tr><td colspan="2" class="mutep">No tags.</td></tr>';}
+$('rawq').oninput=drawRaw;
+
+function toJpeg(max,q){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{let w=i.naturalWidth,h=i.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);c.toBlob(b=>b?res(b):rej(),'image/jpeg',q);};i.onerror=rej;i.src=cur.url;});}
+
+$('aibtn').onclick=async()=>{
+  if(!cur?.decodable){msg('Convert this photo to JPEG first, then try the AI.',true);return;}
+  const out=$('aiout');out.hidden=false;out.innerHTML='<div class="aiwait"><i></i>The AI is studying the picture…</div>';$('aibtn').disabled=true;
+  try{
+    const blob=await toJpeg(1024,0.82);
+    const image=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob);});
+    const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image,meta:cur.ai})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The AI is busy. Try again in a minute.');
+    const conf={low:'Low confidence',medium:'Medium confidence',high:'High confidence'}[j.place?.confidence]||'';
+    out.innerHTML=`<p class="sum">${esc(j.summary)}</p>
+      <div class="place"><small>BEST GUESS OF WHERE · ${esc(conf)}</small><b>${esc(j.place?.guess||'Not enough clues')}</b><p>${esc(j.place?.why||'')}</p></div>
+      ${j.clues?.length?`<h4 style="font:700 16px Sora;margin:0 0 10px">Clues in the picture</h4><div class="clues">${j.clues.map(c=>`<div><b>${esc(c.clue)}</b><span>${esc(c.tells)}</span></div>`).join('')}</div>`:''}
+      <div class="aicols"><div class="r"><h4>Privacy risks in this photo</h4><ul>${(j.risks||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="t"><h4>Before you post</h4><ul>${(j.tips||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <p class="aifoot">AI can be wrong. It guesses only to country or city level and never tries to identify people. The photo was sent for this check only and not stored.</p>`;
+  }catch(e){out.innerHTML=`<p class="ipmsg bad" style="margin:0">${esc(e.message||'Something went wrong.')}</p>`;}
+  $('aibtn').disabled=false;
+};
+
+$('clean').onclick=async()=>{
+  if(!cur?.decodable){msg('Your browser can\'t open this photo type. Convert it to JPEG first.',true);return;}
+  try{
+    const blob=await toJpeg(8000,0.92);
+    let left=0;try{const t=await exifr.parse(blob,{tiff:true,exif:true,gps:true,xmp:true,iptc:true});left=t?Object.keys(t).length:0;}catch(e){}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=cur.file.name.replace(/\.[^.]+$/,'')+'-clean.jpg';a.click();
+    $('cleanmsg').textContent=left?`Downloaded, but ${left} tag(s) remain. Try again or use another browser.`:'✓ Downloaded. We checked the new copy: 0 hidden tags, no location. The picture itself is unchanged, so still check what it shows.';
+  }catch(e){$('cleanmsg').textContent='Could not make a clean copy of this file.';}
+};
+</script>
+</body>
+</html>
