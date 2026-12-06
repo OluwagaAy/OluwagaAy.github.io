@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book a training · Coach AY</title>
 <link rel="canonical" href="https://coachay.ng/contact.html">
-<meta name="description" content="Request a cybersecurity, AI or governance training from Coach AY, or join a class. Send by WhatsApp or email.">
+<meta name="description" content="Request a cybersecurity, Azure cloud, AI or governance training from Coach AY, or join a class. Send by WhatsApp or email.">
 <meta property="og:title" content="Book a training · Coach AY">
-<meta property="og:description" content="Request a cybersecurity, AI or governance training from Coach AY, or join a class. Send by WhatsApp or email.">
+<meta property="og:description" content="Request a cybersecurity, Azure cloud, AI or governance training from Coach AY, or join a class. Send by WhatsApp or email.">
 <meta property="og:image" content="https://coachay.ng/img/portrait.jpg">
 <meta name="theme-color" content="#06130f">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -73,7 +73,7 @@
 <script>
 {
 const $=s=>document.querySelector(s);
-const opts=['Staff Cyber Awareness','SOC & Incident Response Bootcamp','Ethical Hacking Foundations','CompTIA Security+ / CySA+ / SecurityX','CEH, ISC2 CC & CISSP Prep','ISACA CGEIT','ISO 27001 & GRC Essentials','AI for Productivity','AI Security & Governance','Microsoft Azure & Security Fundamentals'];
+const opts=['Staff Cyber Awareness','SOC & Incident Response Bootcamp','Ethical Hacking Foundations','CompTIA Security+ / CySA+ / SecurityX','CEH, ISC2 CC & CISSP Prep','ISACA CGEIT','ISO 27001 & GRC Essentials','AI for Productivity','AI Security & Governance','Azure Solutions Architecture for Teams','Microsoft Azure & Security Fundamentals'];
 $('#rtopic').innerHTML=opts.map(o=>`<option>${o}</option>`).join('')+'<option value="class">Join a cybersecurity class (individual)</option><option value="other">Something else (describe it)</option>';
 const q=new URLSearchParams(location.search).get('t');
 if(q){if(q==='other'||q==='class')$('#rtopic').value=q;else if(opts.includes(q))$('#rtopic').value=q;}
