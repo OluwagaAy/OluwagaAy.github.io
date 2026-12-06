@@ -63,13 +63,13 @@ async function claude(b64: string, user: string) {
   throw new Error("claude failed");
 }
 async function gemini(b64: string, user: string) {
-  for (const model of ["gemini-flash-latest", "gemini-flash-lite-latest"]) {
+  for (const model of ["gemini-flash-lite-latest", "gemini-flash-latest"]) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GEM_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ inline_data: { mime_type: "image/jpeg", data: b64 } }, { text: user }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.3 } }),
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(25000),
     }).catch(() => null);
     if (!r) continue;
     const j = await r.json().catch(() => ({}));
