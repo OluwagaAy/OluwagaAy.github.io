@@ -8,11 +8,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CV Tailor · MAPELEAD × Coach AY</title>
 <link rel="canonical" href="https://coachay.ng/cv/">
-<meta name="description" content="Free CV tool by Coach AY, for MAPELEAD students and everyone job hunting in tech: put in your CV, pick a job from Coach AY's latest jobs drop, and get a CV tailored to that job in seconds.">
+<meta name="description" content="Fit your CV to a real tech job in 2 minutes, with an ATS match score showing the keywords you cover and miss. Real jobs from Coach AY's daily drop, a real coach, and 1 free tailored CV every week.">
 <script src="config.js"></script>
 <style>
 :root{
-  --bg:#f6f9f7; --card:#fff; --ink:#10201a; --muted:#5b6478; --line:#e3e6ef;
+  --bg:#f7f5ef; --card:#fff; --ink:#10201a; --muted:#5a645f; --line:#e6e2d6; --paper:#f7f5ef; --mint:#19c37d; --deep:#06130f;
   --brand:#0b7a4f; --brand-2:#06130f; --ok:#0f9d58; --warn:#d97706; --bad:#d93025;
   --chip:#e6f7ef; --chip-ok:#e6f6ee; --chip-miss:#fff4e5;
 }
@@ -159,14 +159,138 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
 .sitebar nav a{color:#c9d8d1;text-decoration:none;font:500 14px system-ui;padding:6px 10px;border-radius:8px}
 .sitebar nav a:hover,.sitebar nav a[aria-current]{color:#fff;background:#ffffff1a}
 @media(max-width:560px){.sitebar nav a.hide-s{display:none}}
+
+/* ===== Landing (Dec 2026 redesign): calm paper + deep green, serif display ===== */
+.disp{font-family:"Fraunces",Georgia,"Times New Roman",serif;font-optical-sizing:auto;letter-spacing:-.01em}
+header.top{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
+header.top .wrap{padding:44px 16px 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+header.top h1{font:600 46px/1.06 "Fraunces",Georgia,serif;letter-spacing:-.02em;margin:0 0 14px}
+header.top h1 em{font-style:italic;color:var(--brand)}
+header.top p{opacity:1;color:#36423d;font-size:18px;max-width:560px}
+.badge{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.hcta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 14px}
+.hcta a{text-decoration:none;font-weight:700;border-radius:12px;padding:14px 20px;font-size:16px}
+.hcta .go{background:var(--deep);color:#fff}.hcta .go:hover{background:var(--brand)}
+.hcta .alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.trust{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);margin:0;padding:0;list-style:none}
+.trust li:before{content:"✓ ";color:var(--brand);font-weight:800}
+header.top .acct .who{color:var(--ink)}
+header.top .acct .btn{background:var(--deep);color:#fff!important}
+/* hero visual: a match card */
+.mcard{background:var(--deep);color:#eaf5ef;border-radius:20px;padding:22px;box-shadow:0 24px 60px -20px rgba(6,19,15,.45);position:relative}
+.mcard .jt{font-size:13px;color:#9fb8ad;margin:0 0 2px}.mcard .jn{font-weight:700;font-size:17px;margin:0 0 16px;color:#fff}
+.rings{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.ring{--p:40;--c:#f2a33a;width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#ffffff1f 0);display:grid;place-items:center;flex:none}
+.ring b{width:72px;height:72px;border-radius:50%;background:var(--deep);display:grid;place-items:center;font:700 22px/1 system-ui;color:#fff}
+.ring+small,.rlab{font-size:12px;color:#9fb8ad;text-align:center;display:block;margin-top:6px}
+.arrow{font-size:22px;color:var(--mint)}
+.mcard .kw{display:flex;flex-wrap:wrap;gap:6px}
+.mcard .kw span{font-size:12.5px;border-radius:999px;padding:3px 10px;background:#19c37d22;color:#b9f0d6}
+.mcard .kw span.n{background:var(--mint);color:var(--deep);font-weight:700}
+.mcard .kw span.m{background:#ffffff12;color:#9fb8ad;text-decoration:line-through}
+.mcard .foot{margin:14px 0 0;font-size:12.5px;color:#9fb8ad;border-top:1px solid #ffffff1a;padding-top:10px}
+/* sections */
+.sec{margin:44px 0}
+.sec>h2{font:600 30px/1.15 "Fraunces",Georgia,serif;letter-spacing:-.015em;margin:0 0 6px}
+.sec>.lede{color:var(--muted);margin:0 0 20px;font-size:17px;max-width:680px}
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.why>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.why .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#e6f5ee;font-size:19px;margin-bottom:10px}
+.why h3{margin:0 0 6px;font-size:17px}.why p{margin:0;font-size:15px;color:#3f4a45}
+.why .free{background:var(--deep);color:#eaf5ef;border-color:var(--deep)}.why .free p{color:#b9cfc5}.why .free .ic{background:#19c37d33}
+.why .free b.big{display:block;font:600 30px/1.1 "Fraunces",Georgia,serif;color:#fff;margin:2px 0 6px}
+/* before / after example */
+.ba{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch}
+.bcol{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.bcol.after{border:2px solid var(--brand);box-shadow:0 10px 30px -14px rgba(11,122,79,.35)}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bhead .tag{font:700 12px/1 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bcol.after .bhead .tag{color:var(--brand)}
+.pill{font:800 15px/1 system-ui;border-radius:999px;padding:7px 11px;background:#fff1de;color:#8a4b00}
+.pill.good{background:#e1f6ec;color:#0b6b3c}
+.cvx{font-size:14.5px;line-height:1.5;color:#26302c;background:#fbfaf6;border:1px solid #efece2;border-radius:10px;padding:12px}
+.cvx h4{margin:0 0 4px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cvx p{margin:0 0 10px}.cvx p:last-child{margin:0}
+.cvx mark{background:#d4f3e3;color:inherit;border-radius:3px;padding:0 2px}
+.cvx s{color:#9a948a}
+.bmid{display:grid;place-items:center;font-size:26px;color:var(--brand)}
+.bnote{font-size:14px;color:var(--muted);margin:12px 0 0}
+.bcol>div:last-child{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bcol>div:last-child .chip{white-space:nowrap}
+.howto ol.steps4{padding:0;margin:0}
+/* how it works strip */
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s;list-style:none;padding:0;margin:0}
+.steps4 li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;color:#3f4a45}
+.steps4 li:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--deep);color:#fff;font-weight:700;font-size:13px;margin-bottom:8px}
+.steps4 b{display:block;color:var(--ink);margin-bottom:2px}
+.priv{font-size:14px;color:var(--muted);margin:12px 0 0}
+.toolhead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px;margin-top:44px}
+.toolhead h2{font:600 30px/1.15 "Fraunces",Georgia,serif;margin:0}
+/* ATS score panels */
+.atsline{font-size:18px;margin:2px 0 6px}.atsline b{font-size:22px}
+.kwgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.kwgrid>div{background:#fbfaf6;border:1px solid #efece2;border-radius:12px;padding:12px}
+.kwgrid h4{margin:0 0 6px;font-size:14px}
+.chip.new{background:var(--mint);color:var(--deep);font-weight:700}
+.chip small{opacity:.7;font-weight:600}
+.atsbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.atsbox .baN{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.atsbox .baN .ring{--c:var(--brand);background:conic-gradient(var(--c) calc(var(--p)*1%),#e9e6dc 0);width:84px;height:84px}
+.atsbox .baN .ring b{background:#fff;color:var(--ink);width:66px;height:66px;font-size:20px}
+.atsbox .baN .rlab{color:var(--muted)}
+.atsbox .arrow{color:var(--brand)}
+.atsbox .says{flex:1 1 220px;font-size:16px}
+.checks{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14.5px}
+.checks li.y:before{content:"✓ ";color:var(--ok);font-weight:800}.checks li.n:before{content:"! ";color:var(--warn);font-weight:800}
+details.changes{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.changes summary{cursor:pointer;font-weight:700}
+.chg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.chg>div{font-size:14px;background:#fbfaf6;border:1px solid #efece2;border-radius:10px;padding:10px}
+.chg h5{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chg .aft{border-color:#bfe6d2;background:#f2fbf6}
+body.mapelead header.top{background:#eef0f9}
+body.mapelead .mcard,body.mapelead .why .free{background:#14215b;border-color:#14215b}
+body.mapelead .mcard .ring b{background:#14215b}
+@media (max-width:860px){
+  header.top .wrap{grid-template-columns:1fr;gap:26px;padding:30px 16px 30px}
+  .why{grid-template-columns:1fr 1fr}
+  .steps4{grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+  header.top h1{font-size:34px}
+  header.top p{font-size:16.5px}
+  header.top .wrap{padding-top:70px}
+  .hcta a{flex:1 1 100%;text-align:center}
+  .why,.steps4,.kwgrid,.chg,.checks{grid-template-columns:1fr}
+  .ba{grid-template-columns:1fr}.bmid{transform:rotate(90deg);padding:2px 0}
+  .sec{margin:32px 0}.sec>h2,.toolhead h2{font-size:25px}
+  .modebar button{font-size:14px;padding:9px 4px}
+}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
 </head>
 <body>
 <div class="sitebar"><div class="in"><a class="br" href="../index.html" aria-label="Coach AY home"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg>Coach&nbsp;<span>AY</span></a><nav aria-label="Site"><a href="../index.html" class=hide-s>Home</a><a href="../trainings.html" class=hide-s>Trainings</a><a href="./build.html">CV Builder</a><a href="./" aria-current=page>CV Tailor</a><a href="../contact.html" class=hide-s>Contact</a></nav></div></div>
 <header class="top"><div class="wrap">
-  <span class="mlogo">MAPELEAD</span><span class="badge" id="hBadge">Free · by Coach AY</span>
-  <h1>CV Tailor: one CV, fitted to every job</h1>
-  <p id="hSub">Put in your CV once. Pick a job from Coach AY's latest jobs drop. Get a CV rebuilt for that exact job, ready to save as PDF and send.</p>
+  <div>
+    <span class="mlogo">MAPELEAD</span><span class="badge" id="hBadge">Free · by Coach AY</span>
+    <h1>Fit your CV to a real job.<br><em>Then get a real coach behind it.</em></h1>
+    <p id="hSub">Put in your CV once. Pick a job from Coach AY's latest jobs drop or paste any job ad. Get a CV rebuilt for that exact job, ready to save as PDF and send.</p>
+    <div class="hcta"><a class="go" href="#s1">Tailor my CV free →</a><a class="alt" href="#example">See a before &amp; after</a></div>
+    <ul class="trust"><li>1 free tailored CV every week</li><li>ATS match score</li><li>Only your real experience</li></ul>
+  </div>
+  <div class="mcard" aria-label="Example: match score before and after tailoring">
+    <p class="jt">Example · Job of the Day</p>
+    <p class="jn">SOC Analyst (Tier 1) · Lagos</p>
+    <div class="rings">
+      <div><div class="ring" style="--p:45;--c:#f2a33a"><b>45%</b></div><span class="rlab">Before</span></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div><div class="ring" style="--p:82;--c:#19c37d"><b>82%</b></div><span class="rlab">After tailoring</span></div>
+    </div>
+    <div class="kw"><span>Splunk</span><span>Wireshark</span><span>Security+</span><span class="n">+ Log analysis</span><span class="n">+ MITRE ATT&amp;CK</span><span class="m">Python</span></div>
+    <p class="foot">Matches 82% of this job. Python is still missing, so it goes on the study list instead of on the CV.</p>
+  </div>
 </div></header>
 
 <main class="wrap">
@@ -176,21 +300,161 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
 </div>
 <div class="countdown" id="partnerBox" hidden style="background:#e9fbe9;border-color:#9bd49b"></div>
 <div class="countdown" id="countdown" hidden><div class="msgc" id="cdMsg"></div><div class="clock" id="cdClock"></div><div class="joined" id="joined" hidden></div></div>
-<section class="card deal" id="deal">
-  <h2 id="dealH">🎓 MAPELEAD students get the better deal</h2>
-  <table>
-    <tr><th></th><th>Everyone</th><th class="mp">MAPELEAD students</th></tr>
-    <tr><td>CV Tailor Pro</td><td><span class="proPrice">Paid</span></td><td class="mp">✅ 3 months free if you signed up by 30 Nov</td></tr>
-    <tr><td>A new #JobOfTheDay every day, Monday to Saturday</td><td>On the public channel</td><td class="mp">✅ Straight into your class WhatsApp group</td></tr>
-    <tr><td>Coach AY's mentorship community</td><td>—</td><td class="mp">✅ Included</td></tr>
-    <tr><td>Hands-on training and certification prep</td><td>—</td><td class="mp">✅ Included</td></tr>
-  </table>
-  <div class="cta2" id="dealCta"><span><b>Want the MAPELEAD deal?</b> Join the next MAPELEAD cohort and get all of this.</span><a href="https://mapelead.org" target="_blank" rel="noopener">See the next cohort →</a></div>
+
+<section class="sec" id="why">
+  <h2>More than a CV rewrite</h2>
+  <p class="lede">Plenty of tools can rewrite a CV. CV Tailor also gives you the job to send it to, a coach to check it, and people job hunting alongside you.</p>
+  <div class="why">
+    <div><div class="ic">📌</div><h3>Real jobs, every day</h3><p>Pick from Coach AY's #JobOfTheDay drops: tech roles that are open now, with exactly how to apply. No more guessing what to tailor for.</p></div>
+    <div><div class="ic">🧑🏾‍🏫</div><h3>A real coach</h3><p>When software isn't enough, Coach AY reviews your CV himself or runs a mock interview with you on video.</p></div>
+    <div><div class="ic">🤝</div><h3>A community</h3><p>Follow MAPELEAD Careers and join a mentorship community of people learning and applying for the same kinds of roles.</p></div>
+    <div class="free"><div class="ic">🎁</div><h3>A free plan you can use</h3><b class="big">1 CV a week</b><p>That's about 4 tailored CVs a month, every month, for free. No card needed.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="example">
+  <h2>Before &amp; after</h2>
+  <p class="lede">Here's what tailoring does to one CV for one job. We reorder and reword what's already true. A new skill is added only when you tick it as something you've really done.</p>
+  <div class="ba">
+    <div class="bcol">
+      <div class="bhead"><span class="tag">Before</span><span class="pill">Matches 45%</span></div>
+      <div class="cvx">
+        <h4>Profile</h4><p>Hardworking graduate looking for a challenging position in a reputable organisation where I can grow my career.</p>
+        <h4>Certifications</h4><p>CompTIA Security+</p>
+        <h4>Skills</h4><p>Microsoft Office · Teamwork · Customer service · Linux · Wireshark · Splunk</p>
+        <h4>Experience</h4><p>• Handled customer complaints and IT issues<br>• Reviewed logs in Splunk during TryHackMe SOC labs</p>
+      </div>
+      <div><b class="warn" style="font-size:14px">Missing:</b> <span class="chip miss">Log analysis</span> <span class="chip miss">MITRE ATT&amp;CK</span> <span class="chip miss">Incident response</span> <span class="chip miss">Python</span></div>
+    </div>
+    <div class="bmid" aria-hidden="true">→</div>
+    <div class="bcol after">
+      <div class="bhead"><span class="tag">After · for SOC Analyst</span><span class="pill good">Matches 82%</span></div>
+      <div class="cvx">
+        <h4>Profile</h4><p><mark>Hands-on SOC Analyst candidate with practical skills in Splunk, Wireshark and log analysis, holding CompTIA Security+.</mark> <s>Hardworking graduate looking for a challenging position…</s></p>
+        <h4>Skills</h4><p><mark>Splunk · Wireshark · Log analysis · MITRE ATT&amp;CK · Incident response</mark> · Linux · Microsoft Office</p>
+        <h4>Experience</h4><p>• <mark>Reviewed logs in Splunk during TryHackMe SOC labs</mark> <span class="note">(moved to the top)</span><br>• Handled customer complaints and IT issues</p>
+      </div>
+      <div><b class="ok" style="font-size:14px">Covered:</b> <span class="chip ok">Splunk</span> <span class="chip ok">Wireshark</span> <span class="chip new">Log analysis</span> <span class="chip new">MITRE ATT&amp;CK</span> <span class="chip new">Incident response</span></div>
+    </div>
+  </div>
+  <p class="bnote">Example CV with made-up details. Python stays off the CV because this person hasn't used it yet, so it goes on their study list.</p>
+</section>
+
+<section class="sec howto" id="how">
+  <h2>How it works</h2>
+  <p class="lede">About 2 minutes, start to finish.</p>
+  <ol class="steps4">
+    <li><b>Add your CV</b>Upload a PDF or Word file, or paste the text.</li>
+    <li><b>Pick a job</b>From the latest jobs drop, or paste any job ad.</li>
+    <li><b>See your match</b>Your ATS score, the keywords you cover and the ones you're missing.</li>
+    <li><b>Download</b>A tailored CV in 3 designs, plus the application email.</li>
+  </ol>
+  <p class="priv">🔒 Your CV stays in this browser on your phone or laptop. It's only stored online if you switch on <b>"Save my CV to my account"</b>. Your account details are kept private by <span class="orgName">Coach AY</span> and never shared with other students.</p>
+</section>
+
+<div class="toolhead"><h2>Tailor your CV</h2><span class="note">Free plan: 1 tailored CV a week</span></div>
+<div class="builderCta"><span><b>🆕 No CV yet, or yours needs a fresh start?</b> Build one from scratch in 10 minutes with the free CV Builder.</span><a href="build.html">Open CV Builder →</a></div>
+
+<!-- STEP 1 -->
+<section class="card" id="s1">
+  <h2><span class="step">1</span> Add your CV</h2>
+  <p class="sub">PDF, Word (.docx) or plain text. Already used this before? Your CV is loaded below.</p>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload your CV file">
+    <b>📄 Tap to upload your CV</b><br><span class="note">or drag and drop it here (PDF / DOCX / TXT)</span>
+    <input type="file" id="file" accept=".pdf,.docx,.txt" class="hidden">
+  </div>
+  <div class="or">or paste it</div>
+  <textarea id="raw" placeholder="Paste your whole CV here…"></textarea>
+  <div class="btns"><button class="btn" id="parseBtn">Read my CV</button><button class="btn ghost small" id="sampleBtn">Just looking? Try a sample CV</button><span class="note" id="parseMsg"></span></div>
+
+  <div id="fields" class="hidden">
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <p class="sub"><b>Check these boxes.</b> We split your CV into sections. Fix anything that landed in the wrong place.</p>
+    <div class="row">
+      <div><label for="f_name">Full name</label><input type="text" id="f_name"></div>
+      <div><label for="f_contact">Contact line (location · phone · email · LinkedIn)</label><input type="text" id="f_contact"></div>
+    </div>
+    <label for="f_summary">Profile / summary</label><textarea id="f_summary" style="min-height:80px"></textarea>
+    <label for="f_skills">Skills &amp; tools (comma separated)</label><textarea id="f_skills" style="min-height:70px"></textarea>
+    <label for="f_certs">Certifications (one per line)</label><textarea id="f_certs" style="min-height:60px"></textarea>
+    <label for="f_exp">Work experience (job title line, then one bullet per line starting with "-")</label><textarea id="f_exp" style="min-height:150px"></textarea>
+    <label for="f_proj">Projects / home lab (one per line)</label><textarea id="f_proj" style="min-height:80px"></textarea>
+    <label for="f_edu">Education (one per line)</label><textarea id="f_edu" style="min-height:60px"></textarea>
+    <div class="btns"><button class="btn" id="saveBtn">Save &amp; go to step 2 →</button><button class="btn ghost small" id="clearBtn">Start over</button></div>
+  </div>
+</section>
+
+<!-- STEP 2 -->
+<section class="card" id="s2">
+  <h2><span class="step">2</span> Pick the job</h2>
+  <p class="sub" id="dropInfo">Loading Coach AY's latest jobs…</p>
+  <div class="cats" id="catBar"></div>
+  <label for="jobSel">Job from the latest drops</label>
+  <select id="jobSel"><option value="">Loading…</option></select>
+  <div class="or">or</div>
+  <label for="jobPaste">Paste any other job ad (title on the first line)</label>
+  <textarea id="jobPaste" style="min-height:90px" placeholder="e.g. IT Support Officer&#10;We need someone with Windows, Microsoft 365, Active Directory, CompTIA A+…"></textarea>
+  <div id="jobBox" class="jobbox hidden"></div>
+  <div class="btns"><button class="btn" id="tailorBtn">Tailor my CV for this job →</button></div>
+</section>
+
+<!-- STEP 3 -->
+<section class="card hidden" id="s3">
+  <h2><span class="step">3</span> Your ATS match</h2>
+  <p class="atsline">Your CV matches <b id="scoreLine">0%</b> of this job</p>
+  <div class="score"><div class="scorenum" id="scoreNum">0%</div><div class="meter"><i id="scoreBar"></i></div></div>
+  <p class="note" id="scoreTxt"></p>
+  <p class="note" id="atsHow">How we score: we find the skills, tools and certifications in the job ad the way an applicant tracking system (ATS) does, then check your CV for each one. Must-haves count double; "nice to have" extras count once.</p>
+  <div class="kwgrid">
+    <div><h4 class="ok">✔ Covered (<span id="haveN">0</span>)</h4><div class="chips" id="have"></div></div>
+    <div><h4 class="warn">✚ Missing (<span id="missN">0</span>)</h4><div class="chips" id="missChips"></div></div>
+  </div>
+  <div id="missWrap"><b class="warn">✚ The job asks for these. Tick only the ones you have really used (lab, class or work):</b>
+    <div class="miss-list" id="miss"></div>
+    <p class="note">Don't tick what you can't talk about in an interview. For the rest, they're your study list. Add them to your home lab and your next CV will show them.</p>
+  </div>
+  <div class="btns"><button class="btn" id="buildBtn">Build my tailored CV →</button></div>
+</section>
+
+<!-- STEP 4 -->
+<section class="card hidden" id="s4">
+  <h2><span class="step">4</span> Your tailored CV</h2>
+  <p class="sub">Click any text on the CV to edit it. Then download.</p>
+  <div class="btns">
+    <button class="btn" id="pdfBtn">⬇ Download PDF</button>
+    <button class="btn ghost" id="copyBtn">Copy as text</button>
+    <button class="btn ghost" id="emailBtn">Copy application email</button>
+  </div>
+  <p class="note" id="pdfHint">Tap <b>Download PDF</b>, then choose <b>"Save as PDF"</b> as the printer. If you see a date or web address on the page, switch off <b>"Headers and footers"</b> under More settings. File name to use: <b id="fname"></b></p>
+  <b>Pick a design</b>
+  <div class="tpls" id="tpls"><button class="tpl on" data-t="classic"><i></i>Classic</button><button class="tpl" data-t="modern"><i class="m"></i>Modern</button><button class="tpl" data-t="bold"><i class="b"></i>Bold</button></div>
+  <div id="cvwrap"><div id="cv" class="t-classic"></div></div>
+  <p class="edit-hint">✏️ Tap any line on the CV to edit it. Pick your design first: switching designs resets your edits.</p>
+  <div class="atsbox" id="atsBox">
+    <div class="baN">
+      <div><div class="ring" id="ringB" style="--p:0;--c:#f2a33a"><b id="atsB">0%</b></div><span class="rlab">Before</span></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div><div class="ring" id="ringA" style="--p:0"><b id="atsA">0%</b></div><span class="rlab">After tailoring</span></div>
+      <p class="says" id="atsSays"></p>
+    </div>
+    <div class="kwgrid">
+      <div><h4 class="ok">✔ Keywords covered (<span id="aHaveN">0</span>)</h4><div class="chips" id="aHave"></div></div>
+      <div><h4 class="warn">✚ Still missing (<span id="aMissN">0</span>)</h4><div class="chips" id="aMiss"></div></div>
+    </div>
+    <ul class="checks" id="atsChecks"></ul>
+    <p class="note" style="margin:8px 0 0">The score updates as you edit the CV above.</p>
+    <details class="changes"><summary>See what changed</summary><div id="changes"></div></details>
+  </div>
+  <div class="jobbox" id="applyBox"></div>
+  <div class="card" style="margin-top:14px">
+    <b>Before you hit send</b>
+    <ul class="tips" id="tips"></ul>
+    <p class="note" style="margin:8px 0 0">📣 A new #JobOfTheDay every day, Monday to Saturday: <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b" target="_blank" rel="noopener">follow MAPELEAD Careers on WhatsApp</a>.</p>
+  </div>
 </section>
 
 
-<div class="builderCta"><span><b>🆕 No CV yet, or yours needs a fresh start?</b> Build one from scratch in 10 minutes with the free CV Builder.</span><a href="build.html">Open CV Builder →</a></div>
-
+<div class="sec">
 <section class="card" id="plans">
   <h2>💳 Plans</h2>
   <p class="sub" id="plansSub"></p>
@@ -241,94 +505,17 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40p
   </div>
   <p class="note" id="payNote"></p>
 </section>
-
-<section class="card howto">
-  <h2>How to use it (2 minutes)</h2>
-  <ol>
-    <li><b>Add your CV</b>: upload your PDF or Word file, or paste the text. Check the boxes it fills in and fix anything that looks off.</li>
-    <li><b>Pick a job</b> from the latest jobs drop, or paste any job ad you found.</li>
-    <li><b>Review the match</b>: see which skills the employer wants that your CV already shows, and tick any missing ones you <u>truly</u> have.</li>
-    <li><b>Download your tailored CV</b> as PDF. Click anywhere on the preview to edit before you download. Then apply exactly how the job says.</li>
-  </ol>
-  <p class="note">🔒 Your CV stays in this browser on your phone or laptop. It's only stored online if you switch on <b>"Save my CV to my account"</b>. Your account details are kept private by <span class="orgName">Coach AY</span> and never shared with other students. See the privacy notice at the bottom of the page.</p>
-</section>
-
-<!-- STEP 1 -->
-<section class="card" id="s1">
-  <h2><span class="step">1</span> Add your CV</h2>
-  <p class="sub">PDF, Word (.docx) or plain text. Already used this before? Your CV is loaded below.</p>
-  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload your CV file">
-    <b>📄 Tap to upload your CV</b><br><span class="note">or drag and drop it here (PDF / DOCX / TXT)</span>
-    <input type="file" id="file" accept=".pdf,.docx,.txt" class="hidden">
-  </div>
-  <div class="or">or paste it</div>
-  <textarea id="raw" placeholder="Paste your whole CV here…"></textarea>
-  <div class="btns"><button class="btn" id="parseBtn">Read my CV</button><button class="btn ghost small" id="sampleBtn">Just looking? Try a sample CV</button><span class="note" id="parseMsg"></span></div>
-
-  <div id="fields" class="hidden">
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-    <p class="sub"><b>Check these boxes.</b> We split your CV into sections. Fix anything that landed in the wrong place.</p>
-    <div class="row">
-      <div><label for="f_name">Full name</label><input type="text" id="f_name"></div>
-      <div><label for="f_contact">Contact line (location · phone · email · LinkedIn)</label><input type="text" id="f_contact"></div>
-    </div>
-    <label for="f_summary">Profile / summary</label><textarea id="f_summary" style="min-height:80px"></textarea>
-    <label for="f_skills">Skills &amp; tools (comma separated)</label><textarea id="f_skills" style="min-height:70px"></textarea>
-    <label for="f_certs">Certifications (one per line)</label><textarea id="f_certs" style="min-height:60px"></textarea>
-    <label for="f_exp">Work experience (job title line, then one bullet per line starting with "-")</label><textarea id="f_exp" style="min-height:150px"></textarea>
-    <label for="f_proj">Projects / home lab (one per line)</label><textarea id="f_proj" style="min-height:80px"></textarea>
-    <label for="f_edu">Education (one per line)</label><textarea id="f_edu" style="min-height:60px"></textarea>
-    <div class="btns"><button class="btn" id="saveBtn">Save &amp; go to step 2 →</button><button class="btn ghost small" id="clearBtn">Start over</button></div>
-  </div>
-</section>
-
-<!-- STEP 2 -->
-<section class="card" id="s2">
-  <h2><span class="step">2</span> Pick the job</h2>
-  <p class="sub" id="dropInfo">Loading Coach AY's latest jobs…</p>
-  <div class="cats" id="catBar"></div>
-  <label for="jobSel">Job from the latest drops</label>
-  <select id="jobSel"><option value="">Loading…</option></select>
-  <div class="or">or</div>
-  <label for="jobPaste">Paste any other job ad (title on the first line)</label>
-  <textarea id="jobPaste" style="min-height:90px" placeholder="e.g. IT Support Officer&#10;We need someone with Windows, Microsoft 365, Active Directory, CompTIA A+…"></textarea>
-  <div id="jobBox" class="jobbox hidden"></div>
-  <div class="btns"><button class="btn" id="tailorBtn">Tailor my CV for this job →</button></div>
-</section>
-
-<!-- STEP 3 -->
-<section class="card hidden" id="s3">
-  <h2><span class="step">3</span> Your match</h2>
-  <div class="score"><div class="scorenum" id="scoreNum">0%</div><div class="meter"><i id="scoreBar"></i></div></div>
-  <p class="note" id="scoreTxt"></p>
-  <div><b class="ok">✔ Already on your CV</b><div class="chips" id="have"></div></div>
-  <div id="missWrap"><b class="warn">✚ The job asks for these. Tick only the ones you have really used (lab, class or work):</b>
-    <div class="miss-list" id="miss"></div>
-    <p class="note">Don't tick what you can't talk about in an interview. For the rest, they're your study list. Add them to your home lab and your next CV will show them.</p>
-  </div>
-  <div class="btns"><button class="btn" id="buildBtn">Build my tailored CV →</button></div>
-</section>
-
-<!-- STEP 4 -->
-<section class="card hidden" id="s4">
-  <h2><span class="step">4</span> Your tailored CV</h2>
-  <p class="sub">Click any text on the CV to edit it. Then download.</p>
-  <div class="btns">
-    <button class="btn" id="pdfBtn">⬇ Download PDF</button>
-    <button class="btn ghost" id="copyBtn">Copy as text</button>
-    <button class="btn ghost" id="emailBtn">Copy application email</button>
-  </div>
-  <p class="note" id="pdfHint">Tap <b>Download PDF</b>, then choose <b>"Save as PDF"</b> as the printer. If you see a date or web address on the page, switch off <b>"Headers and footers"</b> under More settings. File name to use: <b id="fname"></b></p>
-  <b>Pick a design</b>
-  <div class="tpls" id="tpls"><button class="tpl on" data-t="classic"><i></i>Classic</button><button class="tpl" data-t="modern"><i class="m"></i>Modern</button><button class="tpl" data-t="bold"><i class="b"></i>Bold</button></div>
-  <div id="cvwrap"><div id="cv" class="t-classic"></div></div>
-  <p class="edit-hint">✏️ Tap any line on the CV to edit it. Pick your design first: switching designs resets your edits.</p>
-  <div class="jobbox" id="applyBox"></div>
-  <div class="card" style="margin-top:14px">
-    <b>Before you hit send</b>
-    <ul class="tips" id="tips"></ul>
-    <p class="note" style="margin:8px 0 0">📣 A new #JobOfTheDay every day, Monday to Saturday: <a href="https://whatsapp.com/channel/0029Vb9TBjV5EjxyhC8jKi2b" target="_blank" rel="noopener">follow MAPELEAD Careers on WhatsApp</a>.</p>
-  </div>
+</div>
+<section class="card deal" id="deal">
+  <h2 id="dealH">🎓 MAPELEAD students get the better deal</h2>
+  <table>
+    <tr><th></th><th>Everyone</th><th class="mp">MAPELEAD students</th></tr>
+    <tr><td>CV Tailor Pro</td><td><span class="proPrice">Paid</span></td><td class="mp">✅ 3 months free if you signed up by 30 Nov</td></tr>
+    <tr><td>A new #JobOfTheDay every day, Monday to Saturday</td><td>On the public channel</td><td class="mp">✅ Straight into your class WhatsApp group</td></tr>
+    <tr><td>Coach AY's mentorship community</td><td>—</td><td class="mp">✅ Included</td></tr>
+    <tr><td>Hands-on training and certification prep</td><td>—</td><td class="mp">✅ Included</td></tr>
+  </table>
+  <div class="cta2" id="dealCta"><span><b>Want the MAPELEAD deal?</b> Join the next MAPELEAD cohort and get all of this.</span><a href="https://mapelead.org" target="_blank" rel="noopener">See the next cohort →</a></div>
 </section>
 
 </main>
@@ -607,42 +794,96 @@ $("catBar").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; CAT=
 $("jobSel").onchange=()=>{ $("jobPaste").value=""; showJob(); };
 $("jobPaste").oninput=showJob;
 
-/* ---------- STEP 3: matching ---------- */
+/* ---------- STEP 3: ATS match score ---------- */
+// Weighted like an ATS: skills in the title / "They want" line are must-haves (count 2),
+// skills only in the "Plus" line are nice-to-haves (count 1). Soft skills are ignored.
+function jobWeights(j){
+  const must=findKw([j.title,j.want].join(" ")).filter(k=>k.cat!=="soft");
+  const plus=findKw(j.plus||"").filter(k=>k.cat!=="soft"&&!must.includes(k));
+  return [...must.map(k=>({k,w:2})),...plus.map(k=>({k,w:1}))];
+}
+function atsScore(text,jw){
+  const tot=jw.reduce((s,x)=>s+x.w,0), have=jw.filter(x=>x.k.rx.test(text));
+  const got=have.reduce((s,x)=>s+x.w,0);
+  return {pct:tot?Math.round(got/tot*100):0, have:have.map(x=>x.k), miss:jw.filter(x=>!x.k.rx.test(text)).map(x=>x.k)};
+}
+const scoreCol=p=>p>=70?"var(--ok)":p>=40?"var(--warn)":"var(--bad)";
+const chipsHtml=(a,cls,jw,newOnes=[])=>a.map(k=>{ const must=(jw.find(x=>x.k===k)||{}).w===2; return `<span class="chip ${newOnes.includes(k)?"new":cls}">${newOnes.includes(k)?"+ ":""}${esc(k.name)}${must?"":" <small>nice to have</small>"}</span>`; }).join("");
 let MATCH=null;
+function setScore(pct){
+  $("scoreNum").textContent=pct+"%"; $("scoreLine").textContent=pct+"%";
+  setTimeout(()=>$("scoreBar").style.width=pct+"%",50); $("scoreBar").style.background=scoreCol(pct); $("scoreLine").style.color=scoreCol(pct);
+}
 $("tailorBtn").onclick=()=>{
   const f=readFields(); if(!f.name){ alert("First add your CV in step 1 and press Save."); $("s1").scrollIntoView({behavior:"smooth"}); return; }
   store.set("cvt_fields",f);
   const j=currentJob(); if(!j){ alert("Pick a job or paste a job ad."); return; }
-  const jobText=[j.title,j.want,j.plus].join(" ");
-  const cvText=[f.summary,f.skills.join(" "),f.certs.join(" "),f.exp,f.proj.join(" "),f.edu.join(" ")].join(" ");
-  const jk=findKw(jobText).filter(k=>k.cat!=="soft");
-  const have=jk.filter(k=>k.rx.test(cvText)), miss=jk.filter(k=>!k.rx.test(cvText));
-  MATCH={job:j,jk,have,miss,f};
-  const pct=jk.length?Math.round(have.length/jk.length*100):0;
-  $("scoreNum").textContent=pct+"%"; setTimeout(()=>$("scoreBar").style.width=pct+"%",50);
-  $("scoreBar").style.background=pct>=70?"var(--ok)":pct>=40?"var(--warn)":"var(--bad)";
-  $("scoreTxt").textContent= jk.length? (pct>=70?"Strong match. Apply today.": pct>=40?"Good start. Recruiters say ~70% of the requirements is enough to apply.":"Low match for now. Apply if you can show the basics, and use the list below as your study plan.") : "We couldn't spot specific tools in this ad. Your CV will still be cleaned up and focused on the job title.";
-  $("have").innerHTML=have.map(k=>`<span class="chip ok">${esc(k.name)}</span>`).join("")||'<span class="note">None yet</span>';
+  const cvText=[f.name,f.contact,f.summary,f.skills.join(" "),f.certs.join(" "),f.exp,f.proj.join(" "),f.edu.join(" ")].join(" ");
+  const jw=jobWeights(j), jk=jw.map(x=>x.k), sc=atsScore(cvText,jw);
+  const have=sc.have, miss=sc.miss, pct=sc.pct;
+  MATCH={job:j,jk,jw,have,miss,f,cvText,base:pct};
+  setScore(pct);
+  $("scoreTxt").textContent= jk.length? (pct>=70?"Strong match. Apply today.": pct>=40?"Good start. Recruiters say ~70% of the requirements is enough to apply.":"Low match for now. Apply if you can show the basics, and use the missing list as your study plan.") : "We couldn't spot specific tools in this ad. Your CV will still be cleaned up and focused on the job title.";
+  $("haveN").textContent=have.length; $("missN").textContent=miss.length;
+  $("have").innerHTML=chipsHtml(have,"ok",jw)||'<span class="note">None yet</span>';
+  $("missChips").innerHTML=chipsHtml(miss,"miss",jw)||'<span class="note">Nothing missing 🎉</span>';
   $("miss").innerHTML=miss.map((k,i)=>`<label><input type="checkbox" value="${i}"> ${esc(k.name)}</label>`).join("");
-  MATCH.base=pct; $("miss").onchange=liveScore;
+  $("miss").onchange=liveScore;
   show("missWrap",miss.length>0); show("s3"); show("s4",false);
   $("s3").scrollIntoView({behavior:"smooth"});
 };
 
 function liveScore(){
-  const n=MATCH.have.length+document.querySelectorAll("#miss input:checked").length;
-  const pct=MATCH.jk.length?Math.round(n/MATCH.jk.length*100):0;
-  $("scoreNum").textContent=pct+"%"; $("scoreBar").style.width=pct+"%";
-  $("scoreBar").style.background=pct>=70?"var(--ok)":pct>=40?"var(--warn)":"var(--bad)";
+  const ticked=[...document.querySelectorAll("#miss input:checked")].map(c=>MATCH.miss[+c.value].name);
+  const pct=atsScore(MATCH.cvText+" "+ticked.join(" , "),MATCH.jw).pct;
+  setScore(pct);
   $("scoreTxt").textContent= pct>MATCH.base ? `Your match went from ${MATCH.base}% to ${pct}% 🚀 ${pct>=70?"Strong match. Apply today.":"Good. ~70% of the requirements is enough to apply."}` : $("scoreTxt").textContent;
 }
+/* After tailoring: score the CV exactly as it will be sent (including the student's own edits) */
+function atsAfter(){
+  if(!MATCH||!CVDOC) return;
+  const txt=$("cv").innerText, sc=atsScore(txt,MATCH.jw), before=MATCH.base;
+  const ring=(id,n,p,c)=>{ $(n).textContent=p+"%"; $(id).style.setProperty("--p",p); if(c) $(id).style.setProperty("--c",c); };
+  ring("ringB","atsB",before,"#f2a33a"); ring("ringA","atsA",sc.pct,sc.pct>=70?"#0f9d58":sc.pct>=40?"#d97706":"#d93025");
+  const added=sc.have.filter(k=>!MATCH.have.includes(k));
+  $("atsSays").innerHTML = !MATCH.jk.length ? "This ad doesn't name specific tools, so there's no keyword score. Your CV is still focused on the job title."
+    : sc.pct>before ? `Your tailored CV <b>matches ${sc.pct}% of this job</b>, up from ${before}%.`
+    : `Your tailored CV <b>matches ${sc.pct}% of this job</b>. The matching skills now sit at the top, where recruiters and ATS look first. To raise the score, tick skills you have really used in step 3.`;
+  $("aHaveN").textContent=sc.have.length; $("aMissN").textContent=sc.miss.length;
+  $("aHave").innerHTML=chipsHtml(sc.have,"ok",MATCH.jw,added)||'<span class="note">None yet</span>';
+  $("aMiss").innerHTML=chipsHtml(sc.miss,"miss",MATCH.jw)||'<span class="note">Nothing missing 🎉</span>';
+  // simple ATS readability checks
+  const d=CVDOC, tl=cleanTitle(MATCH.job.title).toLowerCase();
+  const checks=[
+    [/[\w.+-]+@[\w-]+\.[\w.]+/.test(d.contact),"Email address on the CV"],
+    [/\+?\d[\d\s-]{7,}/.test(d.contact),"Phone number on the CV"],
+    [tl && d.headline.toLowerCase().includes(tl),"Job title in your headline"],
+    [d.exp.length>0||d.proj.length>0,"Experience or projects section"],
+    [d.skills.length>=5,"At least 5 skills listed"],
+    [d.exp.flatMap(e=>e.bullets).some(b=>/\d/.test(b)),"Numbers in your experience bullets"],
+    [true,"Standard section headings ATS can read"],
+    [true,"Real text, not an image (PDF from this page)"]
+  ];
+  $("atsChecks").innerHTML=checks.map(([ok,t])=>`<li class="${ok?"y":"n"}">${t}</li>`).join("");
+  // what changed
+  const f=MATCH.f, firstBullets=parseExp(f.exp).map(e=>e.bullets[0]).join("|"), nowFirst=d.exp.map(e=>e.bullets[0]).join("|");
+  $("changes").innerHTML=`<div class="chg"><div><h5>Profile before</h5>${esc(f.summary||"(empty)")}</div><div class="aft"><h5>Profile after</h5>${esc(d.summary)}</div></div>
+   <div class="chg"><div><h5>Skills before</h5>${esc(f.skills.join(" · ")||"(empty)")}</div><div class="aft"><h5>Skills after (job matches first)</h5>${esc(d.skills.join(" · "))}</div></div>
+   <ul class="tips" style="margin:10px 0 0">
+    <li>New headline: <b>${esc(d.headline)}</b></li>
+    ${firstBullets!==nowFirst?"<li>Experience bullets reordered so the ones that match this job come first.</li>":""}
+    ${MATCH.added&&MATCH.added.length?`<li>Added because you ticked them as real: ${MATCH.added.map(k=>esc(k.name)).join(", ")}.</li>`:""}
+    ${d.projFirst?"<li>Projects moved above experience, because they match this job better.</li>":""}
+    <li>Nothing was invented: every line comes from your CV or a skill you ticked.</li></ul>`;
+}
+let atsT=null; $("cv").addEventListener("input",()=>{ clearTimeout(atsT); atsT=setTimeout(atsAfter,400); });
 /* ---------- STEP 4: build tailored CV ---------- */
 function cleanTitle(t){ return t.replace(/\(.*?\)/g,"").replace(/\b(senior|sr\.?|lead|level\s*\d|l\d|ii|iii)\b/ig,"").replace(/\s{2,}/g," ").trim(); }
 function score(text,kws){ return kws.reduce((s,k)=>s+(k.rx.test(text)?1:0),0); }
 $("buildBtn").onclick=()=>{
   const {job,have,miss,f}=MATCH;
   const added=[...document.querySelectorAll("#miss input:checked")].map(c=>miss[+c.value]);
-  const owned=[...have,...added];
+  const owned=[...have,...added]; MATCH.added=added;
   const role=cleanTitle(job.title)||job.title;
   const tools=owned.filter(k=>k.cat==="tool"||k.cat==="skill").map(k=>k.name);
   const sumTxt=(f.summary||"");
@@ -678,7 +919,7 @@ $("buildBtn").onclick=()=>{
   const closing=job.company?pick([` Keen to bring this to ${job.company}.`,` Ready to contribute at ${job.company} from day one.`,` Looking to put these skills to work for ${job.company}.`,` Excited to support the team at ${job.company}.`,""],3):"";
   const summary=(lead+" "+own.slice(0,2).join(" ")+closing).replace(/\s+/g," ").trim();
   // skills: job-matched first
-  const matchedNames=owned.filter(k=>k.cat==="tool"||k.cat==="skill"||k.cat==="framework").map(k=>k.name);
+  const matchedNames=owned.filter(k=>k.cat==="tool"||k.cat==="skill"||k.cat==="framework"||k.cat==="proof").map(k=>k.name);
   const otherSkills=f.skills.filter(s=>!owned.some(k=>k.rx.test(s)));
   const skillsLine=[...new Set([...matchedNames,...otherSkills])].slice(0,18);
   // certs: requested first
@@ -712,7 +953,7 @@ $("buildBtn").onclick=()=>{
   tips.push(`Name the file <b>${esc(fn)}.pdf</b> and send it as PDF, never Word.`);
   if(email.length) tips.push("Email applications: use the exact subject line and keep the email body to 3–4 lines. Use the \"Copy application email\" button.");
   $("tips").innerHTML=tips.map(t=>`<li>${t}</li>`).join("");
-  show("s4"); renderCV(); $("s4").scrollIntoView({behavior:"smooth"});
+  show("s4"); renderCV(); atsAfter(); $("s4").scrollIntoView({behavior:"smooth"});
 };
 let CVDOC=null, TPL=store.get("cvt_tpl")||"classic";
 function renderCV(){
@@ -752,7 +993,7 @@ function scaleCV(){
   cv.style.transform=`scale(${k})`; w.style.width=avail+"px"; w.style.height=Math.ceil(cv.offsetHeight*k)+"px";
 }
 window.addEventListener("resize",()=>{ if(CVDOC) scaleCV(); });
-$("tpls").onclick=e=>{ const b=e.target.closest(".tpl"); if(!b) return; TPL=b.dataset.t; store.set("cvt_tpl",TPL); renderCV(); };
+$("tpls").onclick=e=>{ const b=e.target.closest(".tpl"); if(!b) return; TPL=b.dataset.t; store.set("cvt_tpl",TPL); renderCV(); atsAfter(); };
 function certsOwnedFn(o){ return o.filter(k=>k.cat==="cert").map(k=>k.name); }
 function listJoin(a){ return a.length<=1?(a[0]||""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
 $("pdfBtn").onclick=()=>{
