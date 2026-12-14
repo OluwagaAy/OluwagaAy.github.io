@@ -63,7 +63,7 @@ p{margin:0}
 .hero .kicker{color:var(--em)}
 .hero-home .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:48px;align-items:center;padding-block:clamp(56px,8vw,104px)}
 .hero-home h1 span{color:var(--em)}
-.portrait{position:relative;max-width:420px;justify-self:end;width:100%}
+.portrait{position:relative;max-width:500px;justify-self:end;width:100%}
 .portrait img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 22%;border-radius:24px;box-shadow:0 30px 70px #000a}
 /* hero photo deck */
 .deck{position:relative;aspect-ratio:4/5;border-radius:24px;overflow:hidden;box-shadow:0 30px 70px #000a,0 0 0 1px #ffffff14;background:#0b1c16;isolation:isolate;touch-action:pan-y}

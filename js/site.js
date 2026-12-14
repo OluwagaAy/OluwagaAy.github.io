@@ -47,7 +47,7 @@ const PAL=D.pal.map(h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),par
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W,H,DPR,P=[],mouse={x:-1e4,y:-1e4,on:false};
 function layout(){const r=C.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;C.width=W*DPR;C.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
-  const a=D.aspect,fill=.94;let pw,ph;if(W/H>a){ph=H*fill;pw=ph*a;}else{pw=W*fill;ph=pw/a;}
+  const a=D.aspect,fill=1.12;let pw,ph;if(W/H>a){ph=H*fill;pw=ph*a;}else{pw=W*fill;ph=pw/a;}
   const ox=(W-pw)/2,oy=(H-ph)/2,keep=P;
   P=D.pts.map((p,i)=>{const o=keep[i],tx=ox+p[0]*pw,ty=oy+p[1]*ph,c=PAL[p[2]];
     return{x:o?o.x:W/2+(Math.random()-.5)*W*1.4,y:o?o.y:H/2+(Math.random()-.5)*H*1.4,tx,ty,vx:0,vy:0,r:c[0],g:c[1],b:c[2]};});
