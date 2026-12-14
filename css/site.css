@@ -89,6 +89,9 @@ p{margin:0}
 .pill{position:absolute;z-index:4;left:-18px;bottom:26px;display:flex;gap:10px;align-items:center;background:#fff;color:var(--txt);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.35;box-shadow:0 14px 40px #0006}
 .pill b{display:block}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--em);box-shadow:0 0 0 4px #19c37d40;flex:none}
+/* hero particle portrait */
+.pcloud{position:relative;aspect-ratio:1/1;border-radius:24px;overflow:hidden;background:radial-gradient(120% 120% at 50% 38%,#0c241d,#071510 72%);box-shadow:0 30px 70px #000a,0 0 0 1px #ffffff14;isolation:isolate}
+.pcloud canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .hero-page .wrap{padding-block:clamp(44px,6vw,76px)}
 .hero-page h1{font-size:clamp(32px,4.6vw,52px)}
 @media(max-width:860px){.hero-home .wrap{grid-template-columns:minmax(0,1fr)}.portrait{justify-self:start;max-width:340px}.pill{left:12px}}
