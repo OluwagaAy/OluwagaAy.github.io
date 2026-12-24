@@ -5,12 +5,13 @@ const D=window.AY_PORTRAIT,ctx=C.getContext('2d');
 const PAL=D.pal.map(h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let live=false,W,H,DPR,P=[],mouse={x:-1e4,y:-1e4,on:false};
-function layout(){const r=C.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;C.width=W*DPR;C.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+function layout(){const r=C.getBoundingClientRect();if(!r.width||(r.width===W&&r.height===H&&P.length))return; /* phones fire resize when the address bar hides */
+  DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;C.width=W*DPR;C.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
   const a=D.aspect,fill=1.12;let pw,ph;if(W/H>a){ph=H*fill;pw=ph*a;}else{pw=W*fill;ph=pw/a;}
   const ox=(W-pw)/2,oy=(H-ph)/2,keep=P;
   P=D.pts.map((p,i)=>{const o=keep[i],tx=ox+p[0]*pw,ty=oy+p[1]*ph,c=PAL[p[2]];
     return{x:o?o.x:W/2+(Math.random()-.5)*W*1.4,y:o?o.y:H/2+(Math.random()-.5)*H*1.4,tx,ty,vx:0,vy:0,r:c[0],g:c[1],b:c[2]};});
-  if(reduce){P.forEach(p=>{p.x=p.tx;p.y=p.ty;});draw();}}
+  if(reduce)P.forEach(p=>{p.x=p.tx;p.y=p.ty;});if(!live)draw();}
 function scatter(px,py){for(const p of P){const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy)||1,f=Math.min(28,3800/d);p.vx+=dx/d*f;p.vy+=dy/d*f;}}
 function draw(){ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';for(const p of P){ctx.fillStyle='rgba('+p.r+','+p.g+','+p.b+',.9)';ctx.fillRect(p.x,p.y,1.6,1.6);}ctx.globalCompositeOperation='source-over';}
 function tick(){for(const p of P){let ax=(p.tx-p.x)*.05,ay=(p.ty-p.y)*.05;if(mouse.on){const dx=p.x-mouse.x,dy=p.y-mouse.y,d2=dx*dx+dy*dy;if(d2<6000){const d=Math.sqrt(d2)||1,f=(78-d)*.16;ax+=dx/d*f;ay+=dy/d*f;}}p.vx=(p.vx+ax)*.8;p.vy=(p.vy+ay)*.8;p.x+=p.vx;p.y+=p.vy;}draw();if(live)requestAnimationFrame(tick);}

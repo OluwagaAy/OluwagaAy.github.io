@@ -10,42 +10,44 @@
 <meta property="og:title" content="Book a Cybersecurity, Azure or AI Training | Coach AY">
 <meta property="og:description" content="Request a cybersecurity, Azure cloud, AI or governance training from Coach AY, or join a class. Send your request by WhatsApp or email.">
 <meta property="og:image" content="https://coachay.ng/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Coach AY: training that makes your team harder to hack">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:locale" content="en_NG"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a3d2c">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=10">
+<link rel="stylesheet" href="css/site.css?v=11">
 <script>if(Date.now()>=Date.parse("2027-01-01T00:00:00+01:00"))document.documentElement.classList.add("after")</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
   <a class="brand" href="./" aria-label="Coach AY home"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg><span class="bn">Coach <span>AY</span></span></a>
-  <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <nav class="menu" aria-label="Main"><a href="trainings.html">Trainings</a><a href="tools.html">Free tools</a><a href="about.html">About</a><a class="btn" href="contact.html" aria-current=page>Book a training</a></nav>
+  <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path class="bars" d="M4 7h16M4 12h16M4 17h16"/><path class="x" d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <nav class="menu" id="menu" aria-label="Main"><a href="trainings.html">Trainings</a><a href="tools.html">Free tools</a><a href="about.html">About</a><a class="btn" href="contact.html" aria-current=page>Book a training</a></nav>
 </div></header>
 <main id="main">
 <section class="hero hero-page"><div class="wrap">
   <h1>Book a training</h1>
   <p class="lead">Answer a few questions and your message writes itself. Send it on WhatsApp or by email, and I'll reply with a proposal.</p>
 </div></section>
-<section class="sec"><div class="wrap">
+<section class="sec" id="builder"><div class="wrap">
+  <noscript><p class="lead">This form needs JavaScript, which is off in your browser. Please email or WhatsApp me using the details below.</p></noscript>
   <div class="contact">
     <form class="req" id="req">
-      <label>What do you need?<select id="rtopic"><optgroup label="Cybersecurity"><option>Staff Cyber Awareness</option><option>SOC &amp; Incident Response Bootcamp</option><option>Ethical Hacking Foundations</option></optgroup><optgroup label="Cloud"><option>Azure Solutions Architecture for Teams</option><option>Microsoft Azure &amp; Security Fundamentals</option></optgroup><optgroup label="AI"><option>AI for Productivity</option><option>AI Security &amp; Governance</option></optgroup><optgroup label="Governance"><option>ISACA CGEIT</option><option>ISO 27001 &amp; GRC Essentials</option></optgroup><optgroup label="Certification prep"><option>CompTIA Security+ / CySA+ / SecurityX</option><option>CEH, ISC2 CC &amp; CISSP Prep</option></optgroup><optgroup label="Other"><option value="class">Join a cybersecurity class (individual)</option><option value="other">Something else (describe it)</option></optgroup></select></label>
+      <label>What do you need?<select id="rtopic"><option value="">Choose a training</option><optgroup label="Cybersecurity"><option>Staff Cyber Awareness</option><option>SOC &amp; Incident Response Bootcamp</option><option>Ethical Hacking Foundations</option></optgroup><optgroup label="Cloud"><option>Azure Solutions Architecture for Teams</option><option>Microsoft Azure &amp; Security Fundamentals</option></optgroup><optgroup label="AI"><option>AI for Productivity</option><option>AI Security &amp; Governance</option></optgroup><optgroup label="Governance"><option>ISACA CGEIT</option><option>ISO 27001 &amp; GRC Essentials</option></optgroup><optgroup label="Certification prep"><option>CompTIA Security+ / CySA+ / SecurityX</option><option>CEH, ISC2 CC &amp; CISSP Prep</option></optgroup><optgroup label="Other"><option value="class">Join a cybersecurity class (individual)</option><option value="other">Something else (describe it)</option></optgroup></select></label>
       <label id="cwrap" hidden>Describe the training<input id="rcustom" placeholder="e.g. Cloud security for our DevOps team"></label>
       <div class="row2"><label>Your name<input id="rname" autocomplete="name"></label><label id="orgwrap">Organisation<input id="rorg" placeholder="e.g. Acme Bank" autocomplete="organization"></label></div>
       <div class="row2" id="sizewrap">
-        <label>Team size<select id="rsize"><option>1 to 10</option><option selected>11 to 25</option><option>26 to 50</option><option>50+</option></select></label>
-        <label>Format<select id="rfmt"><option>On-site (Lagos)</option><option>On-site (elsewhere)</option><option selected>Virtual</option><option>Hybrid</option></select></label>
+        <label>Team size<select id="rsize"><option value="">Not sure yet</option><option>1 to 10</option><option>11 to 25</option><option>26 to 50</option><option>More than 50</option></select></label>
+        <label>Format<select id="rfmt"><option value="">Not sure yet</option><option>On site in Lagos</option><option>On site elsewhere</option><option>Online</option><option>A mix of both</option></select></label>
       </div>
       <label>Preferred timing (optional)<input id="rwhen" placeholder="e.g. Second week of February"></label>
       <label>Anything else (optional)<textarea id="rnote" rows="3" placeholder="Goals, team level, certification targets"></textarea></label>
+      <button class="btn dark tosend" type="submit">Check my message</button>
     </form>
-    <div class="msg">
+    <div class="msg" id="msg">
       <h2>Your message</h2>
       <pre id="rout" aria-live="off"></pre>
       <div class="btns"><a class="btn" id="wa" href="https://wa.me/2347052570987" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn line" id="mail" href="mailto:oluwagaayomide1@gmail.com">Send by email</a><button class="btn line" id="copy" type="button">Copy</button></div>
@@ -64,29 +66,30 @@
 </main>
 <footer><div class="wrap">
   <div><a class="brand" href="./"><svg viewBox="0 -1.5 67 67" aria-hidden="true"><rect y="-1.5" width="67" height="67" rx="15" fill="#06130f"/><path d="M5 50 L16.5 14 H23.5 L35 50 H27 L20 27 L13 50 Z" fill="#fff"/><circle cx="20" cy="40" r="2.7" fill="#19c37d"/><path d="M18.9 41 H21.1 L21.9 47 H18.1 Z" fill="#19c37d"/><path d="M37 14 H45 L49.5 25 L54 14 H62 L53.5 32 V50 H45.5 V32 Z" fill="#fff"/></svg><span class="bn">Coach <span>AY</span></span></a>
-    <p style="max-width:36ch">Ayomide Oluwaga trains teams in cybersecurity, cloud and AI, and builds free tools for people getting into tech.</p></div>
-  <div><h4>For companies</h4><ul><li><a href="trainings.html">Trainings</a></li><li><a href="contact.html">Book a training</a></li><li><a href="about.html">About Coach AY</a></li></ul></div>
-  <div><h4>Free tools</h4><ul><li><a href="cv/">CV Tailor</a></li><li><a href="cv/build.html">CV Builder</a></li><li><a href="photo/">Photo Inspector</a></li><li><a href="ip/">IP Lookup</a></li><li><a href="quiz/">Join a quiz</a></li></ul></div>
-  <div><h4>Follow</h4><ul><li><a href="https://www.linkedin.com/in/ayomideoluwaga/" rel=noopener>LinkedIn</a></li><li><a href="https://www.youtube.com/@CoachAy" rel=noopener>YouTube</a></li><li><a href="https://www.tiktok.com/@ayomideoluwaga" rel=noopener>TikTok</a></li><li><a href="https://www.instagram.com/a.oluwaga01/" rel=noopener>Instagram</a></li><li><a href="https://www.facebook.com/dcoach.ayomide" rel=noopener>Facebook</a></li><li><a href="https://x.com/oluwaga_ayomide" rel=noopener>X</a></li><li><a href="https://github.com/OluwagaAy" rel=noopener>GitHub</a></li></ul></div>
+    <p style="max-width:36ch">Ayomide Oluwaga trains teams in cybersecurity, cloud and AI, and builds free tools for people getting into tech.</p>
+    <ul class="direct"><li><a href="https://wa.me/2347052570987" rel="noopener">WhatsApp +234 705 257 0987</a></li><li><a href="mailto:oluwagaayomide1@gmail.com">oluwagaayomide1@gmail.com</a></li></ul></div>
+  <div><h2>For companies</h2><ul><li><a href="trainings.html">Trainings</a></li><li><a href="contact.html">Book a training</a></li><li><a href="about.html">About Coach AY</a></li></ul></div>
+  <div><h2>Free tools</h2><ul><li><a href="cv/">CV Tailor</a></li><li><a href="cv/build.html">CV Builder</a></li><li><a href="photo/">Photo Inspector</a></li><li><a href="ip/">IP Lookup</a></li><li><a href="quiz/">Join a quiz</a></li></ul></div>
+  <div class="follow"><h2>Follow</h2><ul><li><a href="https://www.linkedin.com/in/ayomideoluwaga/" rel=noopener>LinkedIn</a></li><li><a href="https://www.youtube.com/@CoachAy" rel=noopener>YouTube</a></li><li><a href="https://www.tiktok.com/@ayomideoluwaga" rel=noopener>TikTok</a></li><li><a href="https://www.instagram.com/a.oluwaga01/" rel=noopener>Instagram</a></li><li><a href="https://www.facebook.com/dcoach.ayomide" rel=noopener>Facebook</a></li><li><a href="https://x.com/oluwaga_ayomide" rel=noopener>X</a></li><li><a href="https://github.com/OluwagaAy" rel=noopener>GitHub</a></li></ul></div>
   <div class="base"><span>© <span id="yr">2026</span> Ayomide Oluwaga, Lagos, Nigeria</span><a href="privacy.html">Privacy</a></div>
 </div></footer>
 <script>document.getElementById('yr').textContent=new Date().getFullYear()</script>
-<script src="js/site.js?v=10"></script>
+<script src="js/site.js?v=11"></script>
 <script>
 {
 const $=s=>document.querySelector(s),sel=$('#rtopic');
 const q=new URLSearchParams(location.search).get('t');
 if(q&&[...sel.options].some(o=>o.value===q))sel.value=q;
-const an=t=>/^(AI|ISACA|ISO|Ethical|Azure|SOC)/.test(t)&&!/^SOC/.test(t)?'an ':'a ';
 function build(){const v=sel.value,ind=v==='class',oth=v==='other';$('#cwrap').hidden=!oth;$('#orgwrap').hidden=ind;$('#sizewrap').hidden=ind;
  const val=i=>$(i).value.trim(),org=val('#rorg'),when=val('#rwhen'),note=val('#rnote'),name=val('#rname'),cus=val('#rcustom');
- const topic=oth?(cus?`a training on "${cus}"`:'a custom training'):/Bootcamp$/.test(v)?an(v)+v:an(v)+v+' training';
+ const topic=oth?(cus?`a training on "${cus}"`:'a custom training'):!v?'a training':'the '+v+(/Bootcamp$/.test(v)?'':' training'),size=$('#rsize').value,fmt=$('#rfmt').value;
+ const facts=[size&&'Team size: '+size,fmt&&'Format: '+fmt,when&&'Preferred timing: '+when].filter(Boolean).join('\n');
  const txt=ind?`Hello Coach AY,\n\n${name?`My name is ${name}. `:''}I'd like to join your next cybersecurity class.${when?`\n\nBest time for me: ${when}`:''}${note?`\n\n${note}`:''}\n\nPlease send me the details.\n\nThank you.`
-  :`Hello Ayomide,\n\n${name?`My name is ${name}. `:''}I'd like to request ${topic} for ${org||'our organisation'}.\n\nTeam size: ${$('#rsize').value}\nFormat: ${$('#rfmt').value}${when?`\nPreferred timing: ${when}`:''}${note?`\n\nNotes: ${note}`:''}\n\nPlease share your availability and a proposal.\n\nThank you.`;
+  :`Hello Ayomide,\n\n${name?`My name is ${name}. `:''}I'd like to request ${topic} for ${org||'our organisation'}.${facts?'\n\n'+facts:''}${note?`\n\nNotes: ${note}`:''}\n\nPlease share your availability and a proposal.\n\nThank you.`;
  $('#rout').textContent=txt;
  $('#wa').href='https://wa.me/2347052570987?text='+encodeURIComponent(txt);
- $('#mail').href='mailto:oluwagaayomide1@gmail.com?subject='+encodeURIComponent(ind?'Joining your cybersecurity class':'Training request: '+(oth?(cus||'custom training'):v))+'&body='+encodeURIComponent(txt);}
-$('#req').addEventListener('input',build);$('#req').addEventListener('submit',e=>e.preventDefault());build();
+ $('#mail').href='mailto:oluwagaayomide1@gmail.com?subject='+encodeURIComponent(ind?'Joining your cybersecurity class':'Training request'+(oth?': '+(cus||'custom training'):v?': '+v:''))+'&body='+encodeURIComponent(txt);}
+$('#req').addEventListener('input',build);$('#req').addEventListener('submit',e=>{e.preventDefault();$('#msg').scrollIntoView();$('#wa').focus({preventScroll:true});});addEventListener('pageshow',build);build();
 $('#copy').addEventListener('click',async()=>{const t=$('#toast');try{await navigator.clipboard.writeText($('#rout').textContent);t.textContent='Message copied';}catch(e){t.textContent='Select the message and copy it';}t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);});
 }
 </script>
