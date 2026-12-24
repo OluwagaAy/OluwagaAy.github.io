@@ -1035,7 +1035,7 @@ $("emailBtn").onclick=e=>copy(MATCH.emailTxt,e.target);
     if(br) br.href = P.payReview || mail(P.review.name, now(P.review.full));
     const B=P.bundle; if(B){ const bnow = live ? (B.offer||B.full) : B.full;
       q(".bunName").forEach(e=>e.textContent=B.name); q(".bunNow").forEach(e=>e.textContent=naira(bnow)); q(".bunWas").forEach(e=>e.textContent= bnow<B.full ? naira(B.full) : "");
-      const bb=document.getElementById("buyBundle"); if(bb) bb.href = P.payBundle || ("https://wa.me/2349068242898?text="+encodeURIComponent("Hi Coach AY, I want the "+B.name+" ("+naira(bnow)+")")); }
+      const bb=document.getElementById("buyBundle"); if(bb) bb.href = P.payBundle || ("https://wa.me/2347052570987?text="+encodeURIComponent("Hi Coach AY, I want the "+B.name+" ("+naira(bnow)+")")); }
     q(".revSlots").forEach(e=>e.textContent=P.reviewSlots||10);
     const pn=document.getElementById("payNote"); if(pn) pn.innerHTML = (P.payPro ? "Payments are processed securely by Paystack (card, bank transfer or USSD). Pro switches on automatically within a minute for the CV Tailor email you enter at checkout." : "Payment is by bank transfer for now: the button opens an email to Coach AY, who replies with the details and switches on your plan.");
     const ps=document.getElementById("plansSub"); if(ps) ps.innerHTML = live ? `<b>December launch offer: ${P.offerPct}% off Pro and CV reviews until ${FREE_UNTIL.toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Africa/Lagos"})}.</b> Lock in the lower price now.` : "Pick the plan that fits your job hunt.";

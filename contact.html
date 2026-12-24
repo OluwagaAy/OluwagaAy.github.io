@@ -48,7 +48,7 @@
     <div class="msg">
       <h2>Your message</h2>
       <pre id="rout" aria-live="off"></pre>
-      <div class="btns"><a class="btn" id="wa" href="https://wa.me/2349068242898" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn line" id="mail" href="mailto:oluwagaayomide1@gmail.com">Send by email</a><button class="btn line" id="copy" type="button">Copy</button></div>
+      <div class="btns"><a class="btn" id="wa" href="https://wa.me/2347052570987" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn line" id="mail" href="mailto:oluwagaayomide1@gmail.com">Send by email</a><button class="btn line" id="copy" type="button">Copy</button></div>
     </div>
   </div>
 </div></section>
@@ -56,7 +56,7 @@
   <h2>Or reach me directly</h2>
   <div class="reach">
     <div><small>Email</small><a href="mailto:oluwagaayomide1@gmail.com">oluwagaayomide1@gmail.com</a></div>
-    <div><small>WhatsApp</small><a href="https://wa.me/2349068242898" target="_blank" rel="noopener">+234 906 824 2898</a></div>
+    <div><small>WhatsApp</small><a href="https://wa.me/2347052570987" target="_blank" rel="noopener">+234 705 257 0987</a></div>
     <div><small>LinkedIn</small><a href="https://www.linkedin.com/in/ayomideoluwaga/" rel="noopener">ayomideoluwaga</a></div>
   </div>
 </div></section>
@@ -84,7 +84,7 @@ function build(){const v=sel.value,ind=v==='class',oth=v==='other';$('#cwrap').h
  const txt=ind?`Hello Coach AY,\n\n${name?`My name is ${name}. `:''}I'd like to join your next cybersecurity class.${when?`\n\nBest time for me: ${when}`:''}${note?`\n\n${note}`:''}\n\nPlease send me the details.\n\nThank you.`
   :`Hello Ayomide,\n\n${name?`My name is ${name}. `:''}I'd like to request ${topic} for ${org||'our organisation'}.\n\nTeam size: ${$('#rsize').value}\nFormat: ${$('#rfmt').value}${when?`\nPreferred timing: ${when}`:''}${note?`\n\nNotes: ${note}`:''}\n\nPlease share your availability and a proposal.\n\nThank you.`;
  $('#rout').textContent=txt;
- $('#wa').href='https://wa.me/2349068242898?text='+encodeURIComponent(txt);
+ $('#wa').href='https://wa.me/2347052570987?text='+encodeURIComponent(txt);
  $('#mail').href='mailto:oluwagaayomide1@gmail.com?subject='+encodeURIComponent(ind?'Joining your cybersecurity class':'Training request: '+(oth?(cus||'custom training'):v))+'&body='+encodeURIComponent(txt);}
 $('#req').addEventListener('input',build);$('#req').addEventListener('submit',e=>e.preventDefault());build();
 $('#copy').addEventListener('click',async()=>{const t=$('#toast');try{await navigator.clipboard.writeText($('#rout').textContent);t.textContent='Message copied';}catch(e){t.textContent='Select the message and copy it';}t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);});
