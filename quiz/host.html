@@ -268,15 +268,13 @@ function dealCard(pr, cta){
     <div style="font:800 22px Sora;margin-top:10px">Coach AY Quiz for trainers</div>
     <div style="display:flex;align-items:baseline;gap:12px;margin-top:10px;flex-wrap:wrap">
       ${deal?`<span style="font-size:20px;color:#9fb8ad;text-decoration:line-through">${naira(pr.regular)}</span>`:""}
-      <span style="font:800 40px Sora;color:#19c37d">${naira(pr.amount)}</span><span style="color:#cfe3da">/ month</span>
-      <span style="color:#9fb8ad;font-size:13px">(about $${Number(pr.usd).toFixed(Number(pr.usd)%1?2:0)})</span></div>
+      <span style="font:800 40px Sora;color:#19c37d">${naira(pr.amount)}</span><span style="color:#cfe3da">/ month</span></div>
     ${deal?`<p style="color:#ffd43b;margin-top:6px;font-weight:600">Save ${naira(pr.regular - pr.amount)} a month. Offer ends 31 December. Renewals from 1 January are ${naira(pr.regular)}/month.</p>`:""}
     ${pr.yearly?`<div style="margin-top:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
       <b style="color:#fff">Or pay yearly:</b>
       ${deal?`<span style="color:#9fb8ad;text-decoration:line-through">${naira(pr.yearly_regular)}</span>`:""}
       <span style="font:800 22px Sora;color:#19c37d">${naira(pr.yearly)}</span><span style="color:#cfe3da">/ year</span>
-      <span style="background:#ffd43b;color:#10201a;font-weight:800;font-size:11px;padding:2px 8px;border-radius:99px">2 MONTHS FREE</span>
-      <span style="color:#9fb8ad;font-size:13px">(about $${pr.usd_yearly})</span></div>`:""}
+      <span style="background:#ffd43b;color:#10201a;font-weight:800;font-size:11px;padding:2px 8px;border-radius:99px">2 MONTHS FREE</span></div>`:""}
     <ul style="margin:14px 0 0;padding-left:18px;color:#e3efe9;line-height:1.7">
       <li>Unlimited live games, homework and exams</li><li>Self-paced leaderboards, sounds, avatars and emoji reactions</li>
       <li>Exam mode with sign-in, timer, projector view and anti-cheat</li><li>✨ Write questions with AI from a topic or your notes</li><li>Reports by most-missed question, Excel export, result links for students</li>
@@ -413,7 +411,7 @@ function signIn(){
       <div class="row" style="gap:12px"><svg class="mascot mini" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#06130f"/><g transform="translate(4 4) scale(.92)"><circle cx="48" cy="48" r="28" fill="none" stroke="#fff" stroke-width="10"/><g class="eyes"><g class="lids"><circle cx="39" cy="42" r="4.5" fill="#19c37d"/><circle cx="57" cy="42" r="4.5" fill="#19c37d"/></g></g><path class="tail" d="M38 56 Q48 65 58 56 L82 82" fill="none" stroke="#19c37d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></svg><h2>Welcome 👋</h2></div><p class="note" style="font-size:15px;margin:6px 0 24px">Sign in to create and host your quizzes. New here? Your free trial starts right after you sign in.</p>
       <button class="sso" id="gIn">${g}Continue with Google</button>
       <button class="sso" id="msIn">${ms}Continue with Microsoft</button>
-      <div class="au-deal" id="dealbox"><span style="font-size:24px">🎄</span><span class="t"><b>2 free quiz sessions</b> to try it out. No card needed.</span></div>
+      <div class="au-deal" id="dealbox"><span style="font-size:24px">🎁</span><span class="t"><b>2 free quiz sessions</b> to try it out. No card needed.</span></div>
       <button class="btn line" id="team1" style="width:100%;margin-top:12px">🏫 Buying for a school or business? See team pricing</button>
       <div class="au-or">Students</div>
       <p class="note" style="font-size:14px">Students don't need an account. They join at <a href="index.html"><b>${JOIN_URL}</b></a> with the game code you share.</p>
@@ -422,7 +420,7 @@ function signIn(){
       <p class="note" style="font-size:12px;margin-top:22px">By continuing you agree to our <a href="terms" target="_blank">Terms</a> and <a href="privacy" target="_blank">Privacy Policy</a>, and to keep your students' data safe. Need help? <a href="#" id="hp2">Contact us</a>.</p>
     </div></div>`;
   funAuth();
-  rpc("qz_price").then(pr => { $("dealbox").innerHTML = `<span style="font-size:24px">🎄</span><span class="t"><b>${pr.deal ? esc(pr.deal_name) + ":" : "Plans from"}</b> ${pr.deal?`<s>${naira(pr.regular)}</s> `:""}<b>${naira(pr.amount)}/month</b> or ${naira(pr.yearly)}/year after your <b>${pr.trial_sessions} free sessions</b>. No card needed to start.</span>`; }).catch(()=>{});
+  rpc("qz_price").then(pr => { $("dealbox").innerHTML = `<span style="font-size:24px">🎁</span><span class="t"><b>${pr.deal ? esc(pr.deal_name) + ":" : "Plans from"}</b> ${pr.deal?`<s>${naira(pr.regular)}</s> `:""}<b>${naira(pr.amount)}/month</b>${pr.yearly ? ` or ${naira(pr.yearly)}/year` : ""} after your <b>${pr.trial_sessions} free sessions</b>. No card needed to start.</span>`; }).catch(()=>{});
   const back = location.origin + location.pathname;
   $("team1").onclick = () => teamDialog();
   $("hp2").onclick = e => { e.preventDefault(); helpDialog("Sign-in problem"); };
@@ -527,10 +525,10 @@ async function billing(){
       <div class="pl-price">${pr.deal?`<s>${naira(pr.regular)}</s>`:""}<b>${naira(pr.amount)}</b><span class="note">/ month</span></div>
       <p class="note">Pay as you go. Great for a single class or term.</p>
       <button class="btn big line" id="pay">${TR.state === "paid" ? "Add a month" : "Pay monthly"}</button></div>
-    <div class="pl-card best"><span class="tag">⭐ BEST VALUE · 2 MONTHS FREE</span><span class="ic">🚀</span><h3>Yearly</h3>
+    ${pr.yearly ? `<div class="pl-card best"><span class="tag">⭐ BEST VALUE · 2 MONTHS FREE</span><span class="ic">🚀</span><h3>Yearly</h3>
       <div class="pl-price">${pr.deal?`<s>${naira(pr.yearly_regular || pr.regular*10)}</s>`:""}<b>${naira(pr.yearly)}</b><span class="note">/ year</span></div>
       <p class="note">That's about <b>${naira(perMonthY)}/month</b>. You save ${naira(saveY)}.</p>
-      <button class="btn big" id="payY">${TR.state === "paid" ? "Add a year" : "Pay yearly"}</button></div>
+      <button class="btn big" id="payY">${TR.state === "paid" ? "Add a year" : "Pay yearly"}</button></div>` : ""}
     <div class="pl-card"><span class="ic">🏫</span><h3>Schools & businesses</h3>
       <div class="pl-price"><b>${naira(40000)}</b><span class="note">/ teacher / year</span></div>
       <p class="note">One invoice for your whole team (5+ teachers). Pay by transfer; we set everyone up.</p>
@@ -548,7 +546,7 @@ async function billing(){
   </div>`;
   $("team2").onclick = () => teamDialog();
   $("bhelp").onclick = () => helpDialog("Payment or plan question");
-  $("pay").onclick = () => pay("month"); $("payY").onclick = () => pay("year");
+  $("pay").onclick = () => pay("month"); if($("payY")) $("payY").onclick = () => pay("year");
   if(pr.deal){ const end = Date.parse(pr.deal_ends || "2026-12-31T23:59:59+01:00");
     const tick = () => { const c = $("clk"); if(!c) return; let t = Math.max(0, Math.floor((end - Date.now())/1000));
       const v = { days: Math.floor(t/86400), hrs: Math.floor(t%86400/3600), mins: Math.floor(t%3600/60), secs: t%60 };
